@@ -44,6 +44,8 @@
 #   --judge-model  modelo do juiz dos graders `llm` (default: o mesmo do --model). Fixe-o
 #               ao comparar executores de modelos diferentes: com o juiz acompanhando o
 #               executor, a diferença medida mistura quem escreve com quem julga.
+#   (frontmatter `regua_minima: n/a — <motivo>` do caso: dispensa do braço mínimo que todo
+#   caso com `regua:` carrega em arms/REGUA-MINIMA.md — 4.499; valor com ": " vai entre aspas.)
 #   (frontmatter `tools:` do caso: lista de --allowedTools do executor; default
 #   Read,Write,Edit,Glob,Grep — inclua Bash só quando o papel medido roda ferramenta.)
 #   --executor  binário que roda o prompt (default: claude) — a suíte injeta um fake.
@@ -121,6 +123,24 @@ case "$TIMEOUT" in ''|*[!0-9]*) die "--timeout inválido: $TIMEOUT (segundos int
 [ "$TIMEOUT" -ge 1 ] || die "--timeout inválido: $TIMEOUT (mínimo 1)"
 PROMPT_BODY="$(awk '/^---$/{c++;next} c>=2' "$CASE/prompt.md")"
 [ -n "$PROMPT_BODY" ] || die "prompt.md sem corpo após o frontmatter"
+
+# braço mínimo (4.499): caso que declara `regua:` mede uma régua de doutrina e nasce com
+# arms/REGUA-MINIMA.md (só formato, zero princípio — regra × default do modelo) ou com a
+# dispensa motivada `regua_minima: n/a — <motivo>` no frontmatter. Caso anterior à regra
+# fica listado em <evals>/regua-minima-pendentes.txt e segue com AVISO; caso fora da
+# lista é recusado antes de gastar execução.
+if [ -n "$(fm regua)" ] && [ ! -f "$CASE/arms/REGUA-MINIMA.md" ]; then
+  case "$(fm regua_minima)" in
+    "n/a — "?*|"n/a - "?*) ;;
+    *) rm_abs="$(cd "$CASE" && pwd)"   # CASE="." ou com barra final: nome e pasta-mãe saem do caminho real
+       rm_nome="$(basename "$rm_abs")"; rm_pend="$(dirname "$rm_abs")/regua-minima-pendentes.txt"
+       if [ -f "$rm_pend" ] && grep -qxF -- "$rm_nome" "$rm_pend"; then
+         echo "AVISO: caso $rm_nome sem braço mínimo (arms/REGUA-MINIMA.md) — pendente em $rm_pend; escreva o braço e tire a linha ao re-rodar" >&2
+       else
+         die "caso com 'regua:' exige $CASE/arms/REGUA-MINIMA.md (só formato, zero princípio) ou 'regua_minima: n/a — <motivo>' no frontmatter do prompt.md (4.499)"
+       fi ;;
+  esac
+fi
 
 TS="${EVAL_RUN_TS:-$(date +%Y%m%d-%H%M%S)}"   # EVAL_RUN_TS: só para a suíte (colisão de segundo)
 [ -n "$RESULTS" ] || RESULTS="$CASE/results"

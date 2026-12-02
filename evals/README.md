@@ -11,11 +11,11 @@ regra é a decisão **4.304** (`docs/_meta/decisions.md`); este arquivo é só p
   `regua_fim:` (prefixos de linha) — sem a declaração o runner recusa `git:` (4.377);
   `regua_anexos:` (lista por vírgula) anexa arquivos inteiros do mesmo ref depois da
   régua — os templates canônicos de `templates/artifacts/` que a régua cita por caminho
-  (4.405). Declaram hoje: `decomposicao-comportamento`, `scribe-spec`, `scribe-spec-estado`,
-  `tech-lead-brief`, `scribe-plan`, `scribe-tasks-criterios`, `developer-comentarios` e
-  `developer-reuso` (os cinco últimos: leva 4.420 — a cadeia brief → SPEC → PLAN → TASK →
+  (4.405). Quem declara: `grep -l '^regua:' evals/*/prompt.md`. Os seis da leva 4.420
+  (`tech-lead-brief`, `scribe-plan`, `scribe-plan-heranca`, `scribe-tasks-criterios`,
+  `developer-reuso`, `developer-comentarios`) formam a cadeia brief → SPEC → PLAN → TASK →
   código no mesmo domínio de fixtures, `pedidos`/frete do parceiro, para que uma rodada
-  possa encadear a saída de um caso como insumo do seguinte).
+  possa encadear a saída de um caso como insumo do seguinte.
 - **Plant por saída congelada** (4.497): `--plant deck:evals/<caso>/plant/deck` em vez de
   `--plant file:…/REGUA-PLANT.md` — o braço-plant não chama o executor, os graders julgam
   os `.md` defeituosos versionados no diretório. Use quando o modelo da rodada recusa a
@@ -26,6 +26,14 @@ regra é a decisão **4.304** (`docs/_meta/decisions.md`); este arquivo é só p
 - **Juiz com modelo próprio** (4.497): `--judge-model J` fixa o modelo dos graders `llm`;
   sem a opção, o juiz acompanha o `--model`. Ao comparar executores de modelos diferentes,
   fixe o juiz — senão a diferença medida mistura quem escreve com quem julga.
+- **Braço mínimo** (4.499): caso que declara `regua:` nasce com `arms/REGUA-MINIMA.md` — só
+  o formato da saída, zero princípio — para que a rodada possa medir a regra contra o
+  default do modelo. Quando o braço não se aplica, o `prompt.md` declara
+  `regua_minima: n/a — <motivo>` (motivo com `: ` vai entre aspas). Sem um dos dois o runner
+  recusa o caso (exit 2) e a suíte `eval-run` acusa no censo de `evals/`. Os casos
+  anteriores à regra estão em `evals/regua-minima-pendentes.txt` e rodam com AVISO: ao
+  re-rodar um deles, escreva o braço e tire a linha. O braço é obrigatório no **caso**, não
+  na rodada — entra como `--arm` quando a pergunta é poda.
 - `--runs` mínimo 1; abaixo de 4 o sumário rotula a leitura como sinal (piso empírico da
   bancada, obs. 4.304 — não garantia). HOLD distingue variância intra-braço de juiz sem
   veredito válido (falha de infra).

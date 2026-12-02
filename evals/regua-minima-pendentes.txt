@@ -1,0 +1,7 @@
+# Casos com `regua:` anteriores à regra do braço mínimo (4.499): rodam com AVISO.
+# Ao re-rodar um deles, escreva arms/REGUA-MINIMA.md e tire a linha. Lista só encolhe.
+scribe-plan-dec
+scribe-spec
+scribe-spec-estado
+scribe-spec-seguranca
+security-gate-segredos

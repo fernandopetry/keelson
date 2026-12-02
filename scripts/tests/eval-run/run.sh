@@ -15,6 +15,9 @@
 # medido"; colisão de timestamp → sufixo; caminhos com espaço; isolamento entre braços.
 # (17) plant por saída congelada `deck:<dir>`: executor não roda no plant, graders julgam o
 # deck; deck aprovado → exit 3; deck inexistente/sem .md ou usado como --arm → exit 2.
+# (19) censo estático de evals/: a mesma regra provada sobre os casos reais, sem rodar nada.
+# (18, 4.499) caso com `regua:` sem arms/REGUA-MINIMA.md nem dispensa motivada → exit 2;
+# listado em regua-minima-pendentes.txt → AVISO e a rodada segue.
 # Saídas congeladas em expected/ (linha "resultados:" normalizada — carrega timestamp).
 set -u
 # git herdado de contexto de hook (pre-commit exporta GIT_INDEX_FILE etc.) aponta para
@@ -142,18 +145,18 @@ GR8="$TMP/gitrepo-ancoras"; mkdir -p "$GR8"
 printf '## Regua\nRégua boa. MARCA-BOA\n## Outra secao sem a ancora Fim\nTrecho que vazaria. MARCA-MA\n' > "$GR8/regua-ancoras.md"
 ( cd "$GR8" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m regua )
 ( cd "$GR8" && "$RUNNER_ABS" "$HERE/case-git" --arm A=git:HEAD --arm B="file:$HERE/reguas/regua-ma.md" \
-  --runs 1 --executor "$EXEC" --results "$TMP/r8a" >/dev/null 2>&1 ); rc=$?
+  --runs 1 --executor "$EXEC" --results "$TMP/r8a" >"$TMP/o8" 2>&1 ); rc=$?; grep -q "âncora" "$TMP/o8" || rc=99  # exit 2 pelo motivo certo
 [ $rc -eq 2 ] && ok "cenário 8 regua_fim ausente → exit 2 (nunca régua maior)" || bad "cenário 8: regua_fim ausente saiu $rc (esperado 2)"
 [ -d "$TMP/r8a" ] && bad "cenário 8: executou braço com âncora ausente" || ok "cenário 8 nada executado com âncora ausente"
 printf '## Fim\n## Regua\nRégua boa. MARCA-BOA\n' > "$GR8/regua-ancoras.md"
 ( cd "$GR8" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m ordem )
 ( cd "$GR8" && "$RUNNER_ABS" "$HERE/case-git" --arm A=git:HEAD --arm B="file:$HERE/reguas/regua-ma.md" \
-  --runs 1 --executor "$EXEC" --results "$TMP/r8b" >/dev/null 2>&1 ); rc=$?
+  --runs 1 --executor "$EXEC" --results "$TMP/r8b" >"$TMP/o8" 2>&1 ); rc=$?; grep -q "âncora" "$TMP/o8" || rc=99  # exit 2 pelo motivo certo
 [ $rc -eq 2 ] && ok "cenário 8 regua_fim antes do início → exit 2" || bad "cenário 8: fim antes do início saiu $rc (esperado 2)"
 printf 'sem a ancora de inicio\n## Fim\n' > "$GR8/regua-ancoras.md"
 ( cd "$GR8" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m inicio )
 ( cd "$GR8" && "$RUNNER_ABS" "$HERE/case-git" --arm A=git:HEAD --arm B="file:$HERE/reguas/regua-ma.md" \
-  --runs 1 --executor "$EXEC" --results "$TMP/r8c" >/dev/null 2>&1 ); rc=$?
+  --runs 1 --executor "$EXEC" --results "$TMP/r8c" >"$TMP/o8" 2>&1 ); rc=$?; grep -q "âncora" "$TMP/o8" || rc=99  # exit 2 pelo motivo certo
 [ $rc -eq 2 ] && ok "cenário 8 regua_inicio ausente → exit 2" || bad "cenário 8: início ausente saiu $rc (esperado 2)"
 
 # --- cenário 9 (4.389): executor que FALHA (exit 1) mesmo tendo escrito deck → amostra
@@ -305,6 +308,58 @@ echo "fora-do-deck" >> "$TMP/case17f/plant/expect.txt"
 "$RUNNER" "$TMP/case17f" --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
   --plant file:reguas/regua-plant.md --runs 1 --executor "$EXEC" --results "$TMP/r17g" >/dev/null 2>&1
 [ $? -ne 2 ] && ok "o mesmo caso com plant por régua não é recusado (a recusa é só do deck:)" || bad "plant por régua foi recusado pelo check do deck:"
+
+# --- cenário 18 (4.499): caso com `regua:` nasce com braço mínimo ou dispensa motivada ---
+C18="$TMP/evals18"; mkdir -p "$C18"
+mk18() { # $1 nome → cópia de case-git SEM a dispensa
+  cp -R case-git "$C18/$1"; grep -v '^regua_minima:' case-git/prompt.md > "$C18/$1/prompt.md"
+}
+run18() { # $1 nome $2 results → roda com braços file: (a checagem é do caso, não da fonte)
+  "$RUNNER" "$C18/$1" --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+    --runs 1 --executor "$EXEC" --results "$2" 2>&1
+}
+export FAKE_STATE="$TMP/s18"; mkdir -p "$FAKE_STATE"
+mk18 novo
+out="$(run18 novo "$TMP/r18a")"; rc=$?
+if [ $rc -eq 2 ] && [ ! -e "$TMP/r18a" ] && printf '%s\n' "$out" | grep -q "arms/REGUA-MINIMA.md"; then ok "cenário 18 regua: sem braço mínimo nem dispensa → exit 2 antes de executar"
+else bad "cenário 18: caso sem braço mínimo não foi recusado (exit $rc)"; printf '%s\n' "$out" >&2; fi
+mk18 com-braco; mkdir -p "$C18/com-braco/arms"; echo "Só formato." > "$C18/com-braco/arms/REGUA-MINIMA.md"
+out="$(run18 com-braco "$TMP/r18b")"; rc=$?
+if [ $rc -eq 0 ] && ! printf '%s\n' "$out" | grep -q "AVISO: caso"; then ok "cenário 18 arms/REGUA-MINIMA.md presente → roda sem aviso"
+else bad "cenário 18: caso com braço mínimo não rodou limpo (exit $rc)"; printf '%s\n' "$out" >&2; fi
+cp -R case-git "$C18/dispensado"
+out="$(run18 dispensado "$TMP/r18c")"; rc=$?
+if [ $rc -eq 0 ] && ! printf '%s\n' "$out" | grep -q "AVISO: caso"; then ok "cenário 18 dispensa 'regua_minima: n/a — <motivo>' → roda sem aviso"
+else bad "cenário 18: dispensa motivada não foi aceita (exit $rc)"; printf '%s\n' "$out" >&2; fi
+mk18 sem-motivo; awk 'NR>1 && /^---$/ && !d {print "regua_minima: n/a"; d=1} {print}' "$C18/sem-motivo/prompt.md" > "$C18/sem-motivo/p" && mv "$C18/sem-motivo/p" "$C18/sem-motivo/prompt.md"
+out="$(run18 sem-motivo "$TMP/r18d")"; rc=$?
+[ $rc -eq 2 ] && [ ! -e "$TMP/r18d" ] && ok "cenário 18 dispensa sem motivo → exit 2" || bad "cenário 18: dispensa sem motivo foi aceita (exit $rc)"
+mk18 legado; printf '# casos anteriores à 4.499\nlegado\n' > "$C18/regua-minima-pendentes.txt"
+out="$(run18 legado "$TMP/r18e")"; rc=$?
+if [ $rc -eq 0 ] && printf '%s\n' "$out" | grep -q "AVISO: caso legado sem braço mínimo"; then ok "cenário 18 caso listado em regua-minima-pendentes.txt → AVISO, rodada segue"
+else bad "cenário 18: caso pendente não seguiu com aviso (exit $rc)"; printf '%s\n' "$out" >&2; fi
+out="$(run18 novo "$TMP/r18f")"; rc=$?
+[ $rc -eq 2 ] && ok "cenário 18 lista de pendentes não cobre caso fora dela → exit 2" || bad "cenário 18: caso fora da lista passou (exit $rc)"
+
+# --- cenário 19 (4.499): censo estático de evals/ — caso com `regua:` tem braço mínimo,
+# --- dispensa motivada ou linha na lista de pendentes; a lista só nomeia quem ainda deve ---
+EV="$(cd ../../.. && pwd)/evals"; c19=0
+for pm in "$EV"/*/prompt.md; do
+  [ -f "$pm" ] || continue
+  awk '/^---$/{c++;next} c==1 && $1=="regua:"{f=1} END{exit !f}' "$pm" || continue
+  cd19="$(dirname "$pm")"; n19="$(basename "$cd19")"
+  [ -f "$cd19/arms/REGUA-MINIMA.md" ] && continue
+  awk '/^---$/{c++;next} c==1 && $1=="regua_minima:"' "$pm" | grep -Eq 'n/a (—|-) .' && continue
+  grep -qxF -- "$n19" "$EV/regua-minima-pendentes.txt" 2>/dev/null && continue
+  bad "cenário 19: evals/$n19 declara regua: sem braço mínimo, dispensa nem linha em pendentes"; c19=1
+done
+while IFS= read -r l19; do
+  case "$l19" in ''|'#'*) continue ;; esac
+  if [ ! -f "$EV/$l19/prompt.md" ] || [ -f "$EV/$l19/arms/REGUA-MINIMA.md" ]; then
+    bad "cenário 19: regua-minima-pendentes.txt lista '$l19', que não existe ou já tem o braço — tire a linha"; c19=1
+  fi
+done < "$EV/regua-minima-pendentes.txt"
+[ $c19 -eq 0 ] && ok "cenário 19 censo de evals/: todo caso com regua: coberto; lista de pendentes bate com o disco"
 
 # --- cenário 4: usos inválidos → exit 2 ---
 "$RUNNER" nao-existe --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
