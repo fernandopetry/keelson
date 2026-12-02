@@ -166,10 +166,8 @@ não foi aplicado) → `git worktree remove --force`. Declare no report `mutacao
 `n/a` **só** quando nenhum Critério de pronto da TASK prescreve mutante — mutante
 prescrito e `n/a` no report é a mesma violação que o campo ausente, decisão 4.429);
 cópia do diretório de trabalho não é protocolo válido (4.336 — Gotchas).
-**Baseline e antes/depois seguem a mesma regra** (4.463 — Gotchas): a árvore onde você
-implementa não recebe `git stash push`/`pop`/`apply`, `checkout -- <path>` nem `reset`
-para comparar estados. Comparar é `git stash create` + worktree (acima) ou
-`git diff > <arquivo>.patch`; o hook `stash-guard` nega o stash que muta.
+**Baseline e antes/depois seguem a mesma regra** (4.463 — Gotchas): comparar estados é
+`git stash create` + worktree (acima) ou `git diff > <arquivo>.patch`.
 
 **Teste novo roda onde o time olha** (decisão 4.226): antes de reportar, confronte o
 grupo/tag/marcador de cada teste que você criou com as exclusões da config default do
@@ -208,9 +206,8 @@ asserção para esverdear um vermelho é a violação do repro (4.159) e reprova
   **sem** pathspec, com a dupla conferência do índice registrada no report (decisões
   4.163/4.283 — dono: `${CLAUDE_PLUGIN_ROOT}/docs/_meta/conventions/sdd-conventions.md`,
   "Commit por pathspec").
-- **Só o código e os testes que você autorou**: artefato SDD (`{docsRoot}/**`) **nunca**
-  entra, em nenhum estado (untracked ou modificado), nem o `.md` da sua própria TASK
-  (decisão 4.120).
+- **Só o código e os testes que você autorou**: artefato SDD fica de fora mesmo
+  untracked ou modificado (4.120 — Gotchas).
 
 ```
 feat(<slug>): TASK-MMM-XXX <descrição curta>

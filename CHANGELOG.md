@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.3] — 2026-12-02
+
+Re-init: none
+
+Decision 4.504 (patch) — rules that appeared twice in the same file, once in its Gotchas section and again in the step, are now stated once. No rule was removed.
+
+### Changed
+
+- `agents/developer.md`, `agents/scribe.md`, `/keelson:jira-preview`, `/keelson:postmortem` and `/keelson:tasks`: the step keeps what only it carries (the command, the positive alternative) and points to the Gotchas section for the fact.
+- **Maintainer tooling** (4.503): the pre-commit hook runs the doctrine check when `AGENTS.md` changes and the sync check when the injected block or a `SKILL.md` changes; `scripts/eval-run.sh` warns when results sit under a directory with `AGENTS.md`/`CLAUDE.md` and records the active keelson plugin version in its summary. Never runs in a consumer project.
+
 ## [0.233.2] — 2026-12-02
 
 Re-init: none

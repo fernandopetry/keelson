@@ -54,7 +54,7 @@ Ler `{docsRoot}/<slug>/INDEX.md`: confirmar que o PLAN está listado e identific
 
 ### 0.4 Próximo XXX
 
-Próximo XXX: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-id.sh" {docsRoot}/<slug> task <MMM>` — nunca de cabeça. Criar pasta `tasks/` se não existir.
+Próximo XXX: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-id.sh" {docsRoot}/<slug> task <MMM>` (Gotchas). Criar pasta `tasks/` se não existir.
 
 ## Etapa 0.5: redação delegada ao `scribe` (decisões 4.103, 4.310)
 
@@ -295,7 +295,7 @@ pacote caber no `modo: edits`; a volta conta em `correções` da telemetria da f
 transcreve os ids do lint.
 
 **Correção** (decisão 4.114): delta ao `scribe`, **aguardado**, com a lista literal de
-ERRORs e âncora por ajuste — com `modo:` declarado pela régua do pacote (4.309/4.349, `graph-contract.md` §4.1; só `edits` ou `reescrita` — fatos × julgamento é o eixo da revalidação, não do `modo:`, 4.445) e revalidação pela régua do protocolo (`validator-protocol.md` §4.5, 4.350); buraco de numeração não é defeito, arquivo existente nunca se renumera — protocolo do invocador: `graph-contract.md` §4.1.
+ERRORs e âncora por ajuste — com `modo:` declarado pela régua do pacote (4.309/4.349, `graph-contract.md` §4.1; só `edits` ou `reescrita` — fatos × julgamento é o eixo da revalidação, não do `modo:`, 4.445) e revalidação pela régua do protocolo (`validator-protocol.md` §4.5, 4.350); numeração segue a regra de Gotchas — protocolo do invocador: `graph-contract.md` §4.1.
 
 Com o grafo e o lint limpos (e o scribe encerrado), invocar a skill `task-validator` em modo batch
 (apontando para o TASK-MMM-INDEX) — em paralelo com o `tracker-sync` da Etapa 7 quando o

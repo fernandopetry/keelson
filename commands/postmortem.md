@@ -91,7 +91,7 @@ mecanismo inclui "por que chegou a produção / por que a detecção demorou".
   closure, handoffs, `acs_nao_verificados`.
 - O **BRIEF do slug** — `Cronologia` com as caudas de telemetria (`correções`, `classes`,
   `janelas` — 4.275/4.311) e a seção `Estimativa` (decisão 4.313): são os números
-  **medidos** da forja, a única fonte deles quando o postmortem roda fora da sessão.
+  **medidos** da forja (Gotchas).
   Mais as linhas `pausa`/`retomada`, agregadas por `bash "${CLAUDE_PLUGIN_ROOT}/scripts/pause.sh"
   <raiz> report <BRIEF>` (decisão 4.382): quanto da parede foi parada — marcada pelo
   `/keelson:pause` ou piso pelo último commit — e por isso não é custo do ciclo.
@@ -99,8 +99,7 @@ mecanismo inclui "por que chegou a produção / por que a detecção demorou".
   linha da Etapa 2, natureza `retrabalho de processo`.
 - O **relógio do ciclo** — saída de `bash "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-clock.sh"
   <docsRoot>/<slug>/tasks PLAN-MMM --paralelismo` (decisões 4.325/4.328): parede,
-  soma-tasks e completude da implementação, deriváveis fora da sessão porque as marcas
-  moram na closure commitada das TASKs (4.200/4.308) — o confronto com a seção
+  soma-tasks e completude da implementação (Gotchas) — o confronto com a seção
   `Estimativa` do BRIEF entra como fato quando ela existe. Com `--paralelismo`, mais
   duas linhas de instrumento: `ganho` (soma crua ÷ parede — quanto trabalho de agente
   coube por hora de parede; **piso**, como a própria linha rotula — 4.346, Gotchas) e `caminho-critico` (cadeia dependente mais longa, pelas
@@ -113,8 +112,6 @@ mecanismo inclui "por que chegou a produção / por que a detecção demorou".
   decisão 4.376) — o que o ciclo **já registrou** (não redescubra; cite).
 - Quando um teste está implicado, **abra o teste** e cite a asserção literal — é a
   diferença entre "o teste era fraco" e a prova de que era.
-
-Telemetria ausente em qualquer fonte é omitida, nunca estimada.
 
 ## Etapa 2: a tabela dos fatos
 
