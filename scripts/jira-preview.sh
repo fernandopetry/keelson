@@ -84,7 +84,7 @@ T_ALONE="$(get jira.issueType.standalone)"
 POLICY="$(get jira.epicPolicy)";     [ -n "$POLICY" ] || POLICY="always"
 SPARENT="$(get jira.standaloneParent)"
 TRANS="$(get jira.transition)";      [ -n "$TRANS" ] || TRANS="comment"
-MAPFILE="$(get jira.mapFile)"
+JIRA_MAP="$(get jira.mapFile)"
 TELEM="$(get jira.telemetry)"
 ESTIM="$(get jira.estimate)"
 
@@ -144,13 +144,13 @@ TMP="$(mktemp -d)" || die3 "mktemp falhou"
 trap 'rm -rf "$TMP"' EXIT
 ROWS="$TMP/rows"; : > "$ROWS"
 HAS_MAP=0
-if [ -z "$MAPFILE" ]; then
+if [ -z "$JIRA_MAP" ]; then
   out mapa falta jira.mapFile "null — o sync so preenche titulo e descricao; nenhum card se move"
-elif [ ! -f "$ROOT/$MAPFILE" ]; then
-  out mapa falta jira.mapFile "arquivo nao encontrado: $MAPFILE"
+elif [ ! -f "$ROOT/$JIRA_MAP" ]; then
+  out mapa falta jira.mapFile "arquivo nao encontrado: $JIRA_MAP"
 else
   HAS_MAP=1
-  out mapa ok jira.mapFile "$MAPFILE"
+  out mapa ok jira.mapFile "$JIRA_MAP"
   awk '
     function trim(s) { gsub(/^[ \t`*]+|[ \t`*]+$/, "", s); return s }
     function low(s)  { return tolower(s) }
@@ -226,7 +226,7 @@ else
       ord++
       print "row", tipo, nv, alvo, col, ord
     }
-  ' "$ROOT/$MAPFILE" > "$ROWS"
+  ' "$ROOT/$JIRA_MAP" > "$ROWS"
 
   for s in campos etapas trilho; do
     if grep -q "^sec${T}$s\$" "$ROWS"; then out mapa ok "secao-$s" "presente"
