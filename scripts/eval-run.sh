@@ -70,6 +70,9 @@
 # Custo/duração: somados dos campos total_cost_usd/duration_ms do JSON do executor —
 # medidos ou declarados "nao medido", nunca estimados (4.239). O modelo usado é
 # registrado no sumário (utilidade é sensível a modelo — 4.209).
+# O sumário traz também a versão do plugin keelson ativo no executor (`plugin list` da
+# CLI), e a largada avisa quando --results fica sob um diretório com AGENTS.md/CLAUDE.md:
+# a sessão do executor herda plugin instalado e memória dos diretórios acima (4.501).
 #
 # Exit: 0 rodada válida (veredito emitido) · 2 uso/caso inválido · 3 RODADA
 # INVÁLIDA (plant aprovado). Read-only fora de --results.
@@ -369,6 +372,36 @@ if [ -e "$RES" ]; then
   RES="$RESULTS/$TS-$n"
 fi
 mkdir -p "$RES/agg" || die "não consegui criar $RES"
+
+# Contexto ambiente do executor (4.501/4.503). O `claude -p` carrega a memória de projeto
+# do workspace e de todo diretório acima: com --results sob um diretório que tem AGENTS.md
+# ou CLAUDE.md, esse arquivo entra em todos os braços. Aviso, nunca recusa — o caminho é
+# resolvido (links e ".." inclusive) depois que o diretório existe.
+amb_d="$(cd -P "$RES" 2>/dev/null && pwd -P)"
+while [ -n "$amb_d" ] && [ "$amb_d" != "/" ]; do
+  amb_d="$(dirname "$amb_d")"
+  for amb_f in AGENTS.md CLAUDE.md CLAUDE.local.md; do
+    if [ -f "$amb_d/$amb_f" ]; then
+      echo "AVISO: --results fica sob $amb_d, que tem $amb_f — o executor carrega essa memória de projeto em todos os braços (4.501); aponte --results para fora quando o caso mede ausência de doutrina" >&2
+      amb_d=""; break
+    fi
+  done
+done
+# Versão do plugin keelson ativo no executor: medida pela própria CLI ou declarada não
+# medida, nunca presumida (4.239). Só a CLI `claude` responde `plugin list`; o id varia
+# por marketplace (keelson@<origem>), então todas as entradas keelson@ entram na linha.
+plug_l="plugin keelson no executor: nao medido (executor não é a CLI claude)"
+if [ "$(basename "$EXECUTOR")" = "claude" ]; then
+  plug_out="$( cd "$RES" && exec_timeout 20 "$EXECUTOR" plugin list 2>/dev/null )"; plug_rc=$?
+  plug_v="$(printf '%s\n' "$plug_out" | awk '
+    /keelson@/ { id = $0; sub(/^[^k]*/, "", id); sub(/[ \t].*$/, "", id); next }
+    id != "" && /Version:/ { v = $0; sub(/^.*Version:[ \t]*/, "", v); sub(/[ \t].*$/, "", v)
+                             out = out (out == "" ? "" : " · ") id " " v; id = "" }
+    END { print out }')"
+  if [ "$plug_rc" -ne 0 ]; then plug_l="plugin keelson no executor: nao medido (plugin list saiu $plug_rc)"
+  elif [ -z "$plug_v" ]; then plug_l="plugin keelson no executor: nao medido (nenhum keelson@ na lista da CLI)"
+  else plug_l="plugin keelson no executor: $plug_v"; fi
+fi
 executa "$N1" "$F1"
 executa "$N2" "$F2"
 [ -z "$PLANT" ] || executa plant "$PLANT"
@@ -455,7 +488,7 @@ if [ -n "$jsons" ]; then
     [ "$dn" = "$tot" ] && dur_l="duracao: $((dv / 1000))s somados" || dur_l="duracao: nao medida"
   fi
 fi
-{ echo; echo "## Telemetria"; echo "- $custo_l"; echo "- $dur_l"; echo "- resultados: $RES"; } >> "$SUM"
+{ echo; echo "## Telemetria"; echo "- $custo_l"; echo "- $dur_l"; echo "- $plug_l"; echo "- resultados: $RES"; } >> "$SUM"
 
 cat "$SUM"
 exit $RC

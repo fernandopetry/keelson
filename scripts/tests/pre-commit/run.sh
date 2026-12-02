@@ -16,6 +16,8 @@
 #   número/versão já usados (4.394) — heading `### 4.N` novo duplicado ou ≤ maior de HEAD
 #     → bloqueado (nomeia o próximo livre; 4.100 não confunde com 4.10; edição sem heading
 #     novo passa); entrada `## [X.Y.Z]` nova duplicada ou já commitada → bloqueado;
+#   gatilhos pelos nomes atuais (4.503) — AGENTS.md staged → check-doctrine (e não o
+#     check-sync); bloco injetado ou SKILL.md staged → check-sync;
 #   aviso de release (4.500) — check-release verde com linha `AVISO:` → commit passa e só
 #     essa linha chega ao stderr;
 #   guarda da main (4.63) — main atrás de origin/main → bloqueado, mensagem cita
@@ -234,6 +236,32 @@ tenta_commit; st=$?
 total=$((total + 1))
 if [ "$st" -eq 0 ] && rodou ledger; then ok detached-head-passa-e-roteia
 else falha "detached-head-passa-e-roteia: exit=$st marks=[$(marks)] $(tail -2 "$TMP/err")"; fi
+
+# gatilhos seguem os nomes atuais (4.503): AGENTS.md → check-doctrine; bloco injetado e
+# SKILL.md → check-sync. Os checks são falsos e entram por commit de preparação, para que
+# só o arquivo sob teste esteja staged (o próprio script staged também dispara o gate).
+planta_checks() {
+  novo_repo; mkdir -p "$R/templates" "$R/skills/x"
+  for c in check-doctrine check-sync; do
+    printf '#!/usr/bin/env bash\ntouch "%s/%s"\nexit 0\n' "$MARK" "$c" > "$R/scripts/$c.sh"; chmod +x "$R/scripts/$c.sh"
+  done
+  G add -A; setup_commit checks-falsos; limpa_marks
+}
+planta_checks; printf '# doutrina do mantenedor\n' > "$R/AGENTS.md"; G add AGENTS.md
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && rodou check-doctrine && ! rodou check-sync; then ok agents-md-roteia-check-doctrine
+else falha "agents-md-roteia-check-doctrine: exit=$st marks=[$(marks)] $(tail -2 "$TMP/err")"; fi
+planta_checks; printf '<!-- bloco -->\n' > "$R/templates/AGENTS.keelson-block.md"; G add templates
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && rodou check-sync && rodou check-doctrine; then ok bloco-injetado-roteia-check-sync
+else falha "bloco-injetado-roteia-check-sync: exit=$st marks=[$(marks)] $(tail -2 "$TMP/err")"; fi
+planta_checks; printf -- '---\nname: x\ndescription: y\n---\n' > "$R/skills/x/SKILL.md"; G add skills
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && rodou check-sync; then ok skill-md-roteia-check-sync
+else falha "skill-md-roteia-check-sync: exit=$st marks=[$(marks)] $(tail -2 "$TMP/err")"; fi
 
 # check-release verde com linha AVISO (4.500) → commit passa e o aviso chega ao stderr
 novo_repo

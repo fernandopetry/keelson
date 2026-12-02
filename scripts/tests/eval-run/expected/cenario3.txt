@@ -10,3 +10,4 @@ runs por braço: 2 (abaixo do piso empírico da bancada, 4 — obs. 4.304: leitu
 ## Telemetria
 - custo: US$0.0440 (8 chamadas)
 - duracao: 4s somados
+- plugin keelson no executor: nao medido (executor não é a CLI claude)

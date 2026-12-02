@@ -15,6 +15,8 @@
 # medido"; colisão de timestamp → sufixo; caminhos com espaço; isolamento entre braços.
 # (17) plant por saída congelada `deck:<dir>`: executor não roda no plant, graders julgam o
 # deck; deck aprovado → exit 3; deck inexistente/sem .md ou usado como --arm → exit 2.
+# (20, 4.503) --results sob diretório com AGENTS.md/CLAUDE.md → AVISO; sumário traz a versão
+# do plugin keelson lida da CLI, ou "nao medido" com motivo.
 # (19) censo estático de evals/: a mesma regra provada sobre os casos reais, sem rodar nada.
 # (18, 4.499) caso com `regua:` sem arms/REGUA-MINIMA.md nem dispensa motivada → exit 2;
 # listado em regua-minima-pendentes.txt → AVISO e a rodada segue.
@@ -360,6 +362,43 @@ while IFS= read -r l19; do
   fi
 done < "$EV/regua-minima-pendentes.txt"
 [ $c19 -eq 0 ] && ok "cenário 19 censo de evals/: todo caso com regua: coberto; lista de pendentes bate com o disco"
+
+# --- cenário 20 (4.503): contexto ambiente do executor — aviso de memória herdada e versão do plugin ---
+export FAKE_STATE="$TMP/s20"; mkdir -p "$FAKE_STATE"
+mkdir -p "$TMP/amb/sub"; echo "# doutrina de outro projeto" > "$TMP/amb/AGENTS.md"
+out="$("$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+  --runs 1 --executor "$EXEC" --results "$TMP/amb/sub/r" 2>&1)"; rc=$?
+if [ $rc -eq 0 ] && printf '%s\n' "$out" | grep -q "^AVISO: --results fica sob .*/amb, que tem AGENTS.md"; then ok "cenário 20 --results sob diretório com AGENTS.md → AVISO, rodada segue"
+else bad "cenário 20: memória herdada não avisada (exit $rc)"; printf '%s\n' "$out" >&2; fi
+out="$("$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+  --runs 1 --executor "$EXEC" --results "$TMP/amb/sub/../sub/r2" 2>&1)"
+[ "$(printf '%s\n' "$out" | grep -c '^AVISO: --results')" -eq 1 ] && ok "cenário 20 caminho com '..' resolve e avisa uma vez só" || bad "cenário 20: caminho com '..' mal resolvido"
+out="$("$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+  --runs 1 --executor "$EXEC" --results "$TMP/r20limpo" 2>&1)"
+if ! printf '%s\n' "$out" | grep -q '^AVISO: --results' && printf '%s\n' "$out" | grep -q -- "- plugin keelson no executor: nao medido (executor não é a CLI claude)"; then ok "cenário 20 sem memória acima → sem aviso; executor que não é a CLI → plugin não medido"
+else bad "cenário 20: aviso indevido ou linha do plugin ausente"; printf '%s\n' "$out" >&2; fi
+mkdir -p "$TMP/bin"; cp "$EXEC" "$TMP/bin/claude"; chmod +x "$TMP/bin/claude"
+out="$(FAKE_PLUGIN_LIST="Synced from claude.ai:
+
+  ❯ keelson@synced
+    Version: 0.226.0
+    Status: ✔ loaded
+
+  ❯ outro@synced
+    Version: 9.9.9
+
+  ❯ keelson@keelson
+    Version: 0.233.2" "$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+  --runs 1 --executor "$TMP/bin/claude" --results "$TMP/r20cli" 2>&1)"; rc=$?
+if [ $rc -eq 0 ] && printf '%s\n' "$out" | grep -q -- "- plugin keelson no executor: keelson@synced 0.226.0 · keelson@keelson 0.233.2$" \
+   && printf '%s\n' "$out" | grep -q "eixo-um: A=PASS · B=FAIL → A"; then ok "cenário 20 CLI: todas as entradas keelson@ com versão, as de outro plugin fora"
+else bad "cenário 20: versão do plugin mal lida (exit $rc)"; printf '%s\n' "$out" >&2; fi
+out="$("$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+  --runs 1 --executor "$TMP/bin/claude" --results "$TMP/r20sem" 2>&1)"
+printf '%s\n' "$out" | grep -q -- "nao medido (nenhum keelson@ na lista da CLI)" && ok "cenário 20 CLI sem keelson → não medido, com motivo" || bad "cenário 20: lista sem keelson mal tratada"
+out="$(FAKE_PLUGIN_LIST=FALHA "$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \
+  --runs 1 --executor "$TMP/bin/claude" --results "$TMP/r20falha" 2>&1)"; rc=$?
+[ $rc -eq 0 ] && printf '%s\n' "$out" | grep -q -- "nao medido (plugin list saiu 1)" && ok "cenário 20 plugin list falhando → não medido, rodada segue" || bad "cenário 20: falha do plugin list derrubou ou sumiu (exit $rc)"
 
 # --- cenário 4: usos inválidos → exit 2 ---
 "$RUNNER" nao-existe --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-ma.md \

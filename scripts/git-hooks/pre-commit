@@ -336,7 +336,7 @@ if printf '%s\n' "$staged" | grep -qE '^(agents/[^/]+\.md$|scripts/check-agents\
 fi
 
 # Doutrina embarcada cita a decisão e para: check quando doutrina/hook muda; suíte quando o motor muda (4.442)
-if printf '%s\n' "$staged" | grep -qE '^(CLAUDE\.md$|commands/[^/]+\.md$|agents/[^/]+\.md$|skills/.*\.md$|guidelines/(core|_meta)/[^/]+\.md$|templates/.*\.md$|docs/_meta/conventions/[^/]+\.md$|hooks/[^/]+\.sh$|\.claude/hooks/[^/]+\.sh$|scripts/check-doctrine\.sh$|scripts/doctrine-baseline\.tsv$|scripts/tests/doctrine/)'; then
+if printf '%s\n' "$staged" | grep -qE '^(AGENTS\.md$|commands/[^/]+\.md$|agents/[^/]+\.md$|skills/.*\.md$|guidelines/(core|_meta)/[^/]+\.md$|templates/.*\.md$|docs/_meta/conventions/[^/]+\.md$|hooks/[^/]+\.sh$|\.claude/hooks/[^/]+\.sh$|scripts/check-doctrine\.sh$|scripts/doctrine-baseline\.tsv$|scripts/tests/doctrine/)'; then
   if [ -f scripts/check-doctrine.sh ]; then
     if ! out="$(bash scripts/check-doctrine.sh 2>&1)"; then
       printf '%s\n' "$out" | sed 's/^/    /' >&2
@@ -362,7 +362,7 @@ if printf '%s\n' "$staged" | grep -qE '^(CLAUDE\.md$|commands/[^/]+\.md$|agents/
 fi
 
 # Sincronização de comandos/agents: check quando as fontes mudam; suíte quando o motor muda (4.147)
-if printf '%s\n' "$staged" | grep -qE '^(commands/[^/]+\.md$|agents/[^/]+\.md$|README\.md$|docs/_meta/method-guide\.md$|templates/CLAUDE\.keelson-block\.md$|scripts/check-sync\.sh$|scripts/tests/sync/)'; then
+if printf '%s\n' "$staged" | grep -qE '^(commands/[^/]+\.md$|agents/[^/]+\.md$|README\.md$|docs/_meta/method-guide\.md$|templates/AGENTS\.keelson-block\.md$|skills/[^/]+/SKILL\.md$|scripts/check-sync\.sh$|scripts/tests/sync/)'; then
   if [ -f scripts/check-sync.sh ]; then
     if ! out="$(bash scripts/check-sync.sh 2>&1)"; then
       printf '%s\n' "$out" | sed 's/^/    /' >&2

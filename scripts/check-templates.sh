@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check-templates.sh — sincronia dos templates canônicos dos artefatos SDD (decisão 4.405).
 #
-# O que a doutrina exige (CLAUDE.md, "Ao mudar comando ou doutrina") e este script prova:
+# O que a doutrina exige (AGENTS.md, "Ao mudar comando ou doutrina") e este script prova:
 #   1. templates/artifacts/{SPEC,PLAN,TASK,TASK-INDEX}.md existem e não estão vazios;
 #   2. dono único da forma: nenhum commands/*.md carrega segunda cópia do esqueleto
 #      (linha de heading raiz do artefato — `# SPEC-NNN:`, `# PLAN-MMM:`,

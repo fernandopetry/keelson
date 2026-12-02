@@ -8,6 +8,15 @@ set -u
 # FAKE_ARGLOG: quando definido, registra a linha de argumentos (a suíte confere flags
 # repassadas pelo runner — ex.: --allowedTools do frontmatter `tools:`)
 [ -n "${FAKE_ARGLOG:-}" ] && printf '%s\n' "$*" >> "$FAKE_ARGLOG"
+# `plugin list` (4.503): a suíte chama o fake sob o nome `claude` para exercitar a linha de
+# versão do plugin. FAKE_PLUGIN_LIST = texto a devolver; "FALHA" = exit 1; ausente = lista
+# sem keelson.
+if [ "${1:-}" = "plugin" ] && [ "${2:-}" = "list" ]; then
+  [ "${FAKE_PLUGIN_LIST:-}" = "FALHA" ] && exit 1
+  printf '%s\n' "${FAKE_PLUGIN_LIST:-  ❯ outro@loja
+    Version: 1.0.0}"
+  exit 0
+fi
 PROMPT=""
 prev=""
 for a in "$@"; do

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check-sync.sh — sincronização mecânica de comandos e agents (decisão 4.147).
 #
-# O que a doutrina exige (CLAUDE.md, "Ao mudar comando ou doutrina") e este script prova:
+# O que a doutrina exige (AGENTS.md, "Ao mudar comando ou doutrina") e este script prova:
 #   Comandos (commands/*.md):
 #     - toda linha existe na tabela Commands do README.md (`| \`/keelson:<nome>\` |`)
 #     - toda linha `/keelson:<x>` do README tem commands/<x>.md OU skills/<x>/ (skill)
