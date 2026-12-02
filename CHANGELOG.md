@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.5] — 2026-12-02
+
+Re-init: none
+
+Decision 4.504 (patch) — three pointers left by the previous cleanup are fixed so each step says again what to do.
+
+### Fixed
+
+- `agents/scribe.md`: an invalid `modo` once more states the action at the step (stop, return the received value in `duvidas`).
+- `/keelson:jira-preview`: the step says again which run's projection counts, and the Gotchas pointer sits next to the fact it refers to.
+
 ## [0.233.4] — 2026-12-02
 
 Re-init: none

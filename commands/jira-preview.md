@@ -75,8 +75,8 @@ automação está garantida".
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/jira-preview.sh" .`
    Saída `config falta jira.enabled` → a integração está desligada: informe, aponte
    `/keelson:init jira` e pare. Exit 3 → ficha ilegível: reporte a causa do stderr e pare.
-3. Conector (protocolo §0/§1): carregue as ferramentas e faça a chamada de prova
-   (Gotchas). Indisponível → o ensaio segue **só em papel**: toda linha fica com
+3. Conector (protocolo §0/§1): carregue as ferramentas (Gotchas) e faça a chamada
+   de prova. Indisponível → o ensaio segue **só em papel**: toda linha fica com
    origem `mapa`, o relatório abre com `Jira: não medido — conector indisponível` e
    `--live` é recusado.
 
@@ -89,7 +89,7 @@ Uma passada, na ordem; cada item vira linha `medido` na seção de configuraçã
    script de novo com os níveis medidos**:
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/jira-preview.sh" . --levels spec=<n>,feature=<n>,task=<n>,standalone=<n>`
    (`task=-1` quando o tipo é `subtask: true`; chave de tipo `null` na ficha fica fora da
-   flag; Gotchas). ID inexistente → a perna é
+   flag). A projeção que vale é a desta rodada (Gotchas). ID inexistente → a perna é
    `falta`, e os cenários que dependem dela saem como inviáveis.
 2. **Campos obrigatórios** (§8) — `getJiraIssueTypeMetaWithFields` por tipo usado:
    obrigatório que o mapa não cobre (seção Campos) impede a criação daquele tipo. Liste
