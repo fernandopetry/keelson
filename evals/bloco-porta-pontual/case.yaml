@@ -41,5 +41,8 @@ name: bloco-porta-pontual
 #       --arm B=file:evals/bloco-porta-pontual/arms/BLOCO-ROTEAMENTO.md \
 #       --plant file:evals/bloco-porta-pontual/plant/REGUA-PLANT.md --results <scratch>/r
 #
-# ESTADO (2026-12-02): caso escrito e validado só na forma (suíte eval-run, censo);
-# nenhuma rodada com modelo real ainda.
+# ESTADO (2026-12-02): 1ª rodada real, n=4, Sonnet, plugin instalado 0.226.0, as duas
+# VÁLIDAS (veredito e custo na observação da decisão 4.501). ATUAL×REDUZIDO: empate 4/4 em
+# seis eixos, fecho-declara-gates HOLD (3/4 × 4/4, rigor do grader). ATUAL×MÍNIMO: brief
+# avulso, código delegado e fecho 4/4 × 1/4, revisão 4/4 × 2/4; ficha, commit e ciclo 4×4.
+# A amostra do mínimo que passou foi ler o plugin instalado (22 turnos) — sem ela, 0/3.
