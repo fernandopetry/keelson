@@ -65,7 +65,7 @@ pouco: as duas rotas produzem os mesmos arquivos e passam pelas mesmas provas da
 
 **Rota única (previsão ≤8 TASKs)** — despache **um** `scribe` com o pacote:
 
-- **Contrato**: este arquivo (`${CLAUDE_PLUGIN_ROOT}/commands/tasks.md`), Etapas 1 a 4 — princípios
+- **Contrato**: este arquivo (`${CLAUDE_PLUGIN_ROOT}/commands/tasks.md`), seção Gotchas e Etapas 1 a 4 — princípios
   de decomposição, ordenação, template da TASK **e** o `TASK-MMM-INDEX.md` (parte da autoria) —
   mais os templates canônicos (`${CLAUDE_PLUGIN_ROOT}/templates/artifacts/TASK.md` e
   `TASK-INDEX.md`, 4.405).
@@ -87,7 +87,7 @@ agent** (briefings distintos do `scribe`, nunca agents novos):
    decididos aqui, e só aqui.
    **Auto-conferência antes de congelar** (4.457 — nenhum redator vê o todo; o que não se confere aqui só volta pelo validator depois de todos os arquivos redigidos): (i) `wave` de cada TASK = 1 + a maior wave dos seus `Depende de`, relido sobre todas as arestas declaradas; (ii) FR entra em `Realiza` só se algum critério da TASK cita um AC desse FR — FR apenas tocado vai para Contexto/Não inclui, e os ACs de cada FR saem distribuídos AC a AC entre as TASKs (parte X inline quando parcial, 4.286); (iii) helper/dublê usado por 2+ TASKs tem uma TASK criadora no manifesto, e todo símbolo que o critério de uma TASK cita e outra TASK cria (testid, chave, helper) tem `Depende de` para a criadora ou o item no próprio Inclui (princípio 2 — 4.106/4.491); aresta nova reabre (i); (iv) afirmação sobre arquivo **existente** ("não muda", `Não inclui: editar X`) é conferida por Grep — X tem teste de contrato ou assinatura que o Escopo/DEC altera → X entra no `Inclui` da TASK ou a afirmação cai (4.473); (v) "lições ativas" de cada TASK: a main session roda `lessons.sh . match --paths <Inclui da TASK, separados por vírgula>` por TASK e injeta no manifesto a lição `ativa` casada que falta, antes de congelar (scribe sem shell — Gotchas; 4.473).
 2. **Redatores**: 2–3 `scribe`s **em paralelo**, cada um com o manifesto + o contrato
-   (Etapas 1 a 3, template canônico da Etapa 3) + os insumos e uma **lista literal de arquivos**
+   (Gotchas e Etapas 1 a 3, template canônico da Etapa 3) + os insumos e uma **lista literal de arquivos**
    a redigir (fatia por wave; nunca "as TASKs da wave 2", que se sobrepõe). Redator
    **não cria nem renomeia ID e não toca aresta** — divergência com o manifesto volta
    em `duvidas`, nunca se corrige localmente (mesmo mecanismo da 4.114). O briefing

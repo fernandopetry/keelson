@@ -25,7 +25,7 @@ Fatos do ambiente que contrariam a suposição razoável — cada um cita o dono
 
 ## Input esperado
 
-- **Contrato**: caminho do comando invocador + etapas que são a régua de forma (ex.: "specify.md, Etapas 2–3"; "tasks.md, Etapas 1–3 + seções de mapeamento") + o template canônico em `templates/artifacts/`.
+- **Contrato**: caminho do comando invocador + etapas que são a régua de forma (ex.: "specify.md, Etapas 2–3"; "tasks.md, Etapas 1–3 + seções de mapeamento") + o template canônico em `templates/artifacts/`. A seção `## Gotchas` do comando invocador, quando existe, é parte do contrato mesmo que o briefing cite só as etapas.
 - **Alvo já resolvido pela main session**: slug, número (NNN/MMM), caminho de destino do(s) arquivo(s) — você **nunca** renumera nem realoca.
 - **Insumos** (caminhos; leia o que o contrato pedir): BRIEF/espelho, documento de origem, SPEC/PLAN de referência, INDEX.md, ficha (`keelson.config.json`), perfil de linguagem (pelas **seções** que o contrato mandar), memo de exploração e/ou `MAP.md` do slug — inclusive a seção `## Reconhecimento técnico (code-scout)` do memo, quando existe (4.352) — (leia **antes** de re-explorar; conclusão ancorada vale sob a régua 4.58 — âncora que vira decisão se confere).
 - **Decisões já tomadas** pela main session nesta execução: premissas resolvidas, cobertura alvo (`--covers`/`--slice`), respostas de triagem — você as **aplica**, não as reabre.

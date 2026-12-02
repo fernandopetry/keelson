@@ -22,6 +22,10 @@
 #                 vírgula, 4.405) anexa arquivos inteiros do MESMO ref depois da régua —
 #                 os templates canônicos que a régua referencia por caminho; anexo
 #                 ausente no ref é AVISO (ref anterior à extração o tem inline).
+#                 `regua_secoes:` (lista separada por vírgula, 4.505) traz seções do
+#                 MESMO arquivo que ficam fora do intervalo — cada uma do heading
+#                 declarado até o próximo `## ` — e as põe antes dele; ausente no ref é
+#                 AVISO.
 #   file:<path> → o arquivo inteiro é a régua.
 #   deck:<dir>  → SÓ no --plant: saída defeituosa congelada (os *.md do diretório, em
 #                 geral <caso>/plant/deck/). O braço-plant não chama o executor — copia
@@ -194,6 +198,20 @@ regua_para() { # $1 fonte → imprime a régua no stdout
       out="$(printf '%s\n' "$conteudo" \
         | awk -v a="$ri" -v b="$rf" 'BEGIN { f = (a == "") } b != "" && index($0, b) == 1 { f = 0 } a != "" && index($0, a) == 1 { f = 1 } f')"
       [ -n "$out" ] || die "extração vazia da régua em $1 ($rp entre '$ri' e '$rf')"
+      # seções nomeadas (4.505): trechos do MESMO arquivo que o leitor real recebe além do
+      # intervalo — a seção Gotchas, que o scribe lê junto das etapas. Cada uma vai do
+      # heading declarado até o próximo heading de nível 2 e entra ANTES do intervalo,
+      # como no arquivo. Ausente neste ref é aviso: o ref anterior à seção não a tem.
+      rs="$(fm regua_secoes)"
+      if [ -n "$rs" ]; then
+        printf '%s\n' "$rs" | tr ',' '\n' | while IFS= read -r sp; do
+          sp="$(printf '%s' "$sp" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          [ -n "$sp" ] || continue
+          sc="$(printf '%s\n' "$conteudo" | awk -v a="$sp" 'f && /^## / { exit } index($0, a) == 1 { f = 1 } f')"
+          if [ -n "$sc" ]; then printf '%s\n\n' "$sc"
+          else echo "AVISO: seção da régua ausente em $ref: '$sp' de $rp — braço $1 segue sem ela (regua_secoes: do caso)" >&2; fi
+        done
+      fi
       printf '%s\n' "$out"
       # anexos (4.405): arquivos que a régua passou a referenciar fora do próprio corpo
       # (templates canônicos) entram inteiros depois dela, na ordem declarada; ausente

@@ -8,6 +8,8 @@
 # (6) juiz sem veredito → HOLD por falha de infra, rótulo distinto de variância (4.377);
 # (7) fonte `git:` com `regua:` + âncoras declaradas no caso, extraída de um repo git
 # temporário — cabeçalho e rodapé com marcas más/plant provam que o recorte não vaza;
+# (7c, 4.505) `regua_secoes:` traz uma seção nomeada do mesmo arquivo para antes do intervalo;
+# seção ausente no ref é AVISO;
 # (8) âncora declarada ausente ou fora de ordem → exit 2 antes de executar (4.379);
 # (9–15, 4.389) falha de infra nunca vira evidência: executor com exit≠0, sem deck ou
 # estourando --timeout → amostra INVALIDA (HOLD infra, juiz não roda); juiz conflitante →
@@ -140,6 +142,35 @@ else bad "cenário 7b: anexo não concatenado (exit $rc): [$got7b]"; printf '%s\
 if printf '%s\n' "$out" | grep -q "AVISO: anexo da régua ausente em HEAD: nao-existe.md"; then
   ok "cenário 7b anexo ausente no ref → AVISO, braço segue"
 else bad "cenário 7b: anexo ausente não avisou"; printf '%s\n' "$out" >&2; fi
+
+# --- cenário 7c: regua_secoes (4.505) — seção nomeada do mesmo arquivo entra antes do intervalo ---
+GRS="$TMP/gitrepo-secao"; mkdir -p "$GRS"
+( cd "$GRS" && { git init -q -b main 2>/dev/null || { git init -q; git checkout -qb main; }; } )
+cat > "$GRS/regua-ancoras.md" <<'EOR'
+# Cabeçalho que NÃO deve entrar na régua. MARCA-MA
+## Gotchas
+- Fato de ambiente que o leitor recebe junto das etapas. MARCA-BOA
+## Etapa zero que NÃO deve entrar. MARCA-PLANT
+## Regua
+Régua sintética boa vinda do git. MARCA-BOA
+## Fim
+Rodapé que não deve entrar. MARCA-PLANT
+EOR
+( cd "$GRS" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m regua )
+export FAKE_STATE="$TMP/s7c"; mkdir -p "$FAKE_STATE"
+out="$( cd "$GRS" && "$RUNNER_ABS" "$HERE/case-git-secao" --arm A=git:HEAD --arm B="file:$HERE/reguas/regua-ma.md" \
+  --runs 1 --executor "$EXEC" --results "$TMP/r7c" 2>&1 )"
+rc=$?
+got7c="$(cat "$TMP"/r7c/*/run/A-r1/REGUA.md 2>/dev/null)"
+if [ $rc -eq 0 ] && [ "$got7c" = "## Gotchas
+- Fato de ambiente que o leitor recebe junto das etapas. MARCA-BOA
+
+## Regua
+Régua sintética boa vinda do git. MARCA-BOA" ]; then ok "cenário 7c regua_secoes: seção vai do heading ao próximo '## ' e entra antes do intervalo"
+else bad "cenário 7c: seção mal extraída (exit $rc): [$got7c]"; printf '%s\n' "$out" >&2; fi
+if printf '%s\n' "$out" | grep -q "AVISO: seção da régua ausente em HEAD: '## Nao existe'"; then
+  ok "cenário 7c seção ausente no ref → AVISO, braço segue"
+else bad "cenário 7c: seção ausente não avisou"; printf '%s\n' "$out" >&2; fi
 
 # --- cenário 8: âncoras declaradas ausentes ou fora de ordem → exit 2 ANTES de executar (4.379) ---
 GR8="$TMP/gitrepo-ancoras"; mkdir -p "$GR8"

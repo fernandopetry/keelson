@@ -25,6 +25,20 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.4] — 2026-12-02
+
+Re-init: none
+
+Decision 4.505 (patch) — the scribe now reads the Gotchas section of `/keelson:tasks` along with the numbered steps it was already given.
+
+### Fixed
+
+- `/keelson:tasks` dispatches the scribe with the Gotchas section as part of the contract, and `agents/scribe.md` treats the invoking command's Gotchas section as contract even when the briefing names only the steps. One criteria rule (network panel only sees the client) lived only in that section and did not reach the scribe.
+
+### Changed
+
+- **Maintainer tooling** (4.505): `scripts/eval-run.sh` accepts `regua_secoes:` in a case, bringing named sections of the same file in front of the sliced rule; the two cases that measure `commands/tasks.md` now include its Gotchas section. Never runs in a consumer project.
+
 ## [0.233.3] — 2026-12-02
 
 Re-init: none

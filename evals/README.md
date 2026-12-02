@@ -11,7 +11,9 @@ regra é a decisão **4.304** (`docs/_meta/decisions.md`); este arquivo é só p
   `regua_fim:` (prefixos de linha) — sem a declaração o runner recusa `git:` (4.377);
   `regua_anexos:` (lista por vírgula) anexa arquivos inteiros do mesmo ref depois da
   régua — os templates canônicos de `templates/artifacts/` que a régua cita por caminho
-  (4.405). Quem declara: `grep -l '^regua:' evals/*/prompt.md`. Os seis da leva 4.420
+  (4.405); `regua_secoes:` (lista por vírgula, entre aspas) traz seções do **mesmo** arquivo
+  que o leitor real recebe fora do intervalo — hoje a `## Gotchas` do `tasks.md`, que o
+  scribe lê junto das etapas — e as põe antes dele (4.505). Quem declara: `grep -l '^regua:' evals/*/prompt.md`. Os seis da leva 4.420
   (`tech-lead-brief`, `scribe-plan`, `scribe-plan-heranca`, `scribe-tasks-criterios`,
   `developer-reuso`, `developer-comentarios`) formam a cadeia brief → SPEC → PLAN → TASK →
   código no mesmo domínio de fixtures, `pedidos`/frete do parceiro, para que uma rodada

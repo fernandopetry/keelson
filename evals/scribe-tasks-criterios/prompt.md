@@ -6,6 +6,7 @@ regua: commands/tasks.md
 regua_inicio: "## Etapa 3:"
 regua_fim: "## Etapa 4:"
 regua_anexos: templates/artifacts/TASK.md
+regua_secoes: "## Gotchas"
 ---
 Você é o **scribe** — a ferramenta de autoria de artefatos SDD. A decomposição já foi
 decidida pelo Tech Lead: a wave 1 tem a TASK-001-001 (schema — COMP-001-001, já feita) e
