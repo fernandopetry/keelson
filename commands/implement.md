@@ -118,7 +118,7 @@ Se `--dry-run`, parar.
 - `code-reviewer`: revisor com quality gates
 - Modelo de cada spawn: `ficha.sh --get models.<agent>` → `model:`; vazio → frontmatter do agent (régua em `sdd-conventions.md`)
 
-Se esses subagents não existirem, usar subagents genéricos com instruções inline.
+Agent do elenco indisponível na sessão → pare e reporte ao Diretor: o papel não se improvisa em subagent genérico (4.42).
 
 ### 3.2 Execução por task (via developer)
 
@@ -349,7 +349,7 @@ E sugira `/keelson:integrate {docsRoot}/<slug>/plans/PLAN-MMM-<nome>.md` — com
 **Falha de agente paralelo**: demais continuam, próxima wave não inicia.
 **Falha de quality gate**: motivo específico, 1 retry, escala — com correção nomeada no veredito, a rodada extra vai aplicada (4.460).
 **Falha de closure**: reportar campo específico, 1 retry, escala.
-**Falha de atualização do INDEX**: alertar, não bloquear (registrar warning para próxima execução).
+**Falha de atualização do INDEX**: é falha de closure (alvo dos itens 1–3 da §3.4.2) — reportar, 1 retry, escala.
 **Conflito de merge** (integração das worktrees, §3.2.5, ou fronteira de fatia): nada é integrado; worktrees e branches `wt/*` ficam para o Diretor; pausar, reportar, manual.
 **Regressão**: parar, identificar task, reportar.
 **Conflito PLAN ↔ ficha/perfil ou INDEX**: não decidir sozinho.

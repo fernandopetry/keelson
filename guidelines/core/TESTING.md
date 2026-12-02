@@ -109,9 +109,8 @@ bloqueante no gate 1 — `./CODE-REVIEW.md`):
   arquivos/símbolos, inventário "N no escopo, N provados") confrontada com o universo
   real, controle positivo incluso (a régua do avaliador é a 4.186) e degradação para
   aviso quando não parseia. Tentar **reconhecer todas as formas da linguagem** por
-  regex é fail-open por construção: cada idioma não previsto passa em silêncio (caso
-  real: 3 rodadas de gate acrescentando formas de escrita SQL até trocar o oráculo por
-  allowlist). O caso irmão no **critério de TASK** já tem dono — `commands/tasks.md`,
+  regex é fail-open por construção: cada idioma não previsto passa em silêncio (4.227).
+  O caso irmão no **critério de TASK** já tem dono — `commands/tasks.md`,
   item (b) da 4.161 (grep ancorado em estrutura); este bullet cobre o guard entregue
   como teste.
   Corolário para invariante **fotografado** (valor congelado no filho × config vigente

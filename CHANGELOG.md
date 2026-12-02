@@ -25,6 +25,23 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.2] — 2026-12-02
+
+Re-init: none
+
+Decision 4.502 (patch) — stale and contradictory lines found by the third harness audit are corrected, and the doctrine check now catches the two patterns that let them through.
+
+### Fixed
+
+- `/keelson:implement` no longer tells the Tech Lead to fall back to generic subagents when a team agent is missing (the agent guard refuses that dispatch): it stops and reports. A failed INDEX update is now stated as a closure failure, matching the closure rule in the same command.
+- `guidelines/core/CODE-REVIEW.md`: the list of gates that run in parallel includes gate 11.
+- The Jira sync protocol index lists §18; `index-contract.md` points the duration rule to its owner, `report-contract.md` §2.
+- Episode narratives and a "since decision…" genealogy removed from `CODE-REVIEW.md`, `TESTING.md` and `agent-teams.md`; each rule keeps its decision reference.
+
+### Changed
+
+- `scripts/check-doctrine.sh` also flags "caso real" split by a line break and "desde a decisão 4.NNN" (including a capitalised "Desde").
+
 ## [0.233.1] — 2026-12-02
 
 Re-init: none

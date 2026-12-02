@@ -9,7 +9,7 @@ projeto · §4 idempotência · §5 modos create/link · §6 issue da SPEC (§6.
 §6.2 descrição para humanos) · §7 sub-tasks · §8 campos personalizados · §9 progresso
 (comentar × transicionar) · §10 persistência das keys · §11 link do PR · §12 reconciliação ·
 §13 verbos de fase · §14 saída degradada · §15 keys no commit · §16 raiz na largada ·
-§17 telemetria de etapas.
+§17 telemetria de etapas · §18 espelho da estimativa.
 
 ## §0. Quando roda + degradação graciosa (best-effort inviolável)
 

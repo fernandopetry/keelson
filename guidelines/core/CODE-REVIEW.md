@@ -335,7 +335,7 @@ Vale para **todo invocador** — ciclo, `/keelson:review` e modo sob demanda.
   confronto ao **momento do despacho** em toda rota — gate lembrado só no fecho é o
   furo que o inventário previne.
 - **Gates aplicáveis rodam em paralelo por padrão.** Os gates de uma rodada (7 ·
-  8 · 9 · 10) são independentes entre si: despache os agentes **no mesmo turno** e espere
+  8 · 9 · 10 · 11) são independentes entre si: despache os agentes **no mesmo turno** e espere
   os reports. Sequência é exceção **declarada** — só quando um gate consome a saída de
   outro ou disputa recurso exclusivo; "um de cada vez" sem motivo é latência pura.
   Gate cuja prova **escreve** na árvore — muta arquivo do diff (mutation testing,
@@ -426,11 +426,9 @@ segue a natureza do que ele prova, não é uniforme por TASK:
   **E adiar exige o confronto com os ACs da própria task** (decisão 4.333): antes de
   aceitar um achado como carry-over da wave seguinte, confronte o comportamento
   apontado com os ACs vinculados da task corrente — achado que viola AC dela é
-  **bloqueante dela**, seja qual for a severidade que o próprio gate sugeriu (caso
-  real: achado de design enquadrado "média, não bloqueia" roteado como carry-over; a
-  sonda do code review provou que violava AC da task em execução — empurrar entregaria
-  a wave com um AC descumprido). Rotear a lição do achado nunca substitui esse
-  confronto: são registros de estados independentes (4.199/4.204).
+  **bloqueante dela**, seja qual for a severidade que o próprio gate sugeriu. Rotear a
+  lição do achado nunca substitui esse confronto: são registros de estados
+  independentes (4.199/4.204).
   E o handoff declara **a quem** o invariante deferido se dirige (decisão 4.288):
   `critério da TASK` (a wave seguinte tem o arquivo/contrato para satisfazê-lo — e
   ele entra no despacho como critério, 4.140) ou `medição do revisor` (só a

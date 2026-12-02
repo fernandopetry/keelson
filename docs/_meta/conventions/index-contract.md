@@ -116,8 +116,8 @@ esses campos seguem medidos.
 Ciclo de vida: `Emitido` na largada (antes da SPEC) → `Aceito` na Entrega, junto do
 relatório de aceitação do PO. As marcas de `Largada` e `Cronologia` são **medidas**
 (`TZ=America/Sao_Paulo date`) e alimentam a linha de duração do report da Entrega —
-a regra (formato, degradação sem marca) é do `/keelson:auto`, Etapa 5 item 6.3
-(decisão 4.56). Veto do Diretor → o brief é **reescrito e re-emitido**,
+a regra (formato, degradação sem marca) é do `report-contract.md` §2, linha `Duração`,
+executada pelo `/keelson:auto` na Etapa 5, item 6.3 (decisão 4.56). Veto do Diretor → o brief é **reescrito e re-emitido**,
 nunca apagado. A SPEC pareada grava `**Brief**: BRIEF-NNN` no cabeçalho; o par
 brief ↔ SPEC é a trilha de auditoria da aceitação.
 

@@ -11,10 +11,12 @@
 # com 5+ decisões coladas por "E …".
 #
 # Classes (uma linha de achado por ocorrência; qualquer achado é exit 1):
-#   narrativa    — "caso real" (com ou sem "de campo", maiúscula ou não)
+#   narrativa    — "caso real" (com ou sem "de campo", maiúscula ou não; também quando a
+#                  quebra de linha separa as duas palavras)
 #   reincidencia — "2ª reincidência/ocorrência/forma/camada", "Nª reincidência",
 #                  "reincidência da classe"
-#   migracao     — "desde a 4.NNN", "desde a 0.x.y", "desde o Claude Code",
+#   migracao     — "desde a 4.NNN", "desde a decisão 4.NNN", "desde a 0.x.y", "desde o
+#                  Claude Code" (com "Desde" em início de frase também),
 #                  "deixou/deixaram de contar|existir|ser|valer|absolver|escrever",
 #                  "ex-§", "ex-`…`" (nome antigo de check/seção)
 #   versao       — "Claude Code ≥N", ">= v2.N", "plugin 0.x.y" (pin de harness/plugin)
@@ -87,15 +89,15 @@ scan() { # $1 = arquivo relativo
       n_long = 0
       re["narrativa"]    = "[Cc]aso real"
       re["reincidencia"] = "[0-9]ª (reincid(ê|e)ncia|ocorr(ê|e)ncia|forma|camada)( da (classe|fam(í|i)lia|4\\.)|, agora)|Nª reincid|reincid(ê|e)ncia da classe"
-      re["migracao"]     = "desde a 4\\.[0-9]+|desde a 0\\.[0-9]+\\.[0-9]+|desde o Claude Code|(deixou|deixaram) de (contar|existir|ser|valer|absolver|escrever)|[Ee]x-§|ex-`"
+      re["migracao"]     = "[Dd]esde a (decis(ã|a)o )?4\\.[0-9]+|[Dd]esde a 0\\.[0-9]+\\.[0-9]+|[Dd]esde o Claude Code|(deixou|deixaram) de (contar|existir|ser|valer|absolver|escrever)|[Ee]x-§|ex-`"
       re["versao"]       = "Claude Code ≥ ?[0-9]|>= ?v?2\\.[0-9]|plugin 0\\.[0-9]+\\.[0-9]+"
       order = "narrativa reincidencia migracao versao"
       nk = split(order, keys, " ")
     }
     {
       line = $0
-      if (sh && line ~ /^[ \t]*#/) next
-      if (sh && line ~ /^[ \t]*$/) next
+      if (sh && line ~ /^[ \t]*#/) { prev = ""; next }
+      if (sh && line ~ /^[ \t]*$/) { prev = ""; next }
       len = length(line)
       if (len > LONG) n_long++
       if (len > HARD) printf "A\t%s:%d: linha-monolito — %d bytes (teto %d)\n", FILE, NR, len, HARD
@@ -108,6 +110,18 @@ scan() { # $1 = arquivo relativo
           printf "A\t%s:%d: %s — …%s…\n", FILE, NR, k, trecho
         }
       }
+    }
+    {
+      # "caso real" partido pela quebra de linha: "(caso" fecha uma linha e "real:" abre a
+      # seguinte. O achado sai na linha em que a expressão começa.
+      if (prev ~ /[Cc]aso[ \t]*$/ && line ~ /^[ \t>*-]*real/) {
+        cauda = prev; if (length(cauda) > 60) cauda = substr(cauda, length(cauda) - 59)
+        cabeca = line; sub(/^[ \t>*-]*/, "", cabeca)
+        trecho = cauda " " substr(cabeca, 1, 60)
+        gsub(/\t/, " ", trecho)
+        printf "A\t%s:%d: narrativa — …%s…\n", FILE, NR - 1, trecho
+      }
+      prev = line
     }
     END { printf "N\t%s\t%d\n", FILE, n_long }
   ' "$ROOT/$1"
