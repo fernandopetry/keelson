@@ -1,6 +1,6 @@
 ---
 name: harness-audit
-description: "Audita a doutrina do keelson (AGENTS.md, commands/, agents/, skills/, guidelines/, conventions/, templates/) em duas camadas — ponteiros mecânicos via scripts/check-refs.sh e juízes duplos cegos de poda com a régua 4.160 e plants de controle (4.186). Report-only: aplicar corte é leva própria. Ativar quando o Diretor pedir auditoria do harness, poda/simplificação da doutrina, ou revisão de redundância/utilidade das instruções. Ferramenta do MANTENEDOR (fora do pacote — decisão 4.182)."
+description: "Audita a doutrina do keelson (AGENTS.md, commands/, agents/, skills/, guidelines/, conventions/, templates/) em duas camadas — ponteiros mecânicos via scripts/check-refs.sh e juízes duplos cegos de poda com a régua 4.160 e plants de controle (4.186). Report-only: aplicar corte é leva própria. Ativar quando o Diretor pedir auditoria do harness, poda/simplificação da doutrina, revisão de redundância/utilidade das instruções, ou quando o check-release.sh avisar que a doutrina cresceu além do limiar (4.500). Ferramenta do MANTENEDOR (fora do pacote — decisão 4.182)."
 ---
 
 # Skill: harness-audit
@@ -10,13 +10,20 @@ de poda tem dono (`AGENTS.md` §Registro e governança, bullet 4.160) e o fato m
 motor (`scripts/check-refs.sh`); ela só impõe a sequência e as cegueiras. **Report-only**:
 a rodada termina no relatório; aplicar corte é leva própria com análise de impacto (4.181).
 
+## Gotchas
+
+- **Plant KEEP cita só mecanismo que existe no repo** (arquivo, script, check): o que
+  aponta para algo inexistente os juízes reprovam como sedimento, e a rodada fica sem
+  controle KEEP válido (4.357).
+- **`find .` enxerga os worktrees sob `.claude/`**, cópias integrais do repo que entram
+  no baralho como redundância falsa — a enumeração é sempre por `git ls-files`.
+
 ## Rodada
 
 1. **Fato mecânico primeiro** (4.82). Rode `bash scripts/check-refs.sh` e cite a saída como
    fato — ponteiro quebrado é defeito objetivo, não vai para os juízes.
 
-2. **Baralho de superfícies.** Enumere por `git ls-files` (nunca `find .` — worktrees sob
-   `.claude/` são cópia integral do repo e contaminariam o juízo de redundância):
+2. **Baralho de superfícies.** Enumere por `git ls-files`:
    `AGENTS.md` · `commands/*.md` · `agents/*.md` · `skills/**/*.md` · `guidelines/**/*.md` ·
    `docs/_meta/conventions/*.md` · `templates/*.md`. Copie as superfícies para
    `.harness-eval/runs/<AAAA-MM-DD>-interno/deck/` e anote quais perfis têm
@@ -50,6 +57,6 @@ limpa. Aplicação, se o Diretor pedir: leva própria com 4.181 (impact-scout qu
 malha), escalação com proposta + default, e re-olhada humana para perfil `reviewed: true`.
 
 **A marca do medidor fecha a leva de aplicação, não a rodada** (4.500): depois do corte,
-`bash scripts/doctrine-growth.sh --write-mark` regrava o tamanho de partida e o arquivo
+`bash scripts/doctrine-growth.sh --write-mark` regrava a marca e o arquivo
 entra no commit da leva. Rodada que não corta nada grava a marca em commit próprio — sem
 isso o `AVISO` do `check-release.sh` que pediu a rodada continua disparando.
