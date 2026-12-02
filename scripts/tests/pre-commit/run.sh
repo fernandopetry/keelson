@@ -16,6 +16,8 @@
 #   número/versão já usados (4.394) — heading `### 4.N` novo duplicado ou ≤ maior de HEAD
 #     → bloqueado (nomeia o próximo livre; 4.100 não confunde com 4.10; edição sem heading
 #     novo passa); entrada `## [X.Y.Z]` nova duplicada ou já commitada → bloqueado;
+#   aviso de release (4.500) — check-release verde com linha `AVISO:` → commit passa e só
+#     essa linha chega ao stderr;
 #   guarda da main (4.63) — main atrás de origin/main → bloqueado, mensagem cita
 #     `git pull --rebase`; KEELSON_SKIP_MAIN_CHECK=1 passa; sem remoto passa;
 #     detached HEAD passa; branch que não é main passa.
@@ -232,6 +234,16 @@ tenta_commit; st=$?
 total=$((total + 1))
 if [ "$st" -eq 0 ] && rodou ledger; then ok detached-head-passa-e-roteia
 else falha "detached-head-passa-e-roteia: exit=$st marks=[$(marks)] $(tail -2 "$TMP/err")"; fi
+
+# check-release verde com linha AVISO (4.500) → commit passa e o aviso chega ao stderr
+novo_repo
+printf '#!/usr/bin/env bash\necho "ok    tudo"\necho "AVISO: a doutrina cresceu (teste)"\nexit 0\n' > "$R/scripts/check-release.sh"
+chmod +x "$R/scripts/check-release.sh"; G add -A; setup_commit check-release-falso
+printf '# leia\n' > "$R/README.md"; G add -A
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && grep -q '^\[keelson pre-commit\] AVISO: a doutrina cresceu (teste)$' "$TMP/err" && ! grep -q 'ok    tudo' "$TMP/err"; then ok release-verde-repassa-aviso
+else falha "release-verde-repassa-aviso: exit=$st $(tail -2 "$TMP/err")"; fi
 
 echo "---"
 if [ "$fail" -gt 0 ]; then

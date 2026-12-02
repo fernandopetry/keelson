@@ -25,6 +25,21 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.1] — 2026-12-02
+
+Re-init: none
+
+Decision 4.500 (patch) — the plugin measures how much its own doctrine has grown since the last pruning, so the audit is asked for by a number instead of by memory. Nothing changes in a consumer project.
+
+### Added
+
+- **`scripts/doctrine-growth.sh`** — counts the words gained by the doctrine files that already existed at the last pruning mark (`scripts/doctrine-growth-mark.tsv`); files added since are reported apart and never trigger the warning. `--write-mark` records a new mark.
+- `scripts/check-release.sh` prints the measurement and, above the 10% threshold, one `AVISO:` line. The exit code is unaffected.
+
+### Changed
+
+- **Maintainer tooling** (4.499): `scripts/eval-run.sh` refuses a case that declares `regua:` without `arms/REGUA-MINIMA.md` or a stated `regua_minima: n/a — <reason>` waiver; the cases that predate the rule are listed in `evals/regua-minima-pendentes.txt` and run with a warning. Never runs in a consumer project.
+
 ## [0.233.0] — 2026-11-27
 
 Re-init: required

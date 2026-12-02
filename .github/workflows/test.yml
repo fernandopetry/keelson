@@ -82,4 +82,7 @@ jobs:
         run: bash scripts/check-doctrine.sh
 
       - name: Checks de release (versões · CHANGELOG · MIRRORS · bash -n)
-        run: bash scripts/check-release.sh
+        # linha AVISO (crescimento da doutrina, 4.500) vira anotação do run; o exit é o do check
+        run: |
+          set -o pipefail
+          bash scripts/check-release.sh | sed 's/^AVISO: /::warning title=keelson::/'

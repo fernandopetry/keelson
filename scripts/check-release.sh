@@ -12,6 +12,8 @@
 #   - bash -n em todos os scripts do repo (scripts/*.sh, git-hooks, testes)
 #   - frontmatter de todo .md é YAML válido (§4.211 — via check-frontmatter.sh;
 #     GitHub não renderiza frontmatter inválido)
+#   - quanto a doutrina cresceu desde a última poda (§4.500 — via doctrine-growth.sh;
+#     acima do limiar sai uma linha AVISO, que nunca muda o exit)
 #
 # Uso: check-release.sh [--root <dir>]   (default: raiz do repo via git)
 # Exit: 0 tudo certo · 1 violações (todas listadas de uma vez) · 2 uso incorreto.
@@ -25,7 +27,7 @@ ROOT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) shift; [ $# -gt 0 ] || { echo "ERRO: --root exige um caminho." >&2; exit 2; }; ROOT="$1" ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "ERRO: opção desconhecida: $1" >&2; exit 2 ;;
   esac
   shift
@@ -114,6 +116,16 @@ if [ -f "$FM" ]; then
   fi
 else
   ok "check-frontmatter.sh ausente — passo pulado"
+fi
+
+# --- 6. Crescimento da doutrina desde a última poda (4.500) — AVISO, nunca falha ---
+DG="$(cd "$(dirname "$0")" && pwd)/doctrine-growth.sh"
+dg_out=""
+[ -f "$DG" ] && dg_out="$(bash "$DG" --root "$ROOT" 2>/dev/null)"
+if [ -n "$dg_out" ]; then
+  printf '%s\n' "$dg_out" | sed -e '/^AVISO:/!s/^/ok    /'
+else
+  ok "medidor de crescimento da doutrina sem marca — passo pulado"
 fi
 
 echo ""

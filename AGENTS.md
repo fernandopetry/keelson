@@ -48,7 +48,10 @@ Claude Code ignorar este arquivo em silêncio, por isso o pre-commit e o CI recu
   refina por perguntas, conecta com decisões/doutrina existentes e devolve mini-brief
   julgado (report-only; insumo de consumidor continua indo ao `/field-intake`) ·
   **`/harness-audit`** (skill, 4.209) → Diretor pediu auditoria/poda da doutrina
-  (fato mecânico: `scripts/check-refs.sh`; report-only, aplicar é leva própria com 4.181) ·
+  (fato mecânico: `scripts/check-refs.sh`; report-only, aplicar é leva própria com 4.181);
+  o gatilho tem medida: `scripts/doctrine-growth.sh` conta as palavras ganhas pelos
+  arquivos que já existiam na última poda e o `check-release.sh` imprime `AVISO` acima
+  do limiar (4.500 — nunca gate; a leva que aplica a poda regrava a marca) ·
   **`/skill-standards`** (skill, 4.212) → skill/comando/agent criado ou editado, ou pedido
   de verificação de boas práticas de autoria (régua = digest re-buscável da doc Anthropic);
   o gatilho tem cutucada mecânica: hook `.claude/hooks/skill-standards-nudge.sh` via

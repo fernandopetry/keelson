@@ -48,3 +48,8 @@ Relatório no run dir + resumo ao Diretor: saída do check-refs · contagens por
 achados acionáveis (SLIM/MIXED com evidência) · status dos plants · confirmação de árvore
 limpa. Aplicação, se o Diretor pedir: leva própria com 4.181 (impact-scout quando tocar a
 malha), escalação com proposta + default, e re-olhada humana para perfil `reviewed: true`.
+
+**A marca do medidor fecha a leva de aplicação, não a rodada** (4.500): depois do corte,
+`bash scripts/doctrine-growth.sh --write-mark` regrava o tamanho de partida e o arquivo
+entra no commit da leva. Rodada que não corta nada grava a marca em commit próprio — sem
+isso o `AVISO` do `check-release.sh` que pediu a rodada continua disparando.
