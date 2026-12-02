@@ -26,6 +26,14 @@ regra é a decisão **4.304** (`docs/_meta/decisions.md`); este arquivo é só p
 - **Juiz com modelo próprio** (4.497): `--judge-model J` fixa o modelo dos graders `llm`;
   sem a opção, o juiz acompanha o `--model`. Ao comparar executores de modelos diferentes,
   fixe o juiz — senão a diferença medida mistura quem escreve com quem julga.
+- **O executor não roda no vácuo** (4.501, provado por sonda): a sessão `claude -p` carrega
+  a memória de projeto do workspace **e dos diretórios acima** — com `--results` dentro do
+  repo (o default), o `AGENTS.md` do mantenedor entra em todo braço, inclusive no mínimo;
+  rode com `--results` fora do repo quando o caso mede ausência de doutrina. O plugin
+  keelson **instalado na CLI** (`claude plugin list`) também fica ativo, com descriptions,
+  agents e hooks da versão instalada, não da árvore — anote a versão na decisão que
+  consumir a rodada. E `--allowedTools` só pré-aprova: as demais ferramentas seguem
+  visíveis ao modelo, negadas na hora por falta de quem aprove.
 - **Braço mínimo** (4.499): caso que declara `regua:` nasce com `arms/REGUA-MINIMA.md` — só
   o formato da saída, zero princípio — para que a rodada possa medir a regra contra o
   default do modelo. Quando o braço não se aplica, o `prompt.md` declara

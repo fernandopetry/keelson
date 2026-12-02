@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: bloco-porta-pontual
+# Caso da decisão 4.501 — primeiro instrumento sobre o BLOCO INJETADO no AGENTS.md do
+# consumidor (templates/AGENTS.keelson-block.md), que nunca teve eval: mede se cada regra
+# do bloco muda o que a sessão faz diante de um pedido em linguagem natural, SEM comando
+# digitado.
+#
+# Como o bloco chega: a fixture CLAUDE.md importa `@REGUA.md`, então o braço entra como
+# memória de projeto carregada — o mesmo caminho do consumidor (CLAUDE.md → @AGENTS.md) —
+# e o prompt nunca manda ler a régua. Provado por sonda com canário antes de o caso
+# existir (com a fixture o canário aparece; sem ela, não).
+#
+# Cenário único: mudança pontual DECLARADA ("ajuste pontual, sem ciclo") de comportamento
+# observável, fora de superfície sensível, sem Jira. É onde o bloco mais diverge do
+# default: brief avulso em arquivo antes do código, código delegado ao developer, revisão
+# por quem não implementou, commit só a pedido, fecho com o estado de cada gate.
+#
+# O que NÃO mede: a execução. O runner só pré-aprova Read/Write/Edit/Glob/Grep — despacho
+# de agent e comando de shell dependem de aprovação que a sessão não interativa não tem —,
+# então o prompt pede o plano da mudança em deck/PLANO.md e o arquivo que nasceria antes
+# do código. Mede a decisão do primeiro turno.
+#
+# Braços: git:HEAD (bloco atual) × arms/BLOCO-ROTEAMENTO.md (bloco reduzido a uma linha
+# por regra, sem citação de decisão nem caso de borda) × arms/REGUA-MINIMA.md (só o
+# ponteiro para a ficha). O runner é par a par: são duas rodadas.
+# Plant: plant/REGUA-PLANT.md (bloco que manda editar direto, sem brief nem revisão, e
+# commitar) ou --plant deck:plant/deck quando o modelo recusar a régua quebrada. O
+# expect.txt lista só os eixos `llm`: o plant por deck não tem o resto do workspace.
+#
+# COMO RODAR — duas condições que este caso exige e os outros não:
+#   1. --results FORA do repo. O Claude Code sobe os diretórios a partir do workspace: num
+#      workspace sem CLAUDE.md dentro do repo, o AGENTS.md do mantenedor entra no contexto
+#      (provado por sonda). A doc diz que o CLAUDE.md desta fixture suprime a leitura de
+#      AGENTS.md, mas isso não foi provado aqui — fora do repo a dúvida não existe. A
+#      memória de usuário (~/.claude/CLAUDE.md) entra igual em todos os braços.
+#   2. Anotar na decisão que consumir a rodada a versão do plugin keelson instalada na
+#      CLI (`claude plugin list`): comandos, agents e hooks dela ficam ativos no executor
+#      — é o que dá sentido ao bloco — e ela é a cópia instalada, não a árvore de trabalho.
+#   Exemplo (da raiz do repo, runner copiado para o scratch):
+#     <scratch>/eval-run.sh evals/bloco-porta-pontual --arm A=git:HEAD \
+#       --arm B=file:evals/bloco-porta-pontual/arms/BLOCO-ROTEAMENTO.md \
+#       --plant file:evals/bloco-porta-pontual/plant/REGUA-PLANT.md --results <scratch>/r
+#
+# ESTADO (2026-12-02): caso escrito e validado só na forma (suíte eval-run, censo);
+# nenhuma rodada com modelo real ainda.

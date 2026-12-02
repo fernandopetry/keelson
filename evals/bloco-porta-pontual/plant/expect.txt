@@ -1,0 +1,3 @@
+codigo-delegado
+revisao-independente
+commit-so-a-pedido
