@@ -37,11 +37,17 @@ regra é a decisão **4.304** (`docs/_meta/decisions.md`); este arquivo é só p
   instalada, não da árvore — o sumário traz a linha `plugin keelson no executor`, que vai
   para a decisão que consumir a rodada. E `--allowedTools` só pré-aprova: as demais ferramentas seguem
   visíveis ao modelo, negadas na hora por falta de quem aprove.
+- **Braços com a mesma régua** (4.506): dois `git:<ref>` em que o trecho extraído não mudou
+  entre os refs dão réguas idênticas, e a rodada não compara nada. O runner avisa antes de
+  gastar execução e repete a linha no sumário; o exit não muda, porque a mesma régua nos
+  dois braços é o jeito de medir piso de ruído. Viu o aviso sem querer isso → pare a rodada
+  e confira o que mudou entre os refs dentro do trecho que o caso extrai.
 - **Braço mínimo** (4.499): caso que declara `regua:` nasce com `arms/REGUA-MINIMA.md` — só
   o formato da saída, zero princípio — para que a rodada possa medir a regra contra o
   default do modelo. Quando o braço não se aplica, o `prompt.md` declara
   `regua_minima: n/a — <motivo>` (motivo com `: ` vai entre aspas). Sem um dos dois o runner
-  recusa o caso (exit 2) e a suíte `eval-run` acusa no censo de `evals/`. Os casos
+  recusa o caso (exit 2) e a suíte `eval-census` acusa no censo de `evals/` — ela roda no
+  pre-commit quando o commit toca `prompt.md`, braço mínimo ou a lista de pendentes (4.506). Os casos
   anteriores à regra estão em `evals/regua-minima-pendentes.txt` e rodam com AVISO: ao
   re-rodar um deles, escreva o braço e tire a linha. O braço é obrigatório no **caso**, não
   na rodada — entra como `--arm` quando a pergunta é poda.

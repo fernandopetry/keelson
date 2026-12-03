@@ -453,6 +453,13 @@ if printf '%s\n' "$staged" | grep -qE '^(hooks/[^/]+\.sh$|hooks/hooks\.json$|scr
   run_suite hooks-manifest
 fi
 
+# Censo de evals/ (4.506): o commit que toca o que o censo lê — prompt.md, braço mínimo
+# ou a lista de pendentes — roda só o censo, em segundos; a suíte do runner continua
+# presa ao runner. Remoção conta (é ela que tira um braço mínimo): lista sem o filtro.
+if git diff --cached --name-only 2>/dev/null | grep -qE '^(evals/([^/]+/(prompt\.md|arms/REGUA-MINIMA\.md)|regua-minima-pendentes\.txt)$|scripts/tests/eval-census/)'; then
+  run_suite eval-census
+fi
+
 # O próprio pre-commit (4.385): roteamento provado em repo temporário via hooksPath.
 if printf '%s\n' "$staged" | grep -qE '^(scripts/git-hooks/pre-commit$|scripts/tests/pre-commit/)'; then
   run_suite pre-commit

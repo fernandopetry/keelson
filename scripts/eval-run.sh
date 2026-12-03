@@ -27,6 +27,8 @@
 #                 declarado até o próximo `## ` — e as põe antes dele; ausente no ref é
 #                 AVISO.
 #   file:<path> → o arquivo inteiro é a régua.
+#   Os dois --arm com régua byte-idêntica depois da extração → AVISO em stderr antes de
+#   qualquer execução e a mesma linha no sumário; o exit não muda (4.506).
 #   deck:<dir>  → SÓ no --plant: saída defeituosa congelada (os *.md do diretório, em
 #                 geral <caso>/plant/deck/). O braço-plant não chama o executor — copia
 #                 o deck para o workspace e roda só os graders. É o controle para modelo
@@ -374,8 +376,20 @@ julga_workspace() { # $1 braço  $2 workspace
 N1="${ARM1%%=*}"; F1="${ARM1#*=}"
 N2="${ARM2%%=*}"; F2="${ARM2#*=}"
 [ "$N1" != "$N2" ] || die "os 2 braços precisam de nomes distintos"
-regua_para "$F1" > /dev/null   # falha cedo, antes de gastar execução
-regua_para "$F2" > /dev/null
+# Falha cedo, antes de gastar execução — no shell corrente, para o die encerrar o script.
+# As duas réguas ficam em diretório temporário fora de --results só para a comparação:
+# braços com régua byte-idêntica (dois refs em que o trecho extraído não mudou) não são
+# A/B, são 2×N execuções da mesma régua. Aviso, nunca recusa — medir piso de ruído com a
+# mesma régua nos dois braços é uso legítimo (4.506).
+RT="$(mktemp -d "${TMPDIR:-/tmp}/eval-run.XXXXXX")" || die "não consegui criar diretório temporário"
+trap 'rm -rf "$RT"' EXIT
+regua_para "$F1" > "$RT/r1"
+regua_para "$F2" > "$RT/r2"
+IGUAIS_L=""
+if cmp -s "$RT/r1" "$RT/r2"; then
+  IGUAIS_L="AVISO: réguas idênticas nos braços $N1 e $N2 — a rodada não compara nada: leia como $((RUNS * 2)) execuções da mesma régua (piso de ruído), não como A/B (4.506)"
+  echo "$IGUAIS_L" >&2
+fi
 case "$PLANT" in
   "") ;;
   deck:*) deck_plant_ok "$PLANT" ;;
@@ -441,6 +455,7 @@ SUM="$RES/summary.md"
 {
   echo "# eval-run — $(basename "$CASE")"
   echo "braços: $N1=$F1 · $N2=$F2${PLANT:+ · plant=$PLANT}"
+  [ -z "$IGUAIS_L" ] || echo "$IGUAIS_L"
   runs_note=""
   [ "$RUNS" -ge 4 ] || runs_note=" (abaixo do piso empírico da bancada, 4 — obs. 4.304: leitura como sinal, não como comparação)"
   juiz_note=""; [ "$JUDGE_MODEL" = "$MODEL" ] || juiz_note=" · juiz: $JUDGE_MODEL"

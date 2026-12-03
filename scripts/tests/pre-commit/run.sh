@@ -18,6 +18,9 @@
 #     novo passa); entrada `## [X.Y.Z]` nova duplicada ou já commitada → bloqueado;
 #   gatilhos pelos nomes atuais (4.503) — AGENTS.md staged → check-doctrine (e não o
 #     check-sync); bloco injetado ou SKILL.md staged → check-sync;
+#   censo de evals/ (4.506) — prompt.md, braço mínimo ou lista de pendentes staged (ou
+#     removido, junto de outro arquivo) → eval-census, nunca a suíte do runner; o resto
+#     de evals/ não roda nada;
 #   aviso de release (4.500) — check-release verde com linha `AVISO:` → commit passa e só
 #     essa linha chega ao stderr;
 #   guarda da main (4.63) — main atrás de origin/main → bloqueado, mensagem cita
@@ -50,7 +53,7 @@ bash -n "$HOOK" || { echo "FAIL bash -n pre-commit"; exit 1; }
 echo "ok   bash -n pre-commit"
 
 R="$TMP/repo"; MARK="$TMP/marks"
-SUITES="ledger review-guard security-guard noverify graph diff-facts corpus"
+SUITES="ledger review-guard security-guard noverify graph diff-facts corpus eval-census eval-run"
 G() { git -C "$R" -c user.email=t@t -c user.name=t "$@"; }
 # commit de preparação: sem o hook (hooksPath inexistente), só o caso sob teste passa por ele
 setup_commit() { G -c core.hooksPath=/dev/null commit -q -m "$1"; }
@@ -102,6 +105,26 @@ tenta_commit; st=$?
 total=$((total + 1))
 if [ "$st" -eq 0 ] && [ -z "$(marks)" ]; then ok fora-da-camada-nao-roda-nada
 else falha "fora-da-camada-nao-roda-nada: exit=$st marks=[$(marks)]"; fi
+
+# --- censo de evals/ (4.506): só o que o censo lê dispara, e dispara o censo, não a suíte do runner ---
+novo_repo; mkdir -p "$R/evals/caso/arms"; printf 'x\n' > "$R/evals/caso/prompt.md"; G add -A; limpa_marks
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && rodou eval-census && ! rodou eval-run; then ok evals-prompt-roteia-censo
+else falha "evals-prompt-roteia-censo: exit=$st marks=[$(marks)]"; fi
+
+novo_repo; mkdir -p "$R/evals/caso/fixtures"; printf 'x\n' > "$R/evals/caso/case.yaml"; printf 'x\n' > "$R/evals/caso/fixtures/CODE.md"; printf 'x\n' > "$R/evals/README.md"; G add -A; limpa_marks
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && [ -z "$(marks)" ]; then ok evals-fora-do-censo-nao-roda-nada
+else falha "evals-fora-do-censo-nao-roda-nada: exit=$st marks=[$(marks)]"; fi
+
+novo_repo; mkdir -p "$R/evals/caso/arms"; printf 'x\n' > "$R/evals/caso/arms/REGUA-MINIMA.md"; G add -A; setup_commit com-braco
+G rm -q evals/caso/arms/REGUA-MINIMA.md; printf 'y\n' >> "$R/outro.txt"; G add -A; limpa_marks
+tenta_commit; st=$?
+total=$((total + 1))
+if [ "$st" -eq 0 ] && rodou eval-census; then ok evals-remocao-de-braco-roteia-censo
+else falha "evals-remocao-de-braco-roteia-censo: exit=$st marks=[$(marks)]"; fi
 
 # --- suíte falhando → bloqueado; escape → passa ---
 novo_repo; printf '#!/usr/bin/env bash\necho "ledger: 1 de 3 casos falharam"\nexit 1\n' > "$R/scripts/tests/ledger/run.sh"

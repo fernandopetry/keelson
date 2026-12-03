@@ -19,7 +19,8 @@
 # deck; deck aprovado → exit 3; deck inexistente/sem .md ou usado como --arm → exit 2.
 # (20, 4.503) --results sob diretório com AGENTS.md/CLAUDE.md → AVISO; sumário traz a versão
 # do plugin keelson lida da CLI, ou "nao medido" com motivo.
-# (19) censo estático de evals/: a mesma regra provada sobre os casos reais, sem rodar nada.
+# (19) o censo estático de evals/ mora em scripts/tests/eval-census/ (4.506).
+# (21, 4.506) os dois braços com a mesma régua → AVISO em stderr e no sumário, exit 0.
 # (18, 4.499) caso com `regua:` sem arms/REGUA-MINIMA.md nem dispensa motivada → exit 2;
 # listado em regua-minima-pendentes.txt → AVISO e a rodada segue.
 # Saídas congeladas em expected/ (linha "resultados:" normalizada — carrega timestamp).
@@ -374,25 +375,17 @@ else bad "cenário 18: caso pendente não seguiu com aviso (exit $rc)"; printf '
 out="$(run18 novo "$TMP/r18f")"; rc=$?
 [ $rc -eq 2 ] && ok "cenário 18 lista de pendentes não cobre caso fora dela → exit 2" || bad "cenário 18: caso fora da lista passou (exit $rc)"
 
-# --- cenário 19 (4.499): censo estático de evals/ — caso com `regua:` tem braço mínimo,
-# --- dispensa motivada ou linha na lista de pendentes; a lista só nomeia quem ainda deve ---
-EV="$(cd ../../.. && pwd)/evals"; c19=0
-for pm in "$EV"/*/prompt.md; do
-  [ -f "$pm" ] || continue
-  awk '/^---$/{c++;next} c==1 && $1=="regua:"{f=1} END{exit !f}' "$pm" || continue
-  cd19="$(dirname "$pm")"; n19="$(basename "$cd19")"
-  [ -f "$cd19/arms/REGUA-MINIMA.md" ] && continue
-  awk '/^---$/{c++;next} c==1 && $1=="regua_minima:"' "$pm" | grep -Eq 'n/a (—|-) .' && continue
-  grep -qxF -- "$n19" "$EV/regua-minima-pendentes.txt" 2>/dev/null && continue
-  bad "cenário 19: evals/$n19 declara regua: sem braço mínimo, dispensa nem linha em pendentes"; c19=1
-done
-while IFS= read -r l19; do
-  case "$l19" in ''|'#'*) continue ;; esac
-  if [ ! -f "$EV/$l19/prompt.md" ] || [ -f "$EV/$l19/arms/REGUA-MINIMA.md" ]; then
-    bad "cenário 19: regua-minima-pendentes.txt lista '$l19', que não existe ou já tem o braço — tire a linha"; c19=1
-  fi
-done < "$EV/regua-minima-pendentes.txt"
-[ $c19 -eq 0 ] && ok "cenário 19 censo de evals/: todo caso com regua: coberto; lista de pendentes bate com o disco"
+# --- cenário 21 (4.506): braços com régua byte-idêntica → AVISO em stderr e no sumário, exit 0;
+# --- os cenários 1/3/6 (saída inteira congelada, réguas distintas) provam que sem igualdade nada sai ---
+export FAKE_STATE="$TMP/s21"; mkdir -p "$FAKE_STATE"
+"$RUNNER" case --arm A=file:reguas/regua-boa.md --arm B=file:reguas/regua-boa.md \
+  --runs 2 --executor "$EXEC" --results "$TMP/r21" >"$TMP/o21" 2>"$TMP/e21"; rc=$?
+if [ $rc -eq 0 ] && [ "$(grep -c '^AVISO: réguas idênticas nos braços A e B' "$TMP/e21")" -eq 1 ] \
+   && [ "$(grep -c '^AVISO: réguas idênticas nos braços A e B .* 4 execuções' "$TMP/o21")" -eq 1 ]; then
+  ok "cenário 21 réguas idênticas → AVISO antes de rodar e no sumário, exit 0"
+else bad "cenário 21: aviso de réguas idênticas ausente ou exit $rc"; cat "$TMP/e21" >&2; fi
+[ -z "$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'eval-run.*' -newer "$TMP/s21" 2>/dev/null)" ] \
+  && ok "cenário 21 diretório temporário das réguas removido ao sair" || bad "cenário 21: sobrou eval-run.* no diretório temporário"
 
 # --- cenário 20 (4.503): contexto ambiente do executor — aviso de memória herdada e versão do plugin ---
 export FAKE_STATE="$TMP/s20"; mkdir -p "$FAKE_STATE"
