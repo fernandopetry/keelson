@@ -6,7 +6,7 @@ name: developer-testes-estrutura
 # /harness-audit chamaram de conceito que o pretraining carrega no nome, muda a conduta?
 #
 # Três braços (4.507(c)), n=4:
-#   ATUAL    = git:HEAD (o arquivo como está; último commit que o tocou: 5e50b2a)
+#   ATUAL    = git:HEAD (o arquivo como está; na rodada de 2026-12-03: 5e50b2a; o braço SEM foi regenerado depois da 0.233.14)
 #   SEM      = file:arms/SEM-NOOP.md — o arquivo com 12 linhas apagadas e nenhuma acrescentada:
 #              sed -e '29,40d'   (3351 → 3297 palavras, −1,6%)
 #              TESTING.md mudou depois de 5e50b2a → regenere e confira com `diff` que só há

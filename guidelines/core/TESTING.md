@@ -80,14 +80,15 @@ bloqueante no gate 1 — `./CODE-REVIEW.md`):
   que o tornaria incapaz de falhar: fixture de ordenação cuja ordem de inserção
   coincide com a esperada não distingue "ordenou" de "não ordenou" (o mutante que a
   neutraliza sobrevive à suíte inteira); contador de uma rota não vê o efeito novo
-  que nasce noutra rota (o mutante que o acrescenta sobrevive). A **prova de morte
-  roda sob a ordem real do runner** — a mesma do CI, nunca uma ordem escolhida à mão
-  (decisão 4.393): em estado compartilhado entre testes, o mutante que só morre quando
-  o caso certo roda primeiro está **vivo** na ordem do discovery, e "morreu na ordem
-  que eu escolhi" não conta como morto. E o **instrumento executa o fonte mutado, não
-  cache do fonte anterior**: bytecode, artefato de compilação ou cache do runner são
-  purgados ou desligados antes de cada rodada — mutante "morto" por um cache velho é
-  o mesmo falso que o controle positivo (4.186) existe para expor.
+  que nasce noutra rota (o mutante que o acrescenta sobrevive).
+- **A prova de morte roda sob a ordem real do runner (decisão 4.393)** — a mesma do CI,
+  nunca uma ordem escolhida à mão: em estado compartilhado entre testes, o mutante que
+  só morre quando o caso certo roda primeiro está **vivo** na ordem do discovery, e
+  "morreu na ordem que eu escolhi" não conta como morto.
+- **O instrumento executa o fonte mutado, não cache do fonte anterior (decisão 4.393)**:
+  bytecode, artefato de compilação ou cache do runner são purgados ou desligados antes
+  de cada rodada — mutante "morto" por um cache velho é o mesmo falso que o controle
+  positivo (4.186) existe para expor.
 - **Asserção de ausência prova só quando a execução alcança a unidade (decisão 4.413)**:
   "não chamou", "não persistiu", "não emitiu" passam para qualquer código que **nunca
   rodou**. O mutante obrigatório, pela forma do instrumento (4.331), é **esvaziar o corpo
@@ -272,9 +273,8 @@ suíte relevante **uma vez** ao final. Não prove a mesma coisa em várias ferra
   `quality.test` puro, 1×.
 
 **Modo de execução (decisão 4.436)**: o teto de uma rodada é o parâmetro `timeout` do
-próprio Bash tool — `timeout` do GNU coreutils **não** é comando da doutrina (o macOS não
-o tem: `command not found`, e a rodada seguinte, sem teto e em foreground, morre com a
-sessão). Rodada que pode passar do teto do tool roda em **background** e o resultado
+próprio Bash tool — `timeout` do GNU coreutils **não** é comando da doutrina. Rodada que
+pode passar do teto do tool roda em **background** e o resultado
 chega pela notificação do harness — colheita única, sem sondagem (4.400 vale para Bash em
 segundo plano como para agent). Saída por teto é "rodada não concluída", nunca regressão
 nem sucesso. Nada disso impede a morte do processo da sessão: o que sobrevive a ela é o

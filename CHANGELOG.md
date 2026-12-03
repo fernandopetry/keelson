@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.14] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — two leftovers in `guidelines/core/TESTING.md`: an incident retold inside a rule is gone and a three-rule bullet is split; every rule stays.
+
+### Changed
+
+- `TESTING.md`: the mutation bullet that chained three rules is now three list items — mutant chosen by the instrument's blind spot, death proven under the runner's real order, and the instrument running the mutated source rather than a cache.
+- `TESTING.md`: the "execution mode" rule no longer retells the macOS session that motivated it; "GNU `timeout` is not a doctrine command" stays.
+
 ## [0.233.13] — 2026-12-03
 
 Re-init: none
