@@ -19,8 +19,8 @@ disponível depois.
 slug inteiro — a reconciliação usa quase todos os §§: leia o protocolo **inteiro**.
 
 **Invocado no meio de outra sessão de trabalho** (não como sessão dedicada): despache a
-execução das Etapas 0–2 ao agent `tracker-sync` (gancho `reconciliacao` — decisão 4.103)
-e reporte pelo resumo canônico dele; sessão dedicada a sync pode seguir inline.
+execução das Etapas 0–2 ao agent `tracker-sync` (gancho `reconciliacao` — decisão 4.103;
+com `--phase`, o briefing nomeia também o §13, que o gancho não carrega) e reporte pelo resumo canônico dele; sessão dedicada a sync pode seguir inline.
 
 ## Input
 
@@ -72,13 +72,10 @@ TASKs dos PLANs que a cobrem.
    **2 níveis via `standalone`** (degrau (i)) · **inviável** (com a perna que não aninha e o
    tipo correto do projeto). Inviável → o plano vira diagnóstico + recomendação; não liste
    criações que o Jira rejeitaria.
-5. **Backfill** (protocolo §12) — medir o estado real das TASKs. Slug majoritariamente `Done`
-   com `transition: comment`/`off` → o quadro nasceria em "a fazer" sobre trabalho entregue;
-   isso vai no output **antes** do plano de criação, com as duas saídas (mudar para `auto` na
-   ficha × alinhar manualmente). Não altere a ficha por conta própria.
-6. **Campos obrigatórios** (protocolo §8) — antes de planejar criação em lote, uma
-   `getJiraIssueTypeMetaWithFields` por tipo usado. Obrigatório não coberto → entra nos avisos;
-   criar 80 issues para descobrir na 40ª que falta um campo deixa o slug pela metade.
+5. **Backfill** (protocolo §12, "Backfill de slug já concluído") — meça o estado real das
+   TASKs e reporte **antes** do plano de criação.
+6. **Campos obrigatórios** (protocolo §8) — pré-check por tipo usado, antes de planejar
+   criação em lote.
 
 ## Etapa 1: reconciliação (protocolo §12)
 
@@ -102,13 +99,9 @@ Aplicar o protocolo de sync Jira sobre o alvo (slug inteiro ou a árvore da SPEC
    descrição vazia ou terminada no rodapé-marcador → re-renderizar pelo template atual;
    sem marcador (editada por humano) → preservar e contar nos avisos — a menos que
    `--refresh-descriptions` tenha sido passada (backfill consciente da receita antiga).
-5. **Status** (§9): só com `transition:comment`/`auto`. Em `auto`, alinhar cada sub-task ao
-   status-alvo correspondente ao estado real da TASK (In Progress → alvo de "TASK iniciada";
-   Done → alvo de "TASK concluída") e a Story ao teto (`Trabalho iniciado (Story)`) quando
-   alguma TASK dela já começou — sempre validando a transição em runtime e sob o **teto e a
-   não-regressão** do §9 — e aplicar o gatilho "Funcionalidade pronta p/ QA"
-   (`jira-sync-feat.md` §6.1 item 5) às FEATs já completas (pelo teto, tipicamente
-   comentário).
+5. **Status** (§9, §12): alinhar ao estado real das TASKs, sob o **teto e a não-regressão**
+   do §9, e aplicar o gatilho "Funcionalidade pronta p/ QA" (`jira-sync-feat.md` §6.1
+   item 5) às FEATs já completas.
 6. **Persistência** (§10): keys gravadas; 1 linha no "Histórico recente" do INDEX.
 
 `--dry-run` → apenas imprimir o plano de reconciliação (o que seria criado/vinculado/movido),
@@ -118,15 +111,9 @@ sem chamar as ferramentas de escrita.
 
 Após a reconciliação (que garante a árvore no Jira), aplicar a fase sobre o mesmo alvo:
 
-1. **Resolver os alvos por nível** nas linhas da tabela Etapas/Colunas cujo `Gatilho` é
-   `--phase <verbo>` (§3/§13). Nenhuma linha para o verbo → parar com aviso claro (o mapa não
-   declara a fase); nível sem linha → aquele nível não se move (opt-out, sem erro). Checar a
-   política: `transition: off` → avisar e não mover (§13); `comment`/`auto` → o verbo move.
-2. **Mover na ordem coerente** (§13): `start-dev` de cima para baixo (Epic → Stories →
-   sub-tasks); `finish-dev` de baixo para cima. Epic só se move com linha `epic` declarada
-   (duplo opt-in — §13). Cada movimento segue o §9: transição direta ou walker multi-hop pelo
-   Trilho do board; card já no alvo ou além → no-op; salto bloqueado → para, comenta na issue
-   e reporta a posição.
+1. **Resolver os alvos por nível** e checar a política `transition` (§3/§13). Nenhuma linha
+   para o verbo → parar com aviso claro (o mapa não declara a fase).
+2. **Mover na ordem coerente** (§13), cada movimento pela mecânica do §9.
 3. **Registrar** (§10): 1 linha no "Histórico recente" do INDEX — verbo, K cards movidos,
    no-ops e bloqueios.
 

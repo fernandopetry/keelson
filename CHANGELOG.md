@@ -25,6 +25,21 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.8] — 2026-12-02
+
+Re-init: none
+
+Decision 4.507 (patch) — `/keelson:jira-sync` points at the protocol sections instead of restating them.
+
+### Changed
+
+- `/keelson:jira-sync`: backfill, required fields, status alignment and the phase verb steps are pointers to protocol §12, §8, §9 and §13. The step still stops when the map declares no line for the verb, and still records no-ops.
+- `/keelson:init`: the self-check step lists only the three items that carry an action of their own; the script output names the rest.
+
+### Fixed
+
+- `/keelson:jira-sync --phase` dispatched to `tracker-sync`: the briefing now names protocol §13, which the reconciliation hook does not load.
+
 ## [0.233.7] — 2026-12-02
 
 Re-init: none

@@ -290,31 +290,27 @@ Nunca copie o bloco para o `CLAUDE.md`: um dono por regra.
 ## Etapa 6 — Self-check (falsificável, não confie na configuração)
 
 A parte que o disco e o git provam sozinhos chega como **fato** (4.154): rode
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/init-selfcheck.sh" <raiz>` — bit de execução dos
-hooks do plugin instalado, codePaths, binários
-dos `quality.*`, matching real dos `sensitiveGlobs`, resolução/`reviewed`/`charter`
-do perfil, `keelson.local.*` (versionamento, gitignore provado, placeholders),
-`check-ignore` dos diretórios de artefato, flags efetivas do Playwright por escopo,
-campos mínimos do Jira, validade do bloco `models` (chave existe no elenco de agents
-do pacote, alias conhecido), os **blocos de 1º nível da ficha** contra o template do
-pacote (item `ficha-campos`, decisão 4.440 — ficha anterior a um bloco que esta versão
-conhece, como `git`, `commit` ou `models`, é `aviso`; a ação é **completar cada bloco
-listado com o default do template**, pela Regra de merge: ausente vale default para todo
-leitor, então completar não muda comportamento e faz o aviso convergir), o bloco injetado
-do `AGENTS.md` **byte-a-byte** contra o
-template do pacote (item `agents-block-sincronizado` — divergência, marcadores ausentes
-ou arquivo ausente são `falha`, nunca aviso: "o bloco existe" não é "o bloco está
-atualizado", decisão 4.373) e o import do `CLAUDE.md` (item `claude-import-presente` —
-`CLAUDE.md` sem a linha `@AGENTS.md`, ou ainda com o bloco legado, é `falha`; `CLAUDE.md`
-ausente é `aviso`, decisão 4.495). Esses três itens são também o que o `/keelson:update`
-mede logo após atualizar (4.440) — o consumidor chega aqui já sabendo o que diverge.
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/init-selfcheck.sh" <raiz>` — cada linha da saída traz
+estado, item e detalhe. Três itens carregam ação ou severidade própria:
+- `ficha-campos` (4.440) — ficha anterior a um bloco de 1º nível que esta versão conhece,
+  como `git`, `commit` ou `models`, é `aviso`; a ação é **completar cada bloco listado com
+  o default do template**, pela Regra de merge: ausente vale default para todo leitor, então
+  completar não muda comportamento e faz o aviso convergir;
+- `agents-block-sincronizado` (4.373) — o bloco injetado do `AGENTS.md` **byte-a-byte**
+  contra o template do pacote: divergência, marcadores ausentes ou arquivo ausente são
+  `falha`, nunca aviso — "o bloco existe" não é "o bloco está atualizado";
+- `claude-import-presente` (4.495) — `CLAUDE.md` sem a linha `@AGENTS.md`, ou ainda com o
+  bloco legado, é `falha`; `CLAUDE.md` ausente é `aviso`.
+
+Esses três itens são também o que o `/keelson:update` mede logo após atualizar (4.440) — o
+consumidor chega aqui já sabendo o que diverge.
 Cada linha `falha`/`aviso` vira item do relatório. Exceção com
 reparo imediato: `falha` em `hooks-executaveis` (4.180 — Gotchas) → aplique o `chmod +x`
 que a linha indica no cache do plugin, declare no relatório que o reparo local evapora
 no próximo update e recomende `/keelson:update`. O que exige
 MCP vivo continua seu, abaixo (runtime de browser respondendo; conector Jira com
 chamada de prova). Prove o restante:
-- `quality.test`/`quality.lint`/`quality.mutation`/`quality.e2e` declarados **existem/rodam** (execução rápida ou `--help`/dry-run — para mutação e E2E, nunca a rodada completa: são caros e pertencem ao `/keelson:integrate`; Playwright prova com `--list`, que enumera os specs sem subir a app);
+- `quality.test`/`quality.lint`/`quality.mutation`/`quality.e2e` declarados **existem/rodam** (execução rápida ou `--help`/dry-run — para mutação e E2E, nunca a rodada completa: são caros e pertencem ao `/keelson:integrate`; Playwright prova com `--list` — Gotchas);
 - `quality.boot` declarado → o que ele invoca **existe no disco** (binário no PATH, compose file, script) — não suba a app aqui, prove só que o comando não é fantasia; campo ausente numa ficha antiga → complete com a pergunta da Etapa 2 (Regra de merge);
 - os `codePaths` existem no disco;
 - `sensitiveGlobs` **cobre os arquivos de segredo que existem no projeto** (decisão 4.71): enumere os candidatos em disco (`.env*` em **qualquer** nível — raiz inclusive —, `*.pem`/`*.key`, arquivos de credencial do projeto) e prove **por matching real** que cada um casa com algum glob (4.51 — Gotchas). Candidato sem cobertura → acrescente o glob do caminho exato;
