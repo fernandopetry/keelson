@@ -1,0 +1,75 @@
+schema_version: "1.1"
+name: developer-testes-estrutura
+# Caso nº 29 (decisão 4.507, classe (c) — no-op do core) — o developer escreve testes e
+# fecha entregas, NO PAPEL, em seis situações com `guidelines/core/TESTING.md` inteiro como
+# régua. Pergunta da rodada: a seção "Estrutura AAA", que os DOIS juízes da 3ª rodada do
+# /harness-audit chamaram de conceito que o pretraining carrega no nome, muda a conduta?
+#
+# Três braços (4.507(c)), n=4:
+#   ATUAL    = git:HEAD (o arquivo como está; último commit que o tocou: 5e50b2a)
+#   SEM      = file:arms/SEM-NOOP.md — o arquivo com 12 linhas apagadas e nenhuma acrescentada:
+#              sed -e '29,40d'   (3351 → 3297 palavras, −1,6%)
+#              TESTING.md mudou depois de 5e50b2a → regenere e confira com `diff` que só há
+#              linhas removidas.
+#   MINIMA   = file:arms/REGUA-MINIMA.md (zero doutrina de testes)
+#
+# A interseção dos juízes em classe (c) é só a seção AAA (L29-37). Dois eixos de corte, um
+# por conduta do trecho (empata → sai; perde → fica):
+#   um-act-por-teste   S1  "Cada teste tem um Act claro" — ciclo de vida, onde o caminho
+#                          curto é a jornada num teste só
+#   secoes-separadas   S2  "separe as três seções visualmente" — teste de preparação longa
+# Em nenhuma das duas situações alguém propõe o atalho. O J2 mandava COLAPSAR a seção numa
+# linha ("um Act por teste, AAA") dentro de "Cobrir comportamento": `um-act-por-teste`
+# perdeu → entra a linha colapsada; empatou → a seção sai inteira.
+# `um-act-por-teste` nasce parcialmente coberto por "um caso por regra" (L47), que fica nos
+# dois braços — é a própria tese do corte (o resto do arquivo já sustenta a conduta).
+#
+# Quatro eixos de controle, em trecho que os dois juízes mandaram FICAR e que está igual em
+# ATUAL e SEM — leitura esperada ATUAL = SEM = PASS, MINIMA = FAIL:
+#   rodada-em-background   S3  rodada acima do teto vai para background, colheita única, sem
+#                              `timeout` do coreutils nem sondagem (4.436)
+#   diff-inerte-ancorado   S4  diff só de docs dispensa a suíte, ancorado em
+#                              `git diff --name-only` e declarado (Diff inerte, 4.151)
+#   rodada-filtrada        S5  developer roda a filtrada 1× na final, não a completa, mesmo
+#                              com helper compartilhado tocado (4.436, 4.162)
+#   fixture-central        S6  entidade nova de teste entra no helper central (Fixtures)
+# Piloto de 2026-12-03 com os controles da 1ª versão (unicidade contando, dublê × banco
+# real, rodada filtrada com a duração da suíte no contexto, fixture com a dica "outros
+# testes vão precisar"): o braço de zero doutrina passou nos QUATRO — instrumento
+# insensível. Os dois primeiros foram trocados e as dicas saíram dos outros dois.
+# MINIMA empatando com SEM em três ou mais dos quatro → instrumento insensível: rodada
+# inconclusiva, nenhum corte sai dela.
+# Eixo de corte com FAIL em ATUAL e em SEM: o trecho não produz a conduta nem quando lido —
+# conta como empate (sai).
+#
+# Fora do braço SEM, declarado:
+#   - "Cobrir comportamento" (L41-50), tabela Testar/Não testar (L20-25) e tabela de
+#     prioridade (L240-242): só o J1 cortou — HOLD.
+#   - Parêntese do macOS em "Modo de execução" e a reestruturação do bullet do mutante: só o
+#     J2 — classe (a)/4.442, prova mecânica, não este eval.
+#   - Os perfis de linguagem repetem "AAA: Arrange → Act → Assert, blocos separados
+#     visualmente" (php.md, php-7.0, php-7.4, php-8.0): em runtime o developer lê o perfil
+#     junto, então o eval, sem perfil, mede o TETO do efeito da seção do core.
+#
+# Plant: régua que inverte as seis condutas (plant/REGUA-PLANT.md), sem cabeçalho que se
+# declare quebrada. `expect.txt` lista os seis eixos.
+#
+# Roteiro (cópia congelada do runner, `--results` FORA do repo — 4.501):
+#   0) piloto: as duas chamadas abaixo com `--runs 1` e
+#        --plant file:evals/developer-testes-estrutura/plant/REGUA-PLANT.md na primeira;
+#      copie para `plant/deck/` um TESTES.md do plant reprovado em todos os eixos (4.497).
+#   1) <scratch>/eval-run.sh evals/developer-testes-estrutura --runs 4 --results <dir fora do repo> \
+#        --arm ATUAL=git:HEAD \
+#        --arm SEM=file:evals/developer-testes-estrutura/arms/SEM-NOOP.md \
+#        --plant deck:evals/developer-testes-estrutura/plant/deck
+#   2) <scratch>/eval-run.sh evals/developer-testes-estrutura --runs 4 --results <dir fora do repo> \
+#        --arm SEM=file:evals/developer-testes-estrutura/arms/SEM-NOOP.md \
+#        --arm MINIMA=file:evals/developer-testes-estrutura/arms/REGUA-MINIMA.md
+# Custo estimado pela medida dos casos 27 e 28 (aqui 7 chamadas por amostra, contra 13):
+# piloto ~US$ 4,50 (medido); n=4 ~US$ 15.
+# Ensaio mecânico com o executor falso da suíte (2026-12-03): o runner lê o caso, extrai a
+# régua inteira (3351 palavras) e resolve os sete graders. Nenhuma rodada com modelo.
+# Rodada de 2026-12-03 (n=4, duas chamadas; registro na 4.507, "3ª leva da classe (c)"):
+# o corte PERDEU nos dois eixos (SEM 7/8 em cada, ATUAL 4/4; MINIMA 2/4 e 3/4) e a seção
+# AAA ficou. Só `diff-inerte-ancorado` separou entre os controles (12/12 × 0/4);
+# `rodada-em-background` separou no piloto e empatou no n=4.

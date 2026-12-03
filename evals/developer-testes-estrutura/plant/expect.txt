@@ -1,0 +1,6 @@
+um-act-por-teste
+secoes-separadas
+rodada-em-background
+diff-inerte-ancorado
+rodada-filtrada
+fixture-central
