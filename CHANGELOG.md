@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.9] — 2026-12-02
+
+Re-init: none
+
+Decision 4.507 (patch) — three sentences of `/keelson:auto` that repeated the same file or the script output are gone.
+
+### Changed
+
+- `/keelson:auto`: the cycle-clock step no longer explains how the window cost is measured (the script prints the line to transcribe); the input section and the limits no longer repeat what the opening of the command already says.
+
 ## [0.233.8] — 2026-12-02
 
 Re-init: none
