@@ -26,7 +26,7 @@ critério o referencia. Âncora dupla, referência quebrada e MMM divergente che
 fato (`task-ancora-dupla`, `ref-quebrada`, `pertence-vs-arquivo` — Etapa 2). O resto da
 régua (escopo, verificação executável, closure, convenções, tipo) vale **idêntico**.
 
-**Batch com FEATs**: a coerência `Funcionalidade` × derivado é fato do grafo (`feat-divergente`); o que fica seu é o WARNING quando alguma FEAT da SPEC com FR coberto pelo PLAN não tem nenhuma TASK que a liste — leia-o da tabela "Cobertura por funcionalidade" de `graph.sh {docsRoot}/<slug> --format=tables --plan MMM` (derivada, 4.409; o TASK-MMM-INDEX não a escreve mais). (As divergências de **waves** e das tabelas de **FR/AC** do TASK-MMM-INDEX já chegam como fato — check `index-desatualizado` da Etapa 2; a seção de funcionalidade permanece sua.)
+**Batch com FEATs**: a coerência `Funcionalidade` × derivado é fato do grafo (`feat-divergente`); o que fica seu é o WARNING quando alguma FEAT da SPEC com FR coberto pelo PLAN não tem nenhuma TASK que a liste — leia-o da tabela "Cobertura por funcionalidade" de `graph.sh {docsRoot}/<slug> --format=tables --plan MMM`. (As divergências de **waves** e das tabelas de **FR/AC** do TASK-MMM-INDEX já chegam como fato — check `index-desatualizado` da Etapa 2; a seção de funcionalidade permanece sua.)
 
 ## Etapa 1: fato mecânico primeiro — forma
 
@@ -41,25 +41,13 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/artifact-lint.sh" <caminho-da-TASK>      # T
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/artifact-lint.sh" <diretório-do-slug>    # modo batch (via INDEX): + checks cross-arquivo
 ```
 
-Chega como fato (`task-*` do lint-contract §3): campos e enums do cabeçalho (`Slug`,
-`Wave`, `Tamanho estimado`, `Status`, `Tipo` — ausente → auto-fix `feature`), as 8
-seções obrigatórias (+ Inclui/Não inclui), marcador `-fix-`/`-refactor-`/`-chore-` do
-nome vs `Tipo`, Wave 2+ sem dependência, 2+ FEATs sem `(primária)` nem forma
-`transversal (…)` e transversal com 1 FEAT, critérios de pronto vazios ou sem menção a
-AC, critério com `grep`/`rg` de padrão textual sem âncora de símbolo/fronteira (4.161),
-bugfix sem `**AC violado**:` (forma antiga dentro de `Realiza` → INFO, não
-reprova), refactor sem "comportamento observável idêntico", `Done` com gate desmarcado
-sem consolidação declarada (4.90). Invocado com o **diretório do slug** (batch),
-acrescenta `task-overlap-fr` (FR realizado por 2+ TASKs do mesmo PLAN) e
-`task-wave-overlap-arquivo` (mesmo arquivo no Inclui de 2+ TASKs da mesma wave —
-best-effort declarado: só caminho parseável ou nome solto com extensão de código conta,
-e ausência de achado não prova ausência de colisão; 4.326, 4.454) e
-`task-consumidor-paralelo-ao-criador` (símbolo em crase nos Critérios/Roteiro de uma TASK
-declarado no Inclui de outra do mesmo PLAN em wave igual ou anterior, sem `Depende de`;
-4.491) e `task-compartilhado-sem-dono` (símbolo em crase no Inclui de 2+ TASKs do mesmo
-PLAN sem dona única — nenhuma é alvo de `Depende de` de todas as outras; 4.492).
+Os achados `task-*` chegam como fato (catálogo: lint-contract §3); invocado com o
+**diretório do slug** (batch), entram também os cross-arquivo. `task-tipo-ausente` →
+auto-fix `Tipo: feature`.
 
-Cada achado entra como `**[artifact-lint]** SEVERIDADE check — detalhe`.
+Cada achado entra como `**[artifact-lint]** SEVERIDADE check — detalhe`. Sem saída válida do
+script → aplique por leitura o catálogo `task-*` do lint-contract §3 (com as notas do
+grupo TASK) e declare a degradação com a causa.
 
 ### Permanecem seus (o script não computa):
 - Âncora presente: `Pertence a` (ciclo) **ou** `Brief` (avulso) — ERROR se nenhuma (exclusividade e existência chegam como fato — Etapa 2)
@@ -77,12 +65,7 @@ slug já resolvido via `docsRoot`):
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/graph.sh" {docsRoot}/<slug> --check --stage=tasks --plan MMM
 ```
 
-Chega como fato: referência quebrada (PLAN, FR, COMP, AC, FEAT ou TASK inexistente), FR
-de `Realiza` fora da cobertura do PLAN, conjunto/primária de `Funcionalidade` divergente
-do derivado, ciclo de dependência, wave incoerente, ID duplicado, `Pertence a` vs
-arquivo, FR/AC coberto sem TASK, assimetria Depende de/Bloqueia, PLAN Done com TASK
-aberta (`plan-status-vs-tasks` — 4.153) e closure preenchida com Status ≠ Done
-(`status-vs-closure`).
+Os achados do grafo chegam como fato (catálogo: graph-contract.md).
 
 - Cada achado entra no relatório como **fato** — `**[graph.sh]** SEVERIDADE check —
   detalhe` — somado à lista da severidade correspondente. A calibração final é sua
@@ -110,7 +93,7 @@ aberta (`plan-status-vs-tasks` — 4.153) e closure preenchida com Status ≠ Do
 - Fato `task-wave-overlap-arquivo` (4.326) **e** o caminho é de fato o mesmo arquivo de código/config que ambas as TASKs editam: escale para ERROR — mesma wave é candidata a paralelo, e o conserto é da decomposição (re-sequenciar por wave/dependência, princípio 2 do `/keelson:tasks`), nunca confiar que o dispatch do implement vai pegar; token de prosa que o parser leu como caminho, ou arquivo que só uma das TASKs de fato edita → o WARNING fica como está; achado "casada pelo nome" (4.454) exige conferir o diretório antes de escalar — mesmo basename em diretórios distintos não é o mesmo arquivo
 - Fato `task-consumidor-paralelo-ao-criador` (4.491) **e** o símbolo não existe no repo (Grep) — nasce na TASK que o declara: escale para ERROR — o critério da consumidora só é executável com o código da irmã no disco, e mesma wave é candidata a paralelo; o conserto é a aresta `Depende de` (wave posterior) ou o item no próprio Inclui quando é contrato congelado (4.106), nunca nota em prosa. Símbolo que já existe no repo (a irmã só o usa) → o WARNING fica como está
 - Fato `task-compartilhado-sem-dono` (4.492) **e** o símbolo não existe no repo (Grep) — nasce em alguma delas: escale para ERROR — duas TASKs vão criá-lo (duplicata ou colisão, pega só no gate 7); o conserto é o protocolo da aresta (4.106): uma cria e o carrega no Inclui, as demais o citam em `Depende de` (wave posterior). Símbolo que já existe no repo (todas só o usam) → o WARNING fica como está
-- Fato `task-mutacao-sem-contagem` (4.232) **e** a TASK toca camada de persistência com escopo (tenant/dono/agregado): escale para ERROR — sem o denominador "todo método que toca a tabela", método de escrita sem predicado sai da contagem por construção (IDOR real chegou ao gate 8 assim); menção a mutação fora de contexto de persistência → o WARNING fica como está
+- Fato `task-mutacao-sem-contagem` (4.232) **e** a TASK toca camada de persistência com escopo (tenant/dono/agregado): escale para ERROR — sem o denominador "todo método que toca a tabela", método de escrita sem predicado sai da contagem por construção; menção a mutação fora de contexto de persistência → o WARNING fica como está
 
 ### WARNING se:
 - Critério não-verificável ("usuário fica feliz")

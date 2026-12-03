@@ -24,14 +24,7 @@ SKILL.md — o prefixo antes de `/skills/`):
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/artifact-lint.sh" <caminho-da-SPEC>
 ```
 
-Chega como fato (`spec-*` do lint-contract §3): cabeçalho/enum de Status, seções e
-subseções obrigatórias, IDs fora do número da SPEC e sem zero-padding, RFC 2119
-ausente/fora de forma, "deve" ausente, FR fora dos padrões EARS, FR >30 palavras,
-razão de MUST e ausência de SHOULD/MAY, porte de épico (>30 FRs — 4.115), partição
-FR↔FEAT e FEAT vazia/única/fora da §5/sem descrição, métrica sem número/sem fonte
-(4.99), out-of-scope vazio/curto, in-scope idêntico ao out-of-scope, wordlist de
-tecnologia, NFR vago/sem número, AC fora de Dado-Quando-Então, premissa sem
-marcador/sem selo (4.96), teto de `[confirmar]` (4.144), glossário não usado.
+Os achados `spec-*` chegam como fato (catálogo: lint-contract §3).
 
 O lado interno da verificabilidade também chega como fato, do **grafo**: `fr-sem-ac`
 (FR sem AC que o cubra) e `ref-quebrada` (AC cobrindo FR inexistente) —
@@ -40,7 +33,8 @@ O lado interno da verificabilidade também chega como fato, do **grafo**: `fr-se
 
 Cada achado entra como `**[artifact-lint]**`/`**[graph.sh]** SEVERIDADE check —
 detalhe`. **Degradação por resultado** e **cobertura mista**: réguas do §5 do
-graph-contract.md — sem saída válida, aplique os mesmos checks por leitura e declare a
+graph-contract.md — sem saída válida, aplique por leitura os checks do catálogo do script
+que falhou (`spec-*` do lint-contract §3; grafo no graph-contract.md) e declare a
 degradação; a calibração final é sua (protocolo §1/§3).
 
 ## Etapa 1: checks que permanecem seus (o script não computa)

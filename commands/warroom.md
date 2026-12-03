@@ -15,18 +15,8 @@ e siga-o; este arquivo é o roteiro, não a régua. Mecânica:
 `warroom-guard` (reconcilia o `DEBT.md` a cada turno — o registro da dívida **não depende
 de ninguém lembrar**).
 
-**Princípio inviolável 1**: só este comando abre a janela. Urgência aparente **sem** o
-comando é rota normal (ciclo ou sob demanda) — você nunca infere warroom.
-
-**Princípio inviolável 2**: gate pulado é gate **registrado**, nunca omitido — na linha do
+**Princípio inviolável**: gate pulado é gate **registrado**, nunca omitido — na linha do
 `DEBT.md` (pela máquina) e na linha `Gates` do relatório (por você).
-
-**Princípio inviolável 3**: **gate 8 sobrevive**. Diff que toca a superfície sensível
-(lista canônica na description do `security-engineer`) despacha o `security-engineer` e o
-veredito bloqueia, warroom ou não.
-
-**Princípio inviolável 4**: a autonomia continua terminando nos commits — push, PR, merge
-para a branch principal e deploy são do Diretor.
 
 ## Input
 
@@ -63,10 +53,8 @@ Ecoa marcador, branch e base. Já ativo → o script diz e mantém o motivo orig
 
 ### Etapa 2: declarar a janela ao Diretor (≤ 6 linhas)
 
-O que muda a partir de agora — na forma do contrato §3: sem `code-reviewer`/`qa`/validators,
-promoção ao ciclo suspensa, gate 8 sobrevive, commit por mudança com trailer
-`Warroom: <motivo>`, `DEBT.md` reconciliado a cada turno, push/PR/merge/deploy dele. E o
-lembrete: **`/keelson:warroom close` fecha a conta** — sem ele a dívida fica aberta e a
+O que muda a partir de agora: resuma o §3 do contrato e a reconciliação do `DEBT.md` a
+cada turno (§4). E o lembrete: **`/keelson:warroom close` fecha a conta** — sem ele a dívida fica aberta e a
 sessão seguinte é cutucada.
 
 ### Durante a janela
@@ -74,7 +62,8 @@ sessão seguinte é cutucada.
 - Cada pedido: quem escreve (`developer` com briefing de 3 linhas, ou inline) **declarado
   no turno**; diff mínimo; commit imediato com pathspec (`DEBT.md` incluso quando
   modificado) e trailer `Warroom: <motivo>`.
-- Diff toca superfície sensível → `security-engineer` antes do commit (princípio 3).
+- Diff toca superfície sensível → `security-engineer` antes do commit, e o veredito
+  bloqueia (contrato §3).
 - Fecho de cada mudança em 3–6 linhas: o que mudou · `Gates`: `não rodado — warroom
   (dívida em <docsRoot>/DEBT.md)` por gate pulado · gate 8 se rodou · o que depende do
   Diretor.

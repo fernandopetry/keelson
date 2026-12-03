@@ -43,7 +43,7 @@ scripts/artifact-lint.sh [--fix] <caminho> [<caminho>…]
 
 ## §3. Catálogo (o que chega como fato)
 
-O detalhe de cada regra vive no SKILL.md do validator correspondente; aqui, o
+O julgamento sobre cada fato vive no SKILL.md do validator correspondente; aqui, o
 inventário fechado do que o script computa. Prefixos: `spec-` (spec-validator),
 `plan-` (plan-validator), `task-` (task-validator).
 

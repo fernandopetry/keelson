@@ -46,8 +46,10 @@ a rodada termina no relatório; aplicar corte é leva própria com análise de i
 5. **Merge com gates.** Veredito por superfície: `KEEP` · `MIXED` (com KEEP/CUT nomeados e
    acionáveis por seção) · `SLIM` · `HOLD`. Desacordo ou incerteza → sempre `HOLD`. Juiz
    que errar mais de 1 família de plant invalida a banda de corte da rodada (vira tudo
-   `HOLD`; o relatório diz o porquê). Corte grande sugerido → recomendar re-julgamento em
-   segundo modelo antes de qualquer leva de aplicação.
+   `HOLD`; o relatório diz o porquê). A prova que cada classe de corte pede para ser
+   aplicada (mecânica, alcance ao dono, eval com braço mínimo) tem dono na decisão 4.507:
+   recomende re-julgamento em segundo modelo só para corte **sem eval que o cubra** e que
+   tire mais de 20% das palavras do arquivo (`wc -w` antes e depois).
 
 ## Entrega
 

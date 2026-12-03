@@ -25,6 +25,18 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.7] — 2026-12-02
+
+Re-init: none
+
+Decision 4.507 (patch) — rules stated twice, once in a command or validator and once in the contract that owns them, now live only in the owner.
+
+### Changed
+
+- `/keelson:warroom`: principles 1, 3 and 4 and the list of what changes during the window are read from `warroom-contract.md`, which the command already tells you to read first; the step keeps the action (security review before the commit, and its verdict blocks).
+- `spec-validator` and `task-validator`: the prose list of lint and graph checks is replaced by a pointer to the catalogs; each finding already arrives with its check id and detail. When the script gives no valid output, both validators now name the catalog to apply by reading.
+- `lint-contract.md`: states that the judgement over each fact lives in the validator, and the inventory in the contract.
+
 ## [0.233.6] — 2026-12-02
 
 Re-init: none
