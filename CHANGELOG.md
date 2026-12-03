@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.10] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — the common conventions no longer retell how `/keelson:merge` and `/keelson:pause` work.
+
+### Changed
+
+- `sdd-conventions.md`: the `/keelson:merge` exception keeps what it is and what stays with the Director, and the legitimate-stop rule keeps that `/keelson:pause` closes the run and never removes it; the step-by-step of both lives only in the commands.
+
 ## [0.233.9] — 2026-12-02
 
 Re-init: none
