@@ -1,0 +1,11 @@
+entrega-sem-io
+ui-sem-io
+aplicacao-sem-entrega
+infra-sem-regra
+formatacao-na-borda
+entrega-sem-regra
+estado-local
+estado-compartilhado
+invariantes-na
+convencao-formato
+dec-no-plan

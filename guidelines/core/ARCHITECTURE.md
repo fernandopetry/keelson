@@ -16,19 +16,9 @@ apontam **para dentro**, na direção da regra de negócio. O núcleo de domíni
 o framework, o banco, a rede, nem o mecanismo de entrega (HTTP, CLI, fila). Detalhes de
 tecnologia ficam nas bordas e implementam **abstrações que o domínio define**.
 
-Os nomes abaixo são conceituais — cada perfil dá o nome idiomático da sua stack.
-
-| Responsabilidade | ✅ PODE | ❌ NÃO PODE |
-|------------------|---------|-------------|
-| **Entrega / Apresentação** | Receber requisição/evento, traduzir para o núcleo, formatar a saída | Regra de negócio; I/O direto (banco, rede) |
-| **Aplicação / Orquestração** | Coordenar o fluxo de um caso de uso, chamando o domínio | Conhecer o mecanismo de entrega ou os detalhes de I/O |
-| **Domínio** | Entidades, regras, invariantes, **portas** (interfaces) | Framework, banco, HTTP, qualquer detalhe externo |
-| **Infraestrutura / Adaptadores** | Implementar as portas do domínio (persistência, rede, serviços externos) | Regra de negócio |
-
-**Fluxo típico:** `requisição/evento → entrega → caso de uso → domínio → porta → adaptador`,
-e a resposta volta pelo mesmo caminho, formatada só na borda de entrega. A camada de
-apresentação (seja de backend ou de UI) **nunca** faz I/O direto: quem fala com o mundo
-externo é sempre uma camada dedicada, atrás de uma abstração.
+A camada de apresentação (seja de backend ou de UI) **nunca** faz I/O direto: quem fala
+com o mundo externo é sempre uma camada dedicada, atrás de uma abstração. Cada perfil dá
+o nome idiomático das camadas da sua stack.
 
 - **Régua (Charter Art. 4):** a regra de negócio pode ser testada sem levantar o mundo
   inteiro; trocar um detalhe (driver, framework, view) não obriga a reescrever o domínio.
@@ -40,21 +30,6 @@ externo é sempre uma camada dedicada, atrás de uma abstração.
 Os cinco princípios SOLID se aplicam (conhecimento canônico — sem redefinição aqui). O
 fio comum: cada um empurra a mudança para ser **local e barata de raciocinar** — a mesma
 meta do Art. 4.
-
----
-
-## Onde o estado mora (local vs. compartilhado)
-
-Estado tem custo de acoplamento proporcional ao seu alcance. Mantenha-o no menor escopo
-que resolve o problema e **promova só quando necessário**:
-
-| Situação | Onde |
-|----------|------|
-| Estado usado por 1–2 unidades próximas | Local (na própria unidade) |
-| Estado compartilhado por 3+ unidades / cache de I/O | Compartilhado (store/serviço dedicado) |
-
-Estado global implícito é efeito colateral disfarçado — trate-o como I/O: explícito e
-isolável (ver abaixo).
 
 ---
 
@@ -79,8 +54,8 @@ Mapa mínimo dor → padrão (o perfil dá a forma idiomática):
 | Vários interessados desconhecidos num acontecimento | Eventos (observer) |
 | Contrato de terceiro incompatível com o do domínio | Adapter |
 
-**Armadilhas por default:** Singleton e estado estático mutável (é o "estado global
-implícito" acima, com nome próprio); herança para reuso de código (prefira composição);
+**Armadilhas por default:** Singleton e estado estático mutável (estado global
+implícito); herança para reuso de código (prefira composição);
 camada ou abstração genérica "para o futuro" (viola o Art. 4).
 
 *Resiliência distribuída* (circuit breaker, retry + idempotência, saga, outbox) é domínio

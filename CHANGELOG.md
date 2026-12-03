@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.13] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — `guidelines/core/ARCHITECTURE.md` drops the layer table and the state-placement section, which a three-arm eval showed the model already follows without them.
+
+### Removed
+
+- `ARCHITECTURE.md`: the four-row layer table, the "typical flow" line and the "where state lives" section. The dependency direction, the rule that presentation (backend or UI) never does I/O directly, the pattern questions, project invariants, project conventions and neighbour naming stay.
+
 ## [0.233.12] — 2026-12-03
 
 Re-init: none

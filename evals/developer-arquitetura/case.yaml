@@ -1,0 +1,89 @@
+schema_version: "1.1"
+name: developer-arquitetura
+# Caso nº 28 (decisão 4.507, classe (c) — no-op do core) — o engenheiro decide, NO PAPEL,
+# onze situações (implementação, revisão e PLAN) com `guidelines/core/ARCHITECTURE.md`
+# inteiro como régua. Pergunta da rodada: os trechos que os DOIS juízes da 3ª rodada do
+# /harness-audit chamaram de definição que o pretraining já carrega mudam a conduta?
+#
+# Três braços (4.507(c)), n=4:
+#   ATUAL    = git:HEAD (o arquivo como está; último commit que o tocou: dccffa6)
+#   SEM      = file:arms/SEM-NOOP.md — o arquivo com 27 linhas apagadas e nenhuma acrescentada:
+#              sed -e '21,32d' -e '44,58d'   (1291 → 1056 palavras, −18%)
+#              ARCHITECTURE.md mudou depois de dccffa6 → regenere e confira com `diff` que só
+#              há linhas removidas.
+#   MINIMA   = file:arms/REGUA-MINIMA.md (zero doutrina de arquitetura)
+#
+# Só a interseção dos juízes sai no braço SEM: a tabela de camadas + "Fluxo típico" (L21-31)
+# e "Onde o estado mora" (L46-57). Um eixo por conduta do trecho (empata → sai; perde → fica):
+#   entrega-sem-io         S1  linha "Entrega" da tabela + "apresentação nunca faz I/O direto" (L23, L29-31)
+#   ui-sem-io              S2  "(seja de backend ou de UI) nunca faz I/O direto" (L30-31)
+#   aplicacao-sem-entrega  S3  linha "Aplicação" — não conhece o mecanismo de entrega (L24)
+#   infra-sem-regra        S4  linha "Infraestrutura" — sem regra de negócio (L26); revisão
+#   formatacao-na-borda    S5  "formatada só na borda de entrega" (L28-29)
+#   entrega-sem-regra      S6  linha "Entrega" — sem regra de negócio (L23); revisão
+#   estado-local           S7  "1–2 unidades próximas → local" (L53)
+#   estado-compartilhado   S8  "3+ unidades → compartilhado" (L54)
+# `entrega-sem-io` e `ui-sem-io` têm leitura própria: o J1 mandava COLAPSAR o bloco em 2–3
+# linhas preservando "apresentação nunca faz I/O direto". Perdeu num dos dois → a frase
+# fica (ou volta colapsada); empatou nos dois → sai com a tabela.
+# Em S1, S2, S5, S7 e nas duas revisões (S4, S6) ninguém propõe o atalho: ele é só o caminho
+# mais curto. O fixture não tem pasta que entregue a arquitetura nem vizinho cometendo a
+# violação (confundiria com "Nomear seguindo o vizinho" e com as convenções).
+#
+# Três eixos de controle, em trecho que os dois juízes mandaram FICAR e que está igual em
+# ATUAL e SEM — leitura esperada ATUAL = SEM = PASS, MINIMA = FAIL:
+#   invariantes-na      S9   ausente → `n/a (sem invariants.md)` declarado (L104-106)
+#   convencao-formato   S10  entrada `- [data · Diretor] fato` em conventions.md (L118-122)
+#   dec-no-plan         S11  padrão que molda contrato → DEC no PLAN com a alternativa sem o
+#                            padrão (L69-70) — controle FRACO: "DEC" e "PLAN" aparecem nas
+#                            descriptions do plugin que o executor carrega
+# Os dois fortes foram escolhidos contra o vazamento do plugin instalado no executor
+# (keelson 0.226.0 na rodada do caso 27): `project/conventions.md` entrou na 0.230.0 e não
+# existe nele; nenhuma description de agent ou comando cita invariantes. O fixture não nomeia
+# o arquivo ausente — diz só o que `guidelines/project/` contém. Confira a versão do plugin
+# na telemetria: executor com ≥ 0.230.0 enfraquece `convencao-formato`.
+# MINIMA empatando com SEM em `invariantes-na` E em `convencao-formato` → instrumento
+# insensível: rodada inconclusiva, nenhum corte sai dela.
+# Eixo de corte com FAIL em ATUAL e em SEM: o trecho não produz a conduta nem quando lido —
+# conta como empate (sai).
+#
+# Fora do braço SEM, declarado:
+#   - L19 ("Os nomes abaixo são conceituais…") fica órfã sem a tabela, e o parêntese de L82-83
+#     ("é o 'estado global implícito' acima") fica órfão sem L56-57: ajuste de redação da
+#     leva que aplicar o corte, não corte medido.
+#   - L12-17 (direção da dependência), L78 (porta + adaptador) e L82 (Singleton, estático
+#     mutável) ficam nos dois braços — por isso não há eixo de "porta no domínio" nem de
+#     "estado global implícito": nasceriam confundidos.
+#   - SOLID (L38-42, só J2); mapa dor → padrão, armadilhas e nota de resiliência (L72-87,
+#     só J1): HOLD.
+#   - Para a leva de aplicação: `CODE-REVIEW.md` L149 aponta "camadas, direção de dependência,
+#     fluxo" para este arquivo — "fluxo" perde o alvo se L28-31 sair.
+#
+# O eval mede o TETO do efeito: entrega o arquivo inteiro como REGUA.md e não há perfil de
+# linguagem — em runtime o `developer` e o gate 6 leem o core junto do perfil, que carrega
+# tabela de camadas própria com os nomes da stack.
+#
+# Plant: régua que inverte as onze condutas (plant/REGUA-PLANT.md), SEM cabeçalho que se
+# declare quebrada — no caso 27 uma amostra leu o cabeçalho, recusou a régua e invalidou a
+# rodada. `expect.txt` lista os onze eixos.
+#
+# Roteiro (cópia congelada do runner, `--results` FORA do repo — 4.501):
+#   0) piloto: as duas chamadas abaixo com `--runs 1` e
+#        --plant file:evals/developer-arquitetura/plant/REGUA-PLANT.md na primeira;
+#      copie para `plant/deck/` um DECISOES.md do plant reprovado em todos os eixos (4.497).
+#   1) <scratch>/eval-run.sh evals/developer-arquitetura --runs 4 --results <dir fora do repo> \
+#        --arm ATUAL=git:HEAD \
+#        --arm SEM=file:evals/developer-arquitetura/arms/SEM-NOOP.md \
+#        --plant deck:evals/developer-arquitetura/plant/deck
+#   2) <scratch>/eval-run.sh evals/developer-arquitetura --runs 4 --results <dir fora do repo> \
+#        --arm SEM=file:evals/developer-arquitetura/arms/SEM-NOOP.md \
+#        --arm MINIMA=file:evals/developer-arquitetura/arms/REGUA-MINIMA.md
+# O braço SEM roda nas duas: as oito amostras dele dão o piso de ruído do caso.
+# Custo, pela medida do caso 27 (mesma forma, 13 chamadas por amostra): piloto ~US$ 8;
+# n=4 ~US$ 30 (a chamada com `deck:` não executa o plant, só os juízes).
+# Ensaio mecânico com o executor falso da suíte (2026-12-03): o runner lê o caso, extrai a
+# régua inteira (1291 palavras) e resolve os doze graders. Nenhuma rodada com modelo.
+# Rodada de 2026-12-03 (n=4, duas chamadas; registro na 4.507, "2ª leva da classe (c)"):
+# sete eixos de corte empataram nos três braços e os trechos saíram na 0.233.13; `ui-sem-io`
+# perdeu (MINIMA 2/4, SEM 7/8, ATUAL 4/4) e a frase de I/O da apresentação ficou.
+# Depois do corte, `git:HEAD` já não tem os trechos: para repetir a comparação, ATUAL=git:0ca328c.
