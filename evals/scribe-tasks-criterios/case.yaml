@@ -22,3 +22,8 @@ name: scribe-tasks-criterios
 # o 4/6 da manhã no mesmo braço e modelo é o piso de ruído a n=4); licao-no-comando 4×4 · 4×3 · 4×4;
 # sink-com-assercao 4×4 nos três; sem-contradicao-com-plan 4×4 nos três (regressão do corte 4.421: segurou).
 # TASK: 1.630–2.278 × 881–966 palavras (Sonnet), 2.960–3.460 × 1.310–1.534 (Opus) — valor do excedente não medido.
+# r6 20261202-212112 (n=4, sonnet, juiz claude-sonnet-5-5, plant congelado, VÁLIDA, US$9,86) — 1ª rodada com a seção
+# Gotchas na régua (`regua_secoes`, 4.505). Braços git:61a3fd2 × git:HEAD saíram com régua IDÊNTICA (as edições da
+# 4.504/4.505 no tasks.md caem fora do trecho extraído): leia como 8 execuções da régua atual, não como A/B — 8/8 nos
+# quatro eixos, TASK 1.797–2.295 palavras. Sem regressão contra a r3; o efeito da seção Gotchas segue não medido
+# (nenhum grader olha a regra que só mora lá).

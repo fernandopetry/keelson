@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.6] — 2026-12-02
+
+Re-init: none
+
+Decision 4.224 (patch) — a cross-reference in the kickoff of `/keelson:auto` points at the right place.
+
+### Fixed
+
+- `/keelson:auto`: the estimate step of the kickoff pointed to delivery item 6.3 (session duration) for the estimate-versus-actual line; it now points to item 6 and the `Estimativa × realizado` line of the report contract.
+
 ## [0.233.5] — 2026-12-02
 
 Re-init: none

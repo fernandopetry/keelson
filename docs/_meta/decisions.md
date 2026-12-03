@@ -2428,6 +2428,8 @@ A proibição concreta de `??`/`?.` no consumidor ficou no **perfil do projeto d
 
 ---
 
+**Correção de ponteiro (2026-12-02)**: o item 6.6 apontava o confronto `Estimativa × realizado` para "Entrega, item 6.3", que é a linha de Duração e nunca falou de estimativa; o confronto mora na linha do `report-contract.md` §2, alcançada pelo item 6 da Entrega. O ponteiro passa a dizer isso. CHANGELOG **0.233.6**, patch, `Re-init: none`.
+
 ### 4.225 — SPEC exige o par de leitura do que se persiste: princípio 10 do specify + WARNING do spec-validator
 
 **Problema**: análise de transcript de sessão de consumidor (ciclo `/auto` de ~7h30, ~22 commits `fix`) localizou a maior fonte de furo de plano num padrão de forma detectável: a SPEC especificou **salvar** um valor e nenhum FR/AC cobria onde ele **reaparece** — o campo nasceu sumindo ao recarregar e ausente do payload de leitura, e 4–5 correções encadeadas (read on load, payload, sincronização entre cartões irmãos, refetch) derivaram desse único furo. O mesmo padrão em escala menor apareceu no contrato de repositório da primeira wave (linhas sem agrupamento e nome do agrupador ausentes, descobertos por task consumidora bloqueada). Nenhum princípio do `specify.md` nem check do `spec-validator` pergunta pela volta do dado.
