@@ -106,7 +106,7 @@ A cauda **`pausas`** (decisão 4.382) diz quanto dessa parede foi parada deliber
 sem pausa marcada, contada do último commit da branch, nunca do instante real da queda,
 que ninguém mediu.
 A cauda **`janela pico`** (decisão 4.148) e a linha **`Custo por papel`** (decisão
-4.239, extensão da 4.148) seguem a mesma régua da duração — **medidas ou omitidas,
+4.239) seguem a mesma régua da duração — **medidas ou omitidas,
 nunca estimadas**: a fonte única é o log de janela `window.log` da **casa da sessão**
 (decisão 4.314, resolvida por `session-dir.sh`; legado
 `thoughts/local/session-window.log` em leitura dupla — sessão que atravessou o
@@ -125,7 +125,7 @@ turno e o início do seguinte **descontado o tempo com subagent em voo** — esp
 humano, 4.437) — a saída é
 citada literal, jamais recalculada de memória. A cauda `janelas` da `Cronologia` do
 BRIEF (index-contract.md, 4.311) nasce do mesmo log, via `--janelas` (4.354) — o
-formato é o do index-contract; só a origem mudou, da mão para o hook. Ciclo que rodou em `AGENT_TEAMS` → o
+formato é o do index-contract. Ciclo que rodou em `AGENT_TEAMS` → o
 invocador que conhece o enum de orquestração passa `--teams` ao compositor, e a saída
 ganha a linha `cobertura:` — o ranking cobre só despachos via Task (o fato do modo e
 suas lacunas têm dono em `agent-teams.md`); a flag é **do chamador, nunca env var**:

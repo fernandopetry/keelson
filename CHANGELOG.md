@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.11] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — field episodes, dated notes and comparisons with earlier versions left the Jira sync protocol and three conventions; every rule stays.
+
+### Changed
+
+- `jira-sync-protocol.md`: seven rules no longer retell the incident that motivated them — each cites its decision and stops.
+- `report-contract.md`, `agent-teams.md`, `sdd-conventions.md`: genealogy, verification dates and "what it used to be" clauses removed.
+
 ## [0.233.10] — 2026-12-03
 
 Re-init: none

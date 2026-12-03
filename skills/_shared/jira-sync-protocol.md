@@ -37,8 +37,7 @@ projeto · §4 idempotência · §5 modos create/link · §6 issue da SPEC (§6.
   (conexão fechada, não autorizado, servidor ausente — e **timeout repetido**: 3 chamadas
   consecutivas expiradas valem queda, decisão 4.431) **marca o conector como caído** para o resto da execução.
   Timeout é resposta **perdida**, não negativa: antes de recriar o que "falhou", consulte por
-  JQL o que já existe — a execução que expirou pode ter criado a issue (duplicata e key
-  gravada em duas TASKs foram o custo real). Isso — os ganchos seguintes não reprovam um a um, apenas acumulam o que ficou
+  JQL o que já existe — a execução que expirou pode ter criado a issue. Isso — os ganchos seguintes não reprovam um a um, apenas acumulam o que ficou
   para trás. O estado é evento `tracker` no ledger de sessão (`sdd-conventions.md`), com o
   gancho onde caiu e **a devolutiva literal da chamada**, e desagua na §14. Falha de **uma
   operação** (campo obrigatório, transição inexistente, permissão da issue) com o conector
@@ -54,8 +53,7 @@ projeto · §4 idempotência · §5 modos create/link · §6 issue da SPEC (§6.
   nada de Jira vai para `keelson.local.json`.
 - **§9 é pré-requisito de qualquer movimento de card**: os comandos leem este protocolo por
   §§ (leitura seletiva por offset), e é fácil executar um passo que move card sem ter lido a
-  seção que governa **até onde** ele pode ir — foi assim que uma Story foi parar em concluído
-  (4.65). Regra: **nenhuma transição sem o §9 lido nesta execução**; o § que você veio buscar
+  seção que governa **até onde** ele pode ir (4.65). Regra: **nenhuma transição sem o §9 lido nesta execução**; o § que você veio buscar
   (§7, §12, §13, `jira-sync-feat.md`) não substitui o §9, ele o pressupõe. Só comentar
   (`transition: comment`) dispensa.
 - **Público/agnóstico**: nenhum ID, nome, site ou componente real entra em artefato do
@@ -160,8 +158,7 @@ registro de execução, não config — não pertence ao arquivo.*
   **Nenhum gate, agente ou etapa do ciclo satisfaz gatilho que nomeia ato humano**: gate 9/QA,
   aceitação do PO, code review, push e entrega são atos do time simulado, não do Diretor — quem
   satisfaz "QA validou", "PR aberto", "aprovado" é ele, movendo o card ou ordenando `--phase`
-  (§13). Confundir o QA do keelson com o QA humano do quadro é o erro concreto que fechou uma
-  Story indevidamente (4.65).
+  (§13). O QA do keelson não é o QA humano do quadro (4.65).
 - **Seção "Trilho do board"** (opcional; exigida pelo walker multi-hop do §9) — por nível, a
   lista **ordenada** de status-IDs das colunas do quadro, do início ao fim do fluxo (ex.:
   `story: 1 → 11606 → 10599 → … → 10001`). Workflows diferem por tipo — um trilho por nível,
@@ -252,8 +249,7 @@ descrição **projeta** o artefato SDD — **nunca acrescenta afirmação que o 
 sustenta** (mesma régua da 4.58: verificado, não deduzido).
 
 **O Given-When-Then do AC é preservado, não traduzido** (decisão 4.78). Ele é a forma que o
-analista de QA já lê — descartá-lo em favor de prosa imperativa jogava fora vocabulário
-compartilhado e ainda duplicava o conteúdo (roteiro + lista formal de ACs). O que a descrição
+analista de QA já lê. O que a descrição
 traduz é o **EARS dos FRs**, que vira narrativa de negócio. O AC declara *o que provar* e é
 declarativo por desenho ("Dado uma competência cujo primeiro dia cai numa quarta-feira") —
 sozinho ele trava o testador, que não sabe **como chegar** àquele estado. Por isso cada cenário
@@ -267,9 +263,7 @@ sobrevivem a qualquer re-render. O aviso protege o distraído; a válvula delibe
 **quer** ser dono do texto continua sendo apagar o rodapé-marcador (abaixo).
 
 **Esqueletos literais** (decisão 4.77). Os headings abaixo são **a forma da descrição**, não
-uma sugestão de assunto: mesma ordem, mesmo texto de heading, nenhum a mais. Descrever a
-receita em prosa se mostrou parafraseável — cards reais saíram com seções inventadas
-("Pontos centrais") e sem a única que o QA precisa. Copie o esqueleto do papel da issue e
+uma sugestão de assunto: mesma ordem, mesmo texto de heading, nenhum a mais. Copie o esqueleto do papel da issue e
 preencha; nenhuma issue nasce só com título.
 
 **Epic (issue da SPEC)** — o card de roadmap:
@@ -555,8 +549,7 @@ mantém o Epic intocado (4.62).
 - **O teto é resolvido uma vez por execução pelo invocador** (decisão 4.437): a main lê a linha `Trabalho iniciado (Story)` do mapa e passa `teto: <status-id>` no briefing de **cada** `tracker-sync`; o agent usa o recebido e **nunca rederiva** — cada spawn é uma janela nova.
 - **Declare o teto no output**, sempre que tocar a unidade de QA:
   `Story <KEY>: teto <coluna> · alvo <coluna> → movida | comentário (alvo além do teto)`.
-  Teto aplicado em silêncio é indistinguível de teto esquecido — e foi esquecido em campo
-  (4.65); a linha é o que torna o esquecimento visível no relatório.
+  Teto aplicado em silêncio é indistinguível de teto esquecido (4.65); a linha é o que torna o esquecimento visível no relatório.
 - **A régua da sub-task não se estende à Story por analogia.** "As 10 sub-tasks foram até
   Feito, conduzo a Story pela mesma cadeia" é exatamente o raciocínio que o teto existe para
   impedir: sub-task é card de dev (sem teto, vai até o fim); a unidade de QA é o card do
@@ -762,7 +755,7 @@ feat(<slug>): PROJ-12 PROJ-34 PROJ-56 TASK-MMM-XXX <descrição curta>
 O ID da TASK vem **depois** das keys, fechando a sequência do mais amplo ao mais específico
 (decisão 4.418 — dono: `commit-convention.md`, "ID da TASK").
 
-**Por que não antes do `feat(...)`** (revisão da 4.79 na mesma leva): o tracker casa a key em
+**Por que não antes do `feat(...)`** (4.79): o tracker casa a key em
 **qualquer posição** da mensagem — Smart Commits e o painel de desenvolvimento varrem o texto
 inteiro —, então abrir o título com ela não ganha nada do lado do Jira. Já a primeira posição
 do padrão de commit é âncora de tooling real no consumidor: geradores de release e changelog
@@ -804,7 +797,7 @@ na criação); os filhos continuam nascendo nos ganchos de sempre (§6.1, §7, `
 - **Tipo da raiz pela rota da triagem**: épico → Epic · demanda comum → `issueType.spec` ·
   avulsa → `issueType.standalone` (§7.1). **Exceção declarada**: `epicPolicy: multi-feature`
   decide a raiz olhando as FEATs da SPEC (§7.0), que não existem na largada → a criação
-  permanece no gancho do specify, como antes deste §.
+  permanece no gancho do specify.
 - **Stub honesto**: `summary` = título do pedido/brief; `description` mínima declarando que a
   SPEC está em elaboração (nunca a receita §6.2 fingida — o re-render do gancho do specify
   enriquece). Idempotência (§4) e sondagem anti-duplicata valem como em qualquer criação.
@@ -872,8 +865,7 @@ fecho — publica também o worklog do trecho medido; rota sem marca de largada 
 - **Telemetria ativa declara-se no fecho — nunca silêncio (4.196)**: com o gatilho ligado,
   o report de fecho (contrato: `report-contract.md`) carrega a linha
   `telemetria: worklog <duração> publicado em <KEY> | falhou (<motivo>) | sem marca de
-  largada — não publicável`. A 1ª rodada de campo produziu exatamente o caso que esta
-  linha impede: telemetria ativa, worklog ausente e nenhum rastro em lugar nenhum — o
+  largada — não publicável` — o
   mesmo padrão declarado da mutação e do diff inerte (opt-in ausente fala; ativo e não
   executado fala mais alto).
 

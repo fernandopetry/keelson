@@ -84,7 +84,7 @@ Claude Code ignorar este arquivo em silêncio, por isso o pre-commit e o CI recu
 - **Bump sem entrada no `CHANGELOG.md` é release incompleto** (decisão 4.48 — provado
   mecanicamente por `scripts/check-release.sh` no pre-commit e no CI, 4.83): a mesma leva
   que mexe nos 3 lugares escreve a entrada. Formato: `## [X.Y.Z] — AAAA-MM-DD`, linha
-  `Re-init: required|none` logo abaixo do heading (4.189, redação ampliada pela 4.374:
+  `Re-init: required|none` logo abaixo do heading (4.189, 4.374:
   `required` = a entrada mudou algum artefato que o `/keelson:init` escreve no projeto —
   o bloco injetado no `AGENTS.md`, a linha `@AGENTS.md` do `CLAUDE.md`, o contrato da
   ficha ou um arquivo novo;
