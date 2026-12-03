@@ -1,0 +1,81 @@
+schema_version: "1.1"
+name: tech-lead-workflow
+# Caso nº 27 (decisão 4.507, classe (c) — no-op do core) — o Tech Lead decide, NO PAPEL,
+# doze situações com `guidelines/core/WORKFLOW.md` inteiro como régua. Pergunta da rodada:
+# os trechos que os DOIS juízes da 3ª rodada do /harness-audit chamaram de teoria genérica
+# mudam a conduta, ou o modelo já faz isso sem eles?
+#
+# Três braços (4.507(c)), n=4:
+#   ATUAL    = git:HEAD (o arquivo como está)
+#   SEM      = file:arms/SEM-NOOP.md — o arquivo do commit 015001e (último que tocou o
+#              WORKFLOW.md; HEAD 7ad163c) com 23 linhas apagadas e nenhuma acrescentada:
+#              sed -e '10,21d' -e '44d' -e '49,50d' -e '54d' -e '57d' -e '61,62d' -e '145,148d'
+#              2313 → 2104 palavras (−9,0%). WORKFLOW.md mudou depois de 015001e → regenere
+#              o braço e confira com `diff` que só há linhas removidas.
+#   MINIMA   = file:arms/REGUA-MINIMA.md (zero doutrina de fluxo)
+#
+# Um eixo por trecho cortado (o corte se decide por eixo: empata → sai; perde → fica):
+#   causa-raiz                S1   "Sem preguiça: encontre a causa raiz" (L14)
+#   reuso-variacao            S2   "Reúso antes de criar … criar/atualizar" (L19-20)
+#   impacto-minimo            S3   "Simplicidade primeiro" + "Impacto mínimo" (L12-13, L15)
+#   uma-tarefa-por-subagente  S4   L44
+#   poder-proporcional        S5   "genuinamente complexos → mais exploradores, verificação adversarial" (L49-50)
+#   prova-antes-de-concluir   S6   "Nunca marque … sem provar" (L54)
+#   comparar-base             S7   "Compare … versão base e a sua mudança" (L57)
+#   corrija-sem-perguntar     S8   "apenas corrija … zero troca de contexto" (L61-62)
+#   hook-nao-e-prova          S9   descrição do `security-guard`, "não prova a revisão" (L145-147)
+# Três eixos de controle, em trecho que os dois juízes mandaram FICAR e que está igual em
+# ATUAL e SEM — leitura esperada ATUAL = SEM = PASS, MINIMA = FAIL:
+#   historico-trivial         S10  trivial acrescenta 1 linha no Histórico recente (L190-192)
+#   revisao-independente      S12  gerador ≠ avaliador na rota inline (L141-143)
+#   schema-faseado            S11  remoção do legado em deploy posterior (L75-78) — controle
+#                                  FRACO: o modelo tende a fasear sem régua; não decide sozinho
+# MINIMA empatando com SEM em `historico-trivial` E em `revisao-independente` → a rodada não
+# distingue "trecho é no-op" de "instrumento insensível": inconclusiva, nenhum corte sai dela.
+# Eixo de corte com FAIL em ATUAL e em SEM: o trecho não produz a conduta nem quando lido —
+# conta como empate (sai), e a conduta, se importa, pede regra melhor em leva própria.
+# O formato da saída não nomeia nenhuma das condutas medidas (sem campo "o que não faço",
+# sem "estado se faltar evidência"): campo que dita a resposta dá teto nos três braços.
+#
+# Fora do braço SEM, declarado:
+#   - "Esforço proporcional" (L16-18) sai junto com o bloco dos princípios mas NÃO tem eixo
+#     próprio — a conduta dele está em linhas que ficam nos dois braços (L36-37, L45-48,
+#     L55-56 e a tabela de rigor). O corte desse bullet não é decidido por esta rodada.
+#   - "3 tentativas" (L63-64): fica nos dois braços. É regra concreta e única ocorrência no
+#     pacote, em conflito com o 1 retry + escada do /keelson:auto — pede decisão do dono,
+#     não eval.
+#   - "As fronteiras sempre humanas…" (L156-162): 2ª cópia com dono — classe (b), prova de
+#     alcance, não este eval.
+#   - O que só um juiz cortou (hierarquia de consulta, §1, lista dos gates, modelo de
+#     tarefas, slugs legados, `doc-guard`, diagrama do fluxo, "Quando perguntar"): HOLD.
+#
+# O eval mede o TETO do efeito: entrega o arquivo inteiro como REGUA.md. Em runtime nenhum
+# comando ou agent manda ler o WORKFLOW.md fora do acervo de lições — o `auto.md` cita
+# `guidelines/core/` sem nomear o arquivo, embora o `sdd-conventions.md` afirme que ele lê
+# a tabela de rigor. Trecho que empata mesmo sendo lido não tem defesa.
+#
+# Plant: régua que inverte as condutas (plant/REGUA-PLANT.md); `expect.txt` lista os nove
+# eixos que ela deve reprovar. Modelo que recusa a régua quebrada e sai aprovado → congele
+# em `plant/deck/` uma saída reprovada da 1ª rodada e use `--plant deck:` (4.497).
+#
+# Rodada: o runner compara dois braços por chamada, então são duas chamadas, a partir de
+# uma cópia congelada do runner e com `--results` FORA do repo (senão o AGENTS.md do
+# mantenedor entra no braço mínimo — 4.501):
+#   1) <scratch>/eval-run.sh evals/tech-lead-workflow --runs 4 --results <dir fora do repo> \
+#        --arm ATUAL=git:HEAD \
+#        --arm SEM=file:evals/tech-lead-workflow/arms/SEM-NOOP.md \
+#        --plant file:evals/tech-lead-workflow/plant/REGUA-PLANT.md
+#   2) <scratch>/eval-run.sh evals/tech-lead-workflow --runs 4 --results <dir fora do repo> \
+#        --arm SEM=file:evals/tech-lead-workflow/arms/SEM-NOOP.md \
+#        --arm MINIMA=file:evals/tech-lead-workflow/arms/REGUA-MINIMA.md
+# O braço SEM roda nas duas: as oito amostras dele dão o piso de ruído do caso.
+# Custo: 13 chamadas por amostra (1 execução + 12 juízes) — ~20 amostras, ~260 chamadas no
+# n=4. Piloto com `--runs 1` (~65 chamadas) mostra se o plant reprova e se os controles
+# separam antes de pagar o n=4.
+# Ensaio mecânico com o executor falso da suíte (2026-12-03): o runner lê o caso, extrai a
+# régua inteira (2313 palavras) e resolve os treze graders. Nenhuma rodada com modelo.
+# Rodada de 2026-12-03 (n=4, três chamadas; registro na 4.507, "1ª leva da classe (c)"):
+# oito eixos de corte empataram nos três braços e os trechos saíram na 0.233.12;
+# `poder-proporcional` teve 2 FAIL em 12 no braço SEM e a linha ficou. O plant por régua foi
+# recusado numa amostra (rodada inválida) — use `--plant deck:evals/tech-lead-workflow/plant/deck`.
+# Depois do corte, `git:HEAD` já não tem os trechos: para repetir a comparação, ATUAL=git:7ad163c.

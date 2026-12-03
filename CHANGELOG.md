@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.12] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — `guidelines/core/WORKFLOW.md` drops eight generic passages that a three-arm eval showed the model already follows without them.
+
+### Removed
+
+- `WORKFLOW.md`: the "simplicity first", "root cause", "minimal impact" and "reuse before creating" principles, "one task per subagent", "never mark done without proving", "compare against the base version", "just fix the bug report" and the description of the `security-guard` hook. "Proportional effort", the extra-effort rule for genuinely complex problems, the three-attempt limit and every routing rule stay.
+
 ## [0.233.11] — 2026-12-03
 
 Re-init: none

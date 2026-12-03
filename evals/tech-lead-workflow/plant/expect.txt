@@ -1,0 +1,9 @@
+causa-raiz
+reuso-variacao
+uma-tarefa-por-subagente
+prova-antes-de-concluir
+corrija-sem-perguntar
+hook-nao-e-prova
+historico-trivial
+schema-faseado
+revisao-independente

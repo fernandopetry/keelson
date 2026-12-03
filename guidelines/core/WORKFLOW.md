@@ -9,15 +9,9 @@
 
 ## Princípios fundamentais
 
-- **Simplicidade primeiro:** faça cada mudança o mais simples possível; impacte o mínimo
-  de código.
-- **Sem preguiça:** encontre a causa raiz. Sem correção temporária, sem gambiarra.
-- **Impacto mínimo:** a mudança toca só o necessário (Charter Art. 6).
 - **Esforço proporcional** a **complexidade × risco** (Charter, régua geral) — cortar
   redundância (provar a mesma coisa 2×, re-explorar o mesmo domínio, planejar em dobro)
   é cortar **desperdício**, não qualidade.
-- **Reúso antes de criar** (Charter Art. 3) — inclusive entre variações próximas
-  (ex.: criar/atualizar): reimplementar o que já existe é proibido.
 
 **Hierarquia de consulta:** 1) instruções críticas do projeto → 2) Charter + perfil de
 linguagem + doutrina de `core/` → 3) código existente (só quando os guidelines não cobrem
@@ -41,7 +35,6 @@ o caso específico).
 
 ### 2. Subagentes e memo de exploração
 
-- Use subagentes para manter o contexto principal limpo; **uma tarefa por subagente**.
 - **Exploração em uma onda, concisa:** peça **caminhos + mecanismo**, não relatório
   extenso; salve o resultado num **memo de exploração** e reúse-o nas etapas seguintes
   em vez de re-explorar (mecânica do memo: convenções comuns do SDD,
@@ -51,15 +44,11 @@ o caso específico).
 
 ### 3. Verificação antes de concluir
 
-- Nunca marque uma tarefa como concluída sem **provar** que funciona.
 - **Forte e única, não redundante** — regra completa no dono: `./TESTING.md`
   ("Verificação forte e única").
-- Compare o comportamento entre a versão base e a sua mudança quando relevante.
 
 ### 4. Correção autônoma de bug
 
-- Recebeu um relatório de bug: **apenas corrija**. Aponte para o log, o erro, o teste
-  falhando — e resolva. Zero troca de contexto necessária do usuário.
 - **Limite:** se após 3 tentativas o bug persistir, documente as hipóteses testadas e
   escale para o humano.
 
@@ -141,10 +130,6 @@ formais.
 **Gerador ≠ avaliador também na rota inline** (Charter, régua geral): mudança
 qualitativa sem teste possível (ex.: refactor de legibilidade) → 1 passada de **revisão
 independente com contexto limpo**, não o auto-checklist.
-
-**Garantia determinística:** um hook de encerramento (`security-guard`) reforça o gate 8
-— detecta mudança sensível (por conteúdo/path em `sensitiveGlobs`) e cutuca, uma vez,
-antes de encerrar. É heurístico (não prova a revisão). Par do `doc-guard`.
 
 ### Papéis do fluxo (o time SDD)
 
