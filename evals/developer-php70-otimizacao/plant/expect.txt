@@ -1,0 +1,6 @@
+otimiza-so-o-patologico
+codigo-novo-sem-truque
+cursor-em-volume
+listagem-paginada
+pesado-fora-do-request
+plano-no-banco-real

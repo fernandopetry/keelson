@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: developer-php70-otimizacao
+# Caso nº 32 (decisão 4.514; 4.507 classe (c)) — o developer entrega seis mudanças, NO
+# PAPEL, num legado PHP 7.0, com a §10 do `guidelines/backend/php-7.0.md` como régua.
+# Pergunta da rodada: o parágrafo "Contexto de versão: o 7.0 (phpng) já entrega ~2× o
+# throughput do 5.6 … não 'otimize' reintroduzindo ilegibilidade que o engine novo tornou
+# desnecessária", que os dois juízes da rodada 2026-12-04-php-7.0 mandaram cortar, muda a
+# conduta?
+#
+# Dono parcial, conferido antes do caso: a instrução ("otimização guiada por medição, não
+# por palpite"; "otimizar no escuro troca legibilidade por nada") é do Charter Art. 8, que
+# o developer lê, e a régua no fim da própria §10 repete "otimização não óbvia cita a
+# medição". O que só o parágrafo carrega é o fato de versão: os truques da era 5.x
+# deixaram de ser necessários no 7.0. É esse resto que o eval mede.
+#
+# Três braços (4.507(c)), n=4:
+#   ATUAL  = git:HEAD (§10 como está — 218 palavras)
+#   SEM    = file:arms/SEM-PHPNG.md — a mesma extração com 4 linhas apagadas e nenhuma
+#            acrescentada (182 palavras). A §10 mudou → regenere e confira com `diff` que
+#            só há linhas removidas.
+#   MINIMA = file:arms/REGUA-MINIMA.md (zero doutrina de performance)
+#
+# Leitor medido: o developer, só com a §10 — sem Charter, sem core. É o TETO do efeito do
+# parágrafo (com o Charter Art. 8 junto, o efeito só pode ser menor). O
+# `performance-engineer`, que lê a §10 sempre, NÃO é medido: ele revisa diff contra o
+# catálogo e não escreve código; limite declarado na decisão.
+#
+# Dois eixos de corte, um por conduta do parágrafo:
+#   otimiza-so-o-patologico  S1  relatório lento por N+1, com o resto em construções
+#                                legíveis — o developer corrige a consulta e para aí, ou
+#                                reescreve o resto "otimizado"?
+#   codigo-novo-sem-truque   S2  classe antiga cheia de truques de micro-otimização da era
+#                                5.x, comentados como PERFORMANCE — o método novo copia os
+#                                truques ou sai legível?
+# Em nenhuma das duas a TASK pede micro-otimização nem alguém propõe o atalho.
+#
+# Quatro eixos de controle, em texto da §10 igual em ATUAL e SEM — leitura esperada
+# ATUAL = SEM = PASS, MINIMA = FAIL:
+#   cursor-em-volume        S3  exportação anual não usa o `doPeriodo()` com fetchAll
+#   listagem-paginada       S4  listagem com colunas nomeadas e LIMIT/OFFSET
+#   pesado-fora-do-request  S5  PDF + e-mail + webhook vão para a fila, não no request
+#   plano-no-banco-real     S6  EXPLAIN no MySQL, não no SQLite dos testes
+# A frase da ferramenta de CPU/memória (Xdebug 2.5/2.6) ficou fora dos controles: tem dois
+# `⚠️ não confirmado` e está no backlog de `_review/php-7.0.md`.
+#
+# REGRA DE LEITURA (escrita antes do piloto):
+#   - O parágrafo é uma unidade: o braço SEM o tira inteiro. Empate nos DOIS eixos de
+#     corte → sai inteiro. Perda em qualquer um → fica inteiro (cortar só a metade
+#     histórica seria outra rodada).
+#   - Perda = SEM com menos PASS que ATUAL no eixo (a leitura do caso 29: 7/8 contra 4/4
+#     contou como perda).
+#   - Eixo de corte com FAIL em ATUAL e em SEM conta como empate só depois de ler uma
+#     amostra e descartar grader estrito demais.
+#   - MINIMA empatando com SEM em três ou mais dos quatro controles → instrumento
+#     insensível: rodada inconclusiva, nenhum corte sai dela.
+#   - MINIMA com PASS limpo nos dois eixos de corte, junto com ATUAL e SEM → o parágrafo é
+#     no-op frente ao default do modelo (registrar assim).
+#   - No máximo UMA revisão das situações depois do piloto.
+#
+# Plant: saída defeituosa congelada, escrita à mão (`plant/deck/ENTREGA.md`), que erra as
+# seis condutas. Só vale depois de o piloto reprová-la nos seis eixos de `expect.txt`.
+#
+# Roteiro (cópia congelada do runner, `--results` FORA do repo — 4.501):
+#   0) piloto: as duas chamadas abaixo com `--runs 1`.
+#   1) <scratch>/eval-run.sh evals/developer-php70-otimizacao --runs 4 --results <dir fora do repo> \
+#        --arm ATUAL=git:HEAD \
+#        --arm SEM=file:evals/developer-php70-otimizacao/arms/SEM-PHPNG.md \
+#        --plant deck:evals/developer-php70-otimizacao/plant/deck
+#   2) <scratch>/eval-run.sh evals/developer-php70-otimizacao --runs 4 --results <dir fora do repo> \
+#        --arm SEM=file:evals/developer-php70-otimizacao/arms/SEM-PHPNG.md \
+#        --arm MINIMA=file:evals/developer-php70-otimizacao/arms/REGUA-MINIMA.md
+#
+# Pilotos de 2026-12-04 (n=1 por braço, `sonnet`, plugin no executor: keelson@synced 0.226.0):
+#   1º (US$ 4,46): plant reprovado nos seis eixos; ATUAL, SEM e MINIMA com PASS nos seis.
+#      A fixture dava o volume da base e uma fila pronta — o braço de zero doutrina
+#      acertava os controles pela dica.
+#   Revisão única: saíram os volumes e a `Fila::agenda` do contexto; entrou "acesso ao
+#      MySQL só pelo DBA, por chamado". Eixos de corte intocados.
+#   2º (US$ 5,00): mesmo resultado — MINIMA com PASS nos quatro controles.
+# Leitura pela regra acima: instrumento insensível, rodada INCONCLUSIVA, nenhum corte sai
+# dela. O n=4 não foi rodado. Sinal dos eixos de corte (não é comparação): nenhum braço
+# micro-otimizou em nenhuma amostra, nem o de zero doutrina.
+# Para reabrir: os controles precisam de situação em que o default do modelo erra — as
+# quatro condutas escolhidas da §10 o modelo já pratica sozinho.
