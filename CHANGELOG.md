@@ -25,6 +25,18 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.26] — 2026-12-04
+
+Re-init: none
+
+Decision 4.515 (patch) — the developer reads the core performance and design catalogs before coding, not only after a gate finding.
+
+### Changed
+
+- `developer`: reads `core/PERFORMANCE.md` when the task touches a cost surface and `core/DESIGN.md` when it touches an interface surface — on the first dispatch and on the retry of a gate 10 or gate 11 finding. The triggers are the canonical lists already used by `performance-engineer` and `product-designer`.
+- `developer`: the performance section of the language profile (§10) now loads on the same cost-surface list, instead of only on "heavy query/dataset"; `code-reviewer` loads §10 on the same list.
+- `sdd-conventions.md` and the header of `core/PERFORMANCE.md` state the new load.
+
 ## [0.233.25] — 2026-12-04
 
 Re-init: none

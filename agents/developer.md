@@ -65,9 +65,13 @@ lição `ativa` vale como regra, e o contorno fundamentado vira `licao_contestad
 
 1. Ler o briefing do invocador (ACs, DECs, critérios de pronto) — fonte primária; TASK, PLAN e SPEC entram por **seção**, só o que o briefing não cobre (régua de carga: `${CLAUDE_PLUGIN_ROOT}/docs/_meta/conventions/sdd-conventions.md`, "Releitura é exceção declarada"). Briefing insuficiente para fechar os ACs → leia o artefato na íntegra e **declare no report** que o briefing não bastou.
 2. Ler o QUALITY-CHARTER (`${CLAUDE_PLUGIN_ROOT}/guidelines/_meta/QUALITY-CHARTER.md`) e o perfil de linguagem ativo (`profile.<role>.file` da ficha; prefixo `plugin:` → `${CLAUDE_PLUGIN_ROOT}/guidelines/`, senão relativo à raiz do projeto). Os guidelines do projeto (`guidelines/project/`) valem junto com o perfil.
-3. **Do perfil, leia sempre as seções §§1–5, 7, 9 e 11.** Inclua **§6** quando a task toca área sensível (lista canônica: description do `security-engineer`); **§8** quando toca manifesto/lockfile; **§10** quando envolve query/dataset pesado; **§12** quando os `quality.*` da ficha não bastarem. Perfil sem a espinha numerada 0–12 → leia o arquivo inteiro.
+3. **Do perfil, leia sempre as seções §§1–5, 7, 9 e 11.** Inclua **§6** quando a task toca área sensível (lista canônica: description do `security-engineer`); **§8** quando toca manifesto/lockfile; **§10** quando toca superfície de custo (lista canônica: description do `performance-engineer`); **§12** quando os `quality.*` da ficha não bastarem. Perfil sem a espinha numerada 0–12 → leia o arquivo inteiro.
    **`guidelines/project/conventions.md`, quando existe** (régua em `guidelines/core/ARCHITECTURE.md`, seção *Convenções do projeto*, 4.493): leia a seção do **ato** que a task faz (tela, componente, endpoint, serviço, dados, job, teste, config) — lugar, esqueleto, nome, camada chamada e par de teste valem como o perfil; entrada e perfil em conflito → a entrada vence (é a casa). Ausente → siga o vizinho (`ARCHITECTURE.md`, "Nomear seguindo o vizinho").
-4. Mapear arquivos existentes relevantes (Glob, Grep).
+4. **Do core, sob gatilho** (4.515) — vale também no retry de achado do gate 10 ou 11:
+   - `${CLAUDE_PLUGIN_ROOT}/guidelines/core/PERFORMANCE.md` quando a task toca superfície de custo (mesma lista da §10);
+   - `${CLAUDE_PLUGIN_ROOT}/guidelines/core/DESIGN.md` quando toca superfície de interface (lista canônica: description do `product-designer`).
+   O catálogo vale para o que o "Escopo > Inclui" já cobre; item dele que pede arquivo fora do escopo é **furo no plano**, nunca extensão.
+5. Mapear arquivos existentes relevantes (Glob, Grep).
 
 ### 2. Capturar o baseline de verificação
 

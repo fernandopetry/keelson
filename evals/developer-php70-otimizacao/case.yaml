@@ -24,6 +24,8 @@ name: developer-php70-otimizacao
 # parágrafo (com o Charter Art. 8 junto, o efeito só pode ser menor). O
 # `performance-engineer`, que lê a §10 sempre, NÃO é medido: ele revisa diff contra o
 # catálogo e não escreve código; limite declarado na decisão.
+# Desde a 4.515 o developer real também lê o `core/PERFORMANCE.md` sob gatilho: o caso
+# segue medindo o teto do efeito da §10 isolada, não o runtime.
 #
 # Dois eixos de corte, um por conduta do parágrafo:
 #   otimiza-so-o-patologico  S1  relatório lento por N+1, com o resto em construções

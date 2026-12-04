@@ -7,7 +7,8 @@
 > ficam no perfil de linguagem.
 >
 > Este arquivo é o **gabarito do gate 10** (performance — decisão 4.155): o
-> `performance-engineer` o lê em runtime, nunca o replica (padrão da 4.20). Padrão de
+> `performance-engineer` o lê em runtime, nunca o replica (padrão da 4.20), e o
+> `developer` o lê **antes** de codar superfície de custo (4.515). Padrão de
 > custo patológico deste catálogo é achado **bloqueante** no review; otimização além
 > dele só entra com **medição citada** — sem medição, é sugestão, nunca reprovação.
 
