@@ -44,42 +44,15 @@ INDEX.md deletado por engano, corrompido, divergente dos arquivos individuais (i
 
 ## Etapa 1: ler artefatos
 
-### 1.1 SPECs
+### 1.1 SPECs, PLANs e TASKs
 
-Para cada SPEC, extrair:
-- ID, título, status, data, versão, autor
-- Outcome esperado (1.2)
-- Termos do glossário (seção 3)
-- FRs (IDs e texto)
-- ACs (IDs e cobertura)
-- Riscos e questões abertas (seção 9)
+Leia cada SPEC, PLAN e TASK e extraia o que o template canônico e o contrato da tabela "PLANs" pedem (`${CLAUDE_PLUGIN_ROOT}/docs/_meta/conventions/index-contract.md`). Duas fontes que o template não nomeia: os riscos vêm da §9 da SPEC e dos TRISKs do PLAN; a data de ✅ de uma capacidade é a conclusão mais recente entre as TASKs Done dela.
 
-### 1.2 PLANs
-
-Para cada PLAN, extrair:
-- ID, título, status, data
-- SPEC referenciada
-- FRs cobertos
-- DECs com flag `Irreversível: sim`
-- TRISKs
-- Definition of Done com itens marcados
-
-### 1.3 TASKs
-
-Para cada TASK, extrair:
-- ID, título, status, pertence-a (PLAN), wave
-- Histórico de execução (data conclusão se Done)
-
-Calcular agregados:
-- Tasks por PLAN
-- Done / Total por PLAN
-- Última data de conclusão (mais recente entre TASKs Done)
-
-### 1.4 TRIAGE legado (slug migrado)
+### 1.2 TRIAGE legado (slug migrado)
 
 Se existir `legacy/TRIAGE-*.md` (usar o mais recente), extrair para reespelhar nas seções correspondentes do INDEX: resumo (quando não houver SPECs que o derivem), capacidades legadas (📜, com origem `legacy/...`), glossário, decisões `LEGACY-DEC-*` e riscos. Sem TRIAGE, as seções legadas não são reconstruídas — se o INDEX anterior tinha conteúdo de migração e não há TRIAGE, **alertar** (achado sem fonte durável; ver `/keelson:migrate-legacy`, princípio 2).
 
-### 1.5 Status agregado por PLAN
+### 1.3 Status agregado por PLAN
 
 Determinar **status efetivo** com base nas tasks:
 
@@ -114,13 +87,7 @@ Construir o INDEX seguindo o **template canônico** (contrato do INDEX — `${CL
 
 ## Etapa 4: persistir
 
-Se não for `--dry-run`:
-1. Escrever em `{docsRoot}/<slug>/INDEX.md`.
-2. Manter o backup.
-
-Se `--dry-run`:
-1. Imprimir o INDEX gerado.
-2. Indicar diferenças vs INDEX atual.
+Sem `--dry-run`, escreva em `{docsRoot}/<slug>/INDEX.md`. Com ele, imprima o INDEX gerado e as diferenças contra o atual.
 
 ## Etapa 5: reportar ao usuário
 

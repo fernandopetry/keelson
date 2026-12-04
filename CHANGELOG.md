@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.17] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — `/keelson:rebuild-index` stops re-listing what the INDEX template already asks for.
+
+### Changed
+
+- `/keelson:rebuild-index`: the per-artifact field lists of step 1 become one pointer to the canonical INDEX template and the PLANs table contract, keeping the two sources the template does not name (where risks come from, which date marks a capability as done). Sub-steps are renumbered 1.1–1.3 and step 4 is one line.
+
 ## [0.233.16] — 2026-12-03
 
 Re-init: none

@@ -44,23 +44,19 @@ Claude Code ignorar este arquivo em silêncio, por isso o pre-commit e o CI recu
   **`/field-intake`** (skill) → chegou insumo de campo de consumidor; o gatilho tem
   cutucada mecânica: hook `.claude/hooks/field-intake-nudge.sh` via `.claude/settings.json`
   (4.270 — lembrete 1×/sessão em prompt com marcador de campo, nunca gate) ·
-  **`/idea-forge`** (skill, 4.222) → Diretor trouxe ideia crua de melhoria do keelson;
-  refina por perguntas, conecta com decisões/doutrina existentes e devolve mini-brief
-  julgado (report-only; insumo de consumidor continua indo ao `/field-intake`) ·
-  **`/harness-audit`** (skill, 4.209) → Diretor pediu auditoria/poda da doutrina
-  (fato mecânico: `scripts/check-refs.sh`; report-only, aplicar é leva própria com 4.181);
-  o gatilho tem medida: `scripts/doctrine-growth.sh` conta as palavras ganhas pelos
-  arquivos que já existiam na última poda e o `check-release.sh` imprime `AVISO` acima
-  do limiar (4.500 — nunca gate; a leva que aplica a poda regrava a marca) ·
+  **`/idea-forge`** (skill, 4.222) → Diretor trouxe ideia crua de melhoria do keelson
+  (insumo de consumidor continua indo ao `/field-intake`) ·
+  **`/harness-audit`** (skill, 4.209) → Diretor pediu auditoria/poda da doutrina, ou o
+  `check-release.sh` imprimiu `AVISO` de crescimento (`scripts/doctrine-growth.sh`, 4.500 —
+  nunca gate; a leva que aplica a poda regrava a marca) ·
   **`/skill-standards`** (skill, 4.212) → skill/comando/agent criado ou editado, ou pedido
   de verificação de boas práticas de autoria (régua = digest re-buscável da doc Anthropic);
   o gatilho tem cutucada mecânica: hook `.claude/hooks/skill-standards-nudge.sh` via
   `.claude/settings.json` (4.213 — lembrete 1×/arquivo/sessão, nunca gate) ·
-  **`/pr-review`** (skill, 4.267) → chegou PR no repositório; parecer com a régua de leva
-  interna e veredito mergear direto (escada 4.268 completa) / absorver / parcial / recusar —
-  default é absorção com crédito (4.263). O registro da chegada continua com o
-  `/field-intake` (PR é insumo de campo com código junto); a face pública da rota para o
-  contribuidor é o `CONTRIBUTING.md` ·
+  **`/pr-review`** (skill, 4.267) → chegou PR no repositório; default é absorção
+  com crédito (4.263). O registro da chegada continua com o `/field-intake` (PR é insumo
+  de campo com código junto); a face pública da rota para o contribuidor é o
+  `CONTRIBUTING.md` ·
   **`scripts/smoke-consumer.sh`** (smoke operacional com modelo real, 4.390) → provar em
   consumidor DESCARTÁVEL, por fatos do disco, que init/re-init, o ciclo formal do auto,
   pause/continue e o baseline vermelho se comportam como a doutrina diz; roda sob demanda
