@@ -659,6 +659,3 @@ Exemplo de ficha correspondente:
   }
 }
 ```
-
-Num legado EOL, o gate que roda **na versão certa** é a única coisa que impede sintaxe
-7.1+ de chegar ao deploy.

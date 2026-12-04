@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.22] — 2026-12-04
+
+Re-init: none
+
+Decision 4.510 (patch) — the PHP 7.0 profile loses a closing sentence that repeated an earlier warning.
+
+### Changed
+
+- PHP 7.0 profile: the closing sentence of §12 is removed; the warning about running the lint on the wrong PHP binary stays in §2, and the §12 intro still says every command runs on the 7.0 binary.
+
 ## [0.233.21] — 2026-12-04
 
 Re-init: none
