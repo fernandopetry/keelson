@@ -25,6 +25,19 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.25] — 2026-12-04
+
+Re-init: none
+
+Decision 4.513 (patch) — three PHP profiles lose a few bullets that repeated another section of the same profile.
+
+### Changed
+
+- PHP 8.5 profile: §11 no longer repeats the `array_first`/`array_last` note that §1 carries.
+- PHP 7.4 profile: §11 no longer repeats the "warnings instead of exceptions" explanation that §5 carries.
+- PHP 8.0 profile: §11 no longer repeats the removed constructs listed in §1 (the `salt` option stays) nor the named-arguments warning that §3 carries.
+- PHP 7.4 and 8.0 profiles: the "audit dependencies" bullet of §6 keeps the command and the pointer to §8, without the sentence about the end-of-life runtime that the section header already states.
+
 ## [0.233.24] — 2026-12-04
 
 Re-init: none

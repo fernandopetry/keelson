@@ -520,8 +520,6 @@ derivado**; a prova conta linhas no fim, com N conexões concorrentes no motor r
   filhos explicitamente (ou implemente `__clone`).
 - **`#[\NoDiscard]` avisa se você ignora o retorno.** Para descartar de propósito (típico
   em teste de exceção), prefixe `(void)`. Sem isso, o warning polui o gate.
-- **`array_first`/`array_last` não movem o ponteiro interno** — seguros sobre cópias e em
-  código concorrente-por-request, ao contrário de `reset()`/`end()`. Migre os usos antigos.
 - **Pipe `|>` encadeia da esquerda para a direita** com funções unárias puras; melhora a
   leitura mas **não** substitui um método de domínio nomeado quando há efeito colateral.
 - **Property hooks podem recursar:** dentro do hook `set` de `$name`, atribuir a

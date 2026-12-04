@@ -431,8 +431,7 @@ setcookie('session', $value, [
 - **Upload:** whitelist de extensão **e** validação de MIME real (`finfo`); nunca
   confie no nome/tipo enviado pelo cliente; arquivo salvo fora do docroot ou com
   execução negada.
-- **Auditar dependência:** `composer audit` (ver §8) — em runtime EOL, é a única
-  linha de defesa automatizada que ainda recebe atualização.
+- **Auditar dependência:** `composer audit` (ver §8).
 
 ---
 
@@ -616,15 +615,13 @@ variável; otimização não óbvia cita a medição.
   (§5), fatal para quem não tem handler de fronteira.
 - **Precedência de `.` mudou:** `'x' . $a + $b` agora avalia `$a + $b` primeiro
   (era warning em 7.4, mudou em 8.0). Parentetize.
-- **Removidos:** `each()`, `create_function()`, `$str{0}` (chaves para offset),
-  cast `(real)`, `get_magic_quotes_gpc()`, construtores estilo PHP 4, e a opção
-  `salt` de `password_hash()` (o salt é sempre gerado pela função).
+- **Removidos** (além dos listados no §1): a opção `salt` de `password_hash()` (o salt
+  é sempre gerado pela função).
 - **Sorts ficaram estáveis** em 8.0: elementos iguais preservam a ordem relativa —
   se algum teste dependia da instabilidade antiga, ele estava testando acidente.
 - **`match` lança `UnhandledMatchError`** para valor não coberto — é feature
   (exaustividade), mas quem porta um `switch` sem `default` precisa saber que agora
   **explode em runtime** em vez de cair silenciosamente.
-- **Named arguments viram contrato:** renomear parâmetro é breaking change (§3).
 
 **Vindo de 8.1+ para trás (dev acostumado com versão nova, gerando código para 8.0)
 — o que NEM COMPILA aqui:**

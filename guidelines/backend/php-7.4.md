@@ -376,8 +376,7 @@ setcookie('session', $value, [
 - **Deserialização:** `unserialize($input)` de entrada externa é RCE em potencial —
   use JSON para dados externos; se `unserialize` for inevitável,
   `['allowed_classes' => false]`.
-- **Auditar dependência:** `composer audit` (ver §8) — com runtime EOL, a dependência
-  desatualizada é ainda mais crítica, porque é a camada que ainda **pode** ser corrigida.
+- **Auditar dependência:** `composer audit` (ver §8).
 
 ---
 
@@ -580,10 +579,6 @@ a última série do Xdebug com suporte a 7.4 é a **3.1.x** (as seguintes exigem
   `0`); o "saner string to number comparison" é 8.0. Consequência prática: `in_array`
   e `switch` (comparação frouxa) com tipos mistos são armadilha — use `===`,
   `in_array(..., true)` e `strict_types` em tudo.
-- **Erro que em 8.x lança, em 7.4 passa:** `1/0` é warning + `false` (não
-  `DivisionByZeroError`); função interna com argumento inválido é warning + `null`
-  (não `TypeError`). Sem o handler de `ErrorException` da §5, o fluxo continua com
-  valor lixo.
 - **`str_contains`/`str_starts_with`/`str_ends_with` não existem** — use o polyfill
   (§9) ou `strpos(...) !== false`; atenção ao clássico `if (strpos($a, $b))` que
   falha quando a agulha está na posição 0.
