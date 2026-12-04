@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.23] — 2026-12-04
+
+Re-init: none
+
+Decision 4.511 (patch) — the PHP 7.0 profile stops repeating in §11 what §1 and §5 already say.
+
+### Changed
+
+- PHP 7.0 profile: §11 no longer repeats the removed and deprecated constructs listed in §1 nor the `\Error`/`\Throwable` hierarchy explained in §5; the items found only in §11 stay (ASP tags, the `salt` option, division by zero).
+- PHP 7.0 profile: §1 drops the release-date aside and the sentence that repeated the `strict_types` row of its table; §3 drops a note about how the profile was generated.
+
 ## [0.233.22] — 2026-12-04
 
 Re-init: none

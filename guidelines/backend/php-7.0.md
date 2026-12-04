@@ -33,9 +33,7 @@ reviewer: null
 > nova escrita de forma a **facilitar** essa migração (strict_types, tipos escalares,
 > PDO parametrizado), nunca a dificultar.
 
-O alvo é **PHP 7.0** (lançado em dezembro de 2015 — a primeira versão da série 7, com o
-engine reescrito vindo do 5.x). `declare(strict_types=1)` é **obrigatório** no topo de
-todo arquivo novo — sem coerção silenciosa de tipo.
+O alvo é **PHP 7.0**.
 
 **Recursos DESTA versão que se DEVE preferir:**
 
@@ -112,8 +110,7 @@ em falha de build (⚠️ não confirmado: instalável com phpcs 3.x em runtime 
 
 ## 3. Nomenclatura & idioma → Charter Art. 5
 
-**Convenção por símbolo** (PSR-1/PSR-4, sem exceção — idêntica à do exemplar; a
-convenção não depende da versão):
+**Convenção por símbolo** (PSR-1/PSR-4, sem exceção):
 
 | Símbolo | Convenção | Exemplo |
 |---------|-----------|---------|
@@ -593,15 +590,12 @@ pegada constante.
   desempacota mais string.
 - **Strings hexadecimais não são mais numéricas:** `"0x1A" == 26` era `true` em 5.x,
   é `false` em 7.0; `is_numeric("0x1A")` é `false`.
-- **Removidos em 7.0:** `mysql_*`, `ereg*`, ASP tags (`<% %>`),
-  `<script language="php">`, `$HTTP_RAW_POST_DATA` (use `php://input`), chamada de
-  método não-estático em contexto estático incompatível.
-- **Deprecados em 7.0:** construtores estilo PHP 4 (método com nome da classe) — migre
-  para `__construct` já (removidos em 8.0); opção `salt` de `password_hash`.
-- **Erros fatais viraram `\Error` capturável:** `TypeError`,
-  `DivisionByZeroError` (em `intdiv`/`%`; a divisão `/` por zero em 7.0 ainda é
-  **warning retornando `INF`/`NAN`** — só vira exceção em 8.0), `ParseError`,
-  `AssertionError`. Handler de fronteira captura `\Throwable`, não `\Exception`.
+- **Removidos em 7.0** (além dos listados no §1): ASP tags (`<% %>`),
+  `<script language="php">`, chamada de método não-estático em contexto estático
+  incompatível.
+- **Deprecada em 7.0:** a opção `salt` de `password_hash`.
+- **Divisão por zero:** `intdiv`/`%` lançam `DivisionByZeroError`; a divisão `/` por zero
+  em 7.0 ainda é **warning retornando `INF`/`NAN`** — só vira exceção em 8.0.
 - **Octal inválido** (`0128`) virou erro de parse; **shift negativo** lança
   `ArithmeticError`; `func_get_args()` reflete o valor **atual** do argumento (não o
   passado originalmente); múltiplos `default` num `switch` viraram erro fatal.
