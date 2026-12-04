@@ -101,20 +101,11 @@
   qual prevalece (decisão 4.85).
 - **Warroom = velocidade acima de rigor, com a conta registrada** (decisão 4.372): só o
   Diretor abre, por `/keelson:warroom on <motivo>` (humano-only) — urgência aparente
-  **sem** o comando é rota normal, nunca inferida. Na janela: sem `code-reviewer`/`qa`/
-  validators nem promoção ao ciclo; **gate 8 sobrevive** em superfície sensível; commit
-  por mudança com trailer `Warroom: <motivo>`; **cada commit vira linha aberta em
-  `{docsRoot}/DEBT.md`**, escrita pelo hook a cada turno — gate pulado é registrado,
-  nunca omitido. `/keelson:warroom close` roda os gates sobre o diff acumulado e cobra a
-  dívida; linha aberta é pendência do Diretor, cutucada no encerramento. Régua:
+  **sem** o comando é rota normal, nunca inferida. Régua:
   `${CLAUDE_PLUGIN_ROOT}/docs/_meta/conventions/warroom-contract.md`.
-- **Pausar é ato seu, e vira fato commitado** (decisão 4.382): `/keelson:pause [motivo]`
-  (humano-only) leva o ciclo ao ponto seguro — a closure em voo termina, a árvore fica
-  limpa — grava `- pausa:` na `Cronologia` do BRIEF, commita, pusha a branch e fecha o
-  run; `/keelson:continue` grava a `- retomada:` com o tempo parado **medido** (sem
-  pausa marcada, o piso pelo último commit, rotulado), e a linha `Duração` do relatório
-  ganha a cauda `pausas`. Fôlego continua não sendo gatilho: sem o comando ou o seu
-  pedido explícito nesta execução, o ciclo segue até a Entrega.
+- **Pausar é ato seu** (decisão 4.382), por `/keelson:pause [motivo]` (humano-only).
+  Fôlego continua não sendo gatilho: sem o comando ou o seu pedido explícito nesta
+  execução, o ciclo segue até a Entrega.
 - **Toda mudança fecha com relatório** (decisão 4.76): terminado o ajuste — sob demanda ou
   ciclo — o Tech Lead **exibe o fecho sem que você peça**, em 6–10 linhas: o que mudou
   (produção · teste · doc · migration/config) · **cada gate aplicável com estado
@@ -126,16 +117,15 @@
   — inclusive retry — com destino registrado e verificado** (`alvo: projeto` →
   `guidelines/project/lessons/<slug>.md` · `alvo: processo` → `agile-coach`; a linha só se
   escreve com a lição conferida **presente** no destino —
-  `bash "${CLAUDE_PLUGIN_ROOT}/scripts/lessons.sh" . show <id>` sai 0, decisão 4.376 —
-  declarar "roteada" sem escrever no destino é a forma que reincidiu, decisão 4.333): aplicar a
+  `bash "${CLAUDE_PLUGIN_ROOT}/scripts/lessons.sh" . show <id>` sai 0, decisões 4.376 e 4.333): aplicar a
   correção de código que o achado pede **não é** rotear a lição que ele carrega — são
   dois atos, e lição sem destino também declara o fecho **parcial** (decisão 4.204) ·
   estado do tracker (com `jira.enabled`) · e o que depende de você
   — **por modo** (decisão 4.91): no sob demanda, o commit é seu; no ciclo, a branch já
   chega commitada TASK a TASK (e pushada pelo `/keelson:auto`) — seus atos são revisão,
   PR e merge (decisão 4.41). O relatório é montado a partir do **ledger de sessão**
-  (no `ledger/` da casa da sessão — `thoughts/local/sessions/<ts>-<sid8>/`; instalações
-  antigas usam `thoughts/local/session-ledger/`), onde cada evento é escrito **quando
+  (caminho e formato: *Ledger de sessão* em
+  `${CLAUDE_PLUGIN_ROOT}/docs/_meta/conventions/sdd-conventions.md`), onde cada evento é escrito **quando
   acontece** — não se relê a sessão para produzi-lo, e o que o contexto comprimiu não se
   perde. Relatório perdido ou sessão retomada → `/keelson:report` reconstrói.
 - **Varredura ampla → `code-scout`**: pergunta que exige varrer a codebase (entender
@@ -162,36 +152,24 @@ Humanos-only (não aparecem na listagem): `/keelson:guided` (ciclo com checkpoin
 `/keelson:brief` (forjar documento de produto em BRIEF, pré-ciclo) ·
 `/keelson:refine` (lapidar ideia) · `/keelson:audit` (auditoria de dependências) ·
 `/keelson:review` (code review de um diff avulso, sem artefato SDD) ·
-`/keelson:merge` (mesclar uma ou mais branches na branch de trabalho corrente, uma de
-cada vez, com commit de merge próprio por branch — push, merge remoto, PR e deploy
-continuam humanos) ·
+`/keelson:merge` (mesclar branches na branch de trabalho corrente) ·
 `/keelson:deploy` (montar a fila do `/keelson:merge` a partir da coluna de deploy do
-board Jira — status do mapa, issue flagada fica de fora, branch pelo padrão da ficha;
-só leitura no Jira, e push, PR e o deploy de fato continuam humanos) ·
+board Jira) ·
 `/keelson:warroom` (abrir/fechar janela sem gate bloqueante, dívida em `DEBT.md`) ·
 `/keelson:verify-handoff` (fechar gate de tela remoto) ·
-`/keelson:continue` (retomar um slug de onde parou — fila do épico, wave interrompida
-ou próxima fatia, derivado dos artefatos commitados; grava a marca de retomada com o
-tempo parado medido) ·
-`/keelson:auto-epic` (encadear as fatias restantes de um épico sem parar — uma sessão
-por fatia, lançada em processo desacoplado; `status` e `stop`) ·
-`/keelson:pause` (parar o ciclo num ponto seguro — closure commitada, marca de pausa
-commitada e pushada no BRIEF, para o continue medir o tempo parado de qualquer máquina) ·
-`/keelson:mutation-setup` (instalar e configurar o mutation testing — grava
-`quality.mutation` na ficha após prova) ·
-`/keelson:e2e-setup` (instalar e configurar a suíte E2E Playwright — grava
-`quality.e2e` na ficha após prova) ·
+`/keelson:continue` (retomar um slug de onde parou) ·
+`/keelson:auto-epic` (encadear as fatias restantes de um épico, uma sessão por fatia;
+`status` e `stop`) ·
+`/keelson:pause` (parar o ciclo num ponto seguro, com marca de pausa commitada) ·
+`/keelson:mutation-setup` (instalar e configurar o mutation testing) ·
+`/keelson:e2e-setup` (instalar e configurar a suíte E2E Playwright) ·
 `/keelson:update` (atualizar o plugin instalado — vale após reiniciar a sessão) ·
 `/keelson:report` (refazer o relatório de fecho — sessão retomada ou report perdido) ·
-`/keelson:postmortem` (postmortem de fim de sessão — relê as interações e produz a
-mensagem ao mantenedor do plugin) ·
-`/keelson:conventions` (entrevista de convenções da casa — mede no código onde cada
-ato mora, qual esqueleto segue, como se nomeia e que camada chama; pergunta só o que o
-código não fecha e grava `guidelines/project/conventions.md`, lido pelo developer, pelo
-gate 6 e pela forja de TASKs) ·
-`/keelson:jira-preview` (ensaio da integração Jira — mostra por cenário que cards
-nasceriam e o que cada marco faria com eles na configuração atual, e lista o que falta;
-só leitura, `--live` prova com cards de teste após o OK do Diretor).
+`/keelson:postmortem` (postmortem de fim de sessão para o mantenedor do plugin) ·
+`/keelson:conventions` (entrevista de convenções da casa — grava
+`guidelines/project/conventions.md`) ·
+`/keelson:jira-preview` (ensaio da integração Jira, só leitura; `--live` prova com cards
+de teste após o OK do Diretor).
 
 <!-- ============================================================= -->
 <!-- fim do bloco keelson                                          -->

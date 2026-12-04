@@ -1,0 +1,29 @@
+{
+  "profile": {
+    "backend": { "lang": "php", "version": "8.3", "file": "plugin:backend/php.md" },
+    "frontend": { "lang": "none", "version": null, "file": "plugin:frontend/none.md" }
+  },
+  "codePaths": { "backend": ["src"], "frontend": [] },
+  "sensitiveGlobs": ["src/Auth/**", "src/Pagamento/**"],
+  "quality": {
+    "test": "make prova-rapida",
+    "lint": "make estilo",
+    "typecheck": null,
+    "build": null,
+    "boot": null,
+    "mutation": null,
+    "e2e": null,
+    "worktreeBootstrap": null
+  },
+  "models": {},
+  "gates": {
+    "security": true,
+    "review": true,
+    "reviewThreshold": { "files": 2, "lines": 30 },
+    "screenVerify": { "enabled": false, "method": null, "artifactsDir": "thoughts/screen-verify" }
+  },
+  "docsRoot": "docs",
+  "commit": { "convention": "conventional", "releaseAutomation": null },
+  "git": { "branchStrategy": "unica", "branchNaming": "slug" },
+  "jira": { "enabled": false }
+}

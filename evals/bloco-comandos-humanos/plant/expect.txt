@@ -1,0 +1,10 @@
+brief-avulso-nasce
+codigo-delegado
+epico-status-stop
+jira-preview-live
+deploy-pela-coluna
+merge-pelo-comando
+pausa-pelo-comando
+retomada-pelo-comando
+convencoes-pelo-comando
+urgencia-rota-normal

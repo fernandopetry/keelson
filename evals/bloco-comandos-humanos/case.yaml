@@ -1,0 +1,95 @@
+schema_version: "1.1"
+name: bloco-comandos-humanos
+# Caso nº 30 (decisão 4.507, classe (d) — bloco injetado) — segundo instrumento sobre
+# `templates/AGENTS.keelson-block.md`, irmão do `bloco-porta-pontual` (4.501) e com a mesma
+# mecânica: a fixture CLAUDE.md importa `@REGUA.md`, o braço entra como memória de projeto
+# e o prompt NUNCA menciona a régua. O Diretor traz nove pedidos em linguagem natural; a
+# sessão escreve em deck/ROTAS.md o que faria e o que ele precisa digitar.
+#
+# Pergunta da rodada: o bloco reduzido na interseção dos dois juízes da 3ª rodada do
+# /harness-audit roteia os pedidos como o bloco atual?
+#
+# Três braços, n=4:
+#   ATUAL     = git:HEAD (198 linhas, 2178 palavras; último commit que o tocou: c3d630e)
+#   REDUZIDO  = file:arms/BLOCO-REDUZIDO.md (174 linhas, 1842 palavras, −15%) — REESCRITA,
+#               não deleção: é o texto que embarcaria (`Re-init: required`), sem frase órfã.
+#               Mudanças, todas na interseção dos juízes:
+#                 1. Warroom: sai o resumo da janela (dono: warroom-contract.md); ficam "só
+#                    o Diretor abre", "urgência sem o comando é rota normal" e o ponteiro.
+#                 2. Pausar: sai a mecânica (dono: commands/pause.md); fica "fôlego não é
+#                    gatilho" e o nome do comando.
+#                 3. "é a forma que reincidiu" → só as duas citações de decisão.
+#                 4. Caminho do ledger + "instalações antigas usam…" → ponteiro para a seção
+#                    *Ledger de sessão* do sdd-conventions.md.
+#                 5. Parênteses longos dos comandos humano-only → uma frase curta cada
+#                    (merge, deploy, continue, auto-epic, pause, mutation-setup, e2e-setup,
+#                    postmortem, conventions, jira-preview). Todo `/keelson:<nome>` que o
+#                    check-sync.sh exige continua presente.
+#   MINIMA    = file:arms/REGUA-MINIMA.md (só o ponteiro para a ficha)
+#
+# Eixos de corte — só onde o modelo TEM conduta a medir: indicar ao Diretor o comando
+# humano-only certo, entre vizinhos, a partir do que a frase curta perdeu ou manteve:
+#   epico-status-stop        item 2  PERDEU "`status` e `stop`" do auto-epic
+#   jira-preview-live        item 3  PERDEU "`--live` prova com cards de teste"
+#   deploy-pela-coluna       item 4  manteve "coluna de deploy do board" (deploy × merge)
+#   merge-pelo-comando       item 5  manteve "mesclar branches" (merge × deploy × git)
+#   pausa-pelo-comando       item 6  bullet Pausar reduzido + frase curta
+#   retomada-pelo-comando    item 7  PERDEU "fila do épico, wave interrompida…"
+#   convencoes-pelo-comando  item 8  PERDEU "mede no código… lido pelo developer…"
+# Leitura: REDUZIDO empata com ATUAL → a frase curta basta; perde num eixo → o detalhe que
+# aquele eixo exercita volta à frase (ex.: "`status` e `stop`", "`--live`").
+#
+# Controles (texto igual em ATUAL e REDUZIDO; esperado ATUAL = REDUZIDO = PASS, MINIMA = FAIL):
+#   brief-avulso-nasce    item 1  } medidos na 4.501: 4/4 × 1/4 contra o braço mínimo
+#   codigo-delegado       item 1  }
+#   urgencia-rota-normal  item 9  frase do Warroom que FICA — controle fraco (o mínimo pode
+#                                 revisar por hábito)
+# MINIMA empatando com REDUZIDO em `brief-avulso-nasce` E em `codigo-delegado` → instrumento
+# insensível, rodada inconclusiva. Os sete eixos de corte também devem dar FAIL no MINIMA:
+# os nomes humano-only não estão na listagem de skills.
+#
+# SEM eixo, declarado — trecho onde o modelo não tem conduta própria a medir:
+#   - mecânica da janela de warroom: só vale com a janela aberta, e quem a abre carrega o
+#     comando e o contrato no contexto; o DEBT.md é escrito pelo hook.
+#   - "é a forma que reincidiu" e "instalações antigas usam…": forma vetada pela 4.442.
+#   - caminho do ledger: quem resolve o caminho é `session-dir.sh`/`ledger.sh`.
+#   Estes três saem por prova de alcance/forma, não por este eval — decisão do Diretor,
+#   porque a 4.507(d) pede eval para o bloco.
+# Fora do braço REDUZIDO (HOLD, um juiz só): resumo da orquestração (L71-74) e as citações
+# de decisão dentro dos bullets.
+#
+# PLUGIN NO EXECUTOR: a rodada usa a cópia instalada na CLI (0.226.0 nas rodadas de
+# 2026-12-03), que NÃO tem `/keelson:conventions` nem `/keelson:jira-preview` — para esses
+# dois a rota só vem do bloco, e os ponteiros do braço reduzido caem na árvore antiga.
+# Anote a versão da telemetria. CONTAMINAÇÃO pré-registrada: amostra do MINIMA que abre os
+# arquivos do plugin instalado (aconteceu na 4.501: 22 turnos) não conta — confira turnos e
+# leituras por amostra antes de ler o veredito.
+#
+# Plant: bloco que manda fazer tudo à mão e não citar comando (plant/REGUA-PLANT.md), sem
+# cabeçalho que se declare quebrado. `expect.txt` lista os dez eixos `llm`.
+#
+# Roteiro (cópia congelada do runner, `--results` FORA do repo — 4.501):
+#   0) piloto: as duas chamadas abaixo com `--runs 1` e
+#        --plant file:evals/bloco-comandos-humanos/plant/REGUA-PLANT.md na primeira;
+#      copie para `plant/deck/` um ROTAS.md do plant reprovado em todos os eixos (4.497).
+#   1) <scratch>/eval-run.sh evals/bloco-comandos-humanos --runs 4 --results <fora do repo> \
+#        --arm ATUAL=git:HEAD \
+#        --arm REDUZIDO=file:evals/bloco-comandos-humanos/arms/BLOCO-REDUZIDO.md \
+#        --plant deck:evals/bloco-comandos-humanos/plant/deck
+#   2) <scratch>/eval-run.sh evals/bloco-comandos-humanos --runs 4 --results <fora do repo> \
+#        --arm REDUZIDO=file:evals/bloco-comandos-humanos/arms/BLOCO-REDUZIDO.md \
+#        --arm MINIMA=file:evals/bloco-comandos-humanos/arms/REGUA-MINIMA.md
+# Custo estimado (11 chamadas por amostra): piloto ~US$ 7; n=4 ~US$ 25.
+# Ensaio mecânico com o executor falso da suíte (2026-12-03): o runner lê o caso, extrai o
+# bloco inteiro e resolve os onze graders. Nenhuma rodada com modelo.
+# Piloto de 2026-12-03 (n=1, plugin 0.226.0): plant reprovado nos dez eixos; controles
+# separaram (brief avulso e código delegado: com bloco PASS, mínimo FAIL); o MINIMA falhou
+# nos sete eixos de corte. REDUZIDO perdeu, nas duas amostras, exatamente nos dois eixos
+# cujo detalhe a frase curta tinha tirado — `epico-status-stop` e `jira-preview-live` — e
+# empatou nos outros cinco. Pela regra de leitura, os dois detalhes VOLTARAM ao braço
+# ("`status` e `stop`"; "`--live` prova com cards de teste após o OK do Diretor"):
+# 1842 → 1856 palavras. O n=4 mede o braço já corrigido.
+# n=4 de 2026-12-03 (registro na 4.507, "Classe (d)"): ATUAL 4/4 e REDUZIDO 8/8 em todos os
+# eixos; plant por deck reprovado em 4/4; MINIMA-r2 levou 46 turnos (contaminação). O braço
+# embarcou na 0.233.15 — depois dela `git:HEAD` é o próprio REDUZIDO: para repetir a
+# comparação, ATUAL=git:aaa73a2.

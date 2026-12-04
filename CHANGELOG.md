@@ -25,6 +25,22 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.15] — 2026-12-03
+
+Re-init: required
+
+Decision 4.507 (patch) — the block injected into the project's `AGENTS.md` is 15% shorter; a three-arm eval showed it routes requests and conducts a one-off change exactly like the previous text. Re-run `/keelson:init` after updating to replace the block.
+
+### Changed
+
+- Injected block: the warroom and pause bullets keep the rule ("only the Director opens the window; urgency without the command is the normal route"; "running out of breath is not a trigger") and point at the owner instead of retelling the mechanics.
+- Injected block: the note on human-only commands carries one short phrase per command. `auto-epic` keeps `status` and `stop`, and `jira-preview` keeps `--live` — the eval showed the session stops suggesting them without those words.
+- Injected block: the session-ledger path is now a pointer to the *Ledger de sessão* section of the common conventions.
+
+### Removed
+
+- Injected block: the "older installations use…" note on the legacy ledger folder and a recurrence remark inside the closing-report rule.
+
 ## [0.233.14] — 2026-12-03
 
 Re-init: none
