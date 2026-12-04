@@ -5,7 +5,7 @@ Roteiro de verificação das afirmações `⚠️ não confirmado` do perfil
 revisão de perfil, nunca em runtime de implementer/reviewer.
 
 - **§1** — Confirmar se o projeto tem contrato ativo de suporte estendido comercial
-  (Zend PHP LTS para 8.0, anunciado até dezembro/2025; TuxCare ELS); sem contrato,
+  (Zend PHP LTS, TuxCare ELS); sem contrato,
   vale a premissa "runtime sem patches" declarada no perfil.
 - **§2** — Confirmar qual série do php-cs-fixer 3.x ainda instala sob
   `config.platform.php: 8.0.x` (releases recentes podem ter subido o piso de PHP

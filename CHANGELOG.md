@@ -25,6 +25,23 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.21] — 2026-12-04
+
+Re-init: none
+
+Decision 4.509 (patch) — small repetitions leave four PHP profiles, one profile example is corrected, and the loading map matches what the agents load.
+
+### Changed
+
+- PHP 8.5 and 8.0 profiles: the "Régua" line of §9 points to Charter Art. 3 without paraphrasing it.
+- PHP 5.6 and 8.0 profiles: the closing paragraph of §12 no longer repeats the table row above it. PHP 7.0 profile: §11 no longer repeats the list of future syntax that §1 already carries.
+- PHP 8.0 profile and its review companion: the expired date of a commercial support offer is removed; the "assume an unpatched runtime" premise stays.
+
+### Fixed
+
+- PHP 8.5 profile: the test example used a `@group` docblock right after the profile says to use attributes; it now uses `#[Group('skip-migration')]`.
+- `sdd-conventions.md`: the loading map said `developer` and `code-reviewer` load `core/PERFORMANCE.md` and `core/DESIGN.md` on certain tasks; no agent ever did. The map now states only the loads the agents perform (the gate 10 and gate 11 reviewers).
+
 ## [0.233.20] — 2026-12-03
 
 Re-init: none

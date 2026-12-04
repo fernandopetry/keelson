@@ -608,9 +608,6 @@ pegada constante.
 
 **Vindo de 7.4/8.x para trás (escrevendo para o alvo 7.0):**
 
-- **Parse error imediato:** `?T`, `void`, `iterable`, `catch (A | B)`, typed
-  properties, `fn()`, `??=`, spread em array, `match`, enums, `readonly`, named args,
-  constructor promotion, atributos `#[...]`.
 - **Constantes/funções inexistentes** (erro só em runtime): `JSON_THROW_ON_ERROR`,
   `str_contains`, `array_key_first/last`, `PASSWORD_ARGON2*` — polyfill ou construção
   da era (§9).

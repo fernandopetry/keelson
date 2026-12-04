@@ -657,6 +657,3 @@ E o `composer.json` do projeto DEVE fixar a plataforma para resolução reprodut
   "config": { "platform": { "php": "5.6.40" } }
 }
 ```
-
-O lint de **parse com o binário 5.6 real** é o guard mais importante deste perfil: é
-ele que impede a sintaxe 7.x/8.x de chegar viva ao servidor.

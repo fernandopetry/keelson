@@ -34,9 +34,8 @@ reviewer: null
 > (evitar construções removidas/deprecadas adiante, manter dependências compatíveis
 > com as duas versões), nunca aumentá-la. Mitigação operacional enquanto o upgrade não
 > sai: abertura do §6.
-> ⚠️ não confirmado: suporte estendido comercial existiu (ex.: Zend PHP LTS para 8.0,
-> anunciado até dezembro/2025 — prazo já vencido; TuxCare ELS) — sem contrato desses
-> ativo e vigente, assuma runtime sem patches.
+> ⚠️ não confirmado: suporte estendido comercial existiu (ex.: Zend PHP LTS, TuxCare
+> ELS) — sem contrato desses ativo e vigente, assuma runtime sem patches.
 
 O alvo é **PHP 8.0** (lançado em novembro de 2020), com `declare(strict_types=1)`
 obrigatório no topo de todo arquivo — sem coerção silenciosa de tipo.
@@ -566,8 +565,7 @@ mesmo que o código fique correto.
 de um conversor canônico é o mecanismo ideal — transforma "lembre de reusar" em falha
 de build.
 
-**Régua:** ver Charter Art. 3 — a mudança não introduz segundo caminho para o que já
-existia; conceito repetido é extraído, não copiado.
+**Régua:** ver Charter Art. 3.
 
 ---
 
@@ -682,6 +680,3 @@ Exemplo de ficha correspondente:
   }
 }
 ```
-
-Num runtime EOL, o analisador estático com `phpVersion` pinado é também o guard que
-impede sintaxe de 8.1+ de entrar na base (§11).

@@ -15,6 +15,10 @@ a rodada termina no relatório; aplicar corte é leva própria com análise de i
 - **Plant KEEP cita só mecanismo que existe no repo** (arquivo, script, check): o que
   aponta para algo inexistente os juízes reprovam como sedimento, e a rodada fica sem
   controle KEEP válido (4.357).
+- **Regra do core repetida no perfil de linguagem não é 2ª cópia por si**: o perfil é
+  lido por seção, e `developer`/`code-reviewer` não carregam `SECURITY.md` nem
+  `PERFORMANCE.md` — a seção do perfil é a entrega da regra a quem escreve o código
+  (matriz de alcance na 4.509).
 - **`find .` enxerga os worktrees sob `.claude/`**, cópias integrais do repo que entram
   no baralho como redundância falsa — a enumeração é sempre por `git ls-files`.
 

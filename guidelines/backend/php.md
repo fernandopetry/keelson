@@ -355,9 +355,7 @@ setcookie('session', $value, [
   puramente unitários (o gate roda o subconjunto certo).
 
 ```php
-/**
- * @group skip-migration
- */
+#[Group('skip-migration')]
 final class CreateUserUseCaseTest extends TestCase
 {
     private UserRepositoryInterface&MockObject $repo;
@@ -461,7 +459,7 @@ que o código fique correto.
 **um guard determinístico** (teste de arquitetura) que **reprova** a reimplementação de um
 conversor canônico é o mecanismo ideal — transforma "lembre de reusar" em falha de build.
 
-**Régua:** ver Charter Art. 3 — a mudança não introduz segundo caminho para o que já existia; conceito repetido é extraído, não copiado.
+**Régua:** ver Charter Art. 3.
 
 ---
 

@@ -1,6 +1,6 @@
 # Marca do medidor de crescimento da doutrina (scripts/doctrine-growth.sh, 4.500).
 # Gerada por --write-mark na leva que aplica a poda; nao edite a mao.
-# marca: 2026-12-03 (arvore de trabalho)
+# marca: 2026-12-04 (arvore de trabalho)
 AGENTS.md	3060
 agents/agile-coach.md	1941
 agents/code-reviewer.md	1381
@@ -61,7 +61,7 @@ docs/_meta/conventions/lint-contract.md	2472
 docs/_meta/conventions/map-contract.md	981
 docs/_meta/conventions/production-intake-protocol.md	571
 docs/_meta/conventions/report-contract.md	2751
-docs/_meta/conventions/sdd-conventions.md	5701
+docs/_meta/conventions/sdd-conventions.md	5656
 docs/_meta/conventions/value-test-protocol.md	480
 docs/_meta/conventions/warroom-contract.md	1359
 guidelines/_meta/PROFILE-OUTLINE.md	1305
