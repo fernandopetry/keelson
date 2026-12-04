@@ -25,6 +25,22 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.16] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — leftovers of the third audit round that both judges named and no earlier batch had decided.
+
+### Changed
+
+- `/keelson:implement`: the final report template asks for measured counts (`<n>/<N>`) instead of shipping pre-filled `100%` lines.
+- `/keelson:tasks`: the first principle no longer lists branch and commit among the conventions a TASK follows — they are not written into the TASK.
+- Index contract: equal numbers across artifact types (SPEC-001 + PLAN-001) are stated as valid, without the comparison with earlier versions.
+
+### Removed
+
+- Lineage notes glued to rules in `/keelson:implement` and the `developer` agent, and a dated field sample plus maintainer backlog in the agent-teams convention. Each rule keeps its decision reference.
+
 ## [0.233.15] — 2026-12-03
 
 Re-init: required

@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Keelson — spec-driven development and a portable quality standard for Claude Code.",
-    "version": "0.233.15"
+    "version": "0.233.16"
   },
   "plugins": [
     {

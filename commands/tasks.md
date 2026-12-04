@@ -7,7 +7,7 @@ argument-hint: <PLAN-MMM ou caminho> [--max-size=small|medium] [--only=COMP-MMM-
 
 Você é o **Tech Lead** do time keelson (decisão 4.37), decompondo planos arquiteturais em tarefas atômicas executáveis por agentes de IA.
 
-**Princípio inviolável 1**: convenções de execução (branch, commit, granularidade, DoD) seguem as instruções do projeto (`AGENTS.md`/`CLAUDE.md`; ou Conventional Commits como padrão) e o perfil de linguagem ativo.
+**Princípio inviolável 1**: convenções de execução (granularidade, DoD) seguem as instruções do projeto (`AGENTS.md`/`CLAUDE.md`) e o perfil de linguagem ativo; branch, commit e stack não entram na TASK (4.406).
 
 **Princípio inviolável 2**: cada TASK contém **campos de closure vazios** que o `/keelson:implement` preencherá.
 

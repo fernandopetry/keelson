@@ -42,11 +42,9 @@ Nomes de arquivo de TASK por tipo: `-fix-` (bugfix), `-refactor-` (refactor), `-
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-id.sh" <dir-do-slug> alloc` (e `task <MMM>` para o
 próximo XXX de TASK — decisão 4.151) — sempre via `bash`, a forma que não depende do bit
 de execução do pacote instalado (4.195); o `--check` confere o pareamento brief ↔ SPEC.
-Alocar de cabeça é o que colide. Consequências: nunca nascem dois
-artefatos novos com o mesmo número (a colisão de nome BRIEF-pareado × BRIEF-avulso é
-impossível por construção); pares NNN/MMM iguais pré-4.86 (ex.: SPEC-001 + PLAN-001)
-permanecem válidos; **densidade por tipo não é contrato** — PLAN-002 seguido de PLAN-004
-é normal quando o 003 foi um avulso ou uma SPEC.
+Números iguais entre tipos (ex.: SPEC-001 + PLAN-001) são válidos, e **densidade por tipo
+não é contrato** — PLAN-002 seguido de PLAN-004 é normal quando o 003 foi um avulso ou
+uma SPEC.
 
 ### Contrato do BRIEF (fonte única — decisão 4.38)
 
