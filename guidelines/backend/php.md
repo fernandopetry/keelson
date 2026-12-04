@@ -498,9 +498,6 @@ para plano de query; **Xdebug profiler**, **Blackfire** ou **SPX** para CPU/mem�
 **OPcache** (e *preloading*) ligados em produção. **Régua:** ver Charter Art. 8 — sem
 query/round-trip em laço sobre volume variável; otimização não óbvia cita a medição.
 
-**Armadilha comum:** `fetchAll()` num resultado grande e depois iterar — dobra o pico de
-memória à toa; o `fetch()` em cursor faz o mesmo trabalho com pegada constante.
-
 **Armadilha de lock (MySQL/InnoDB — instância da corrida de limite, `core/SECURITY.md`,
 4.177):** `FOR SHARE`/`FOR UPDATE` no topo da instrução **não trava as linhas lidas por
 subconsulta aninhada** — a decisão derivada (contagem num `CASE`, correlacionada) continua

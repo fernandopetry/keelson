@@ -545,9 +545,6 @@ a última série do Xdebug com suporte a 7.4 é a **3.1.x** (as seguintes exigem
 **Régua:** Charter Art. 8 (sem query em laço sobre volume variável; otimização não
 óbvia cita a medição).
 
-**Armadilha comum:** `fetchAll()` num resultado grande e depois iterar — dobra o pico
-de memória à toa; o `fetch()` em cursor faz o mesmo trabalho com pegada constante.
-
 ---
 
 ## 11. Gotchas da versão (7.4) → Charter Art. 1, 7

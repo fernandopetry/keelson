@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.24] — 2026-12-04
+
+Re-init: none
+
+Decision 4.512 (patch) — four PHP profiles stop saying the `fetchAll()` rule twice in §10.
+
+### Changed
+
+- PHP 8.5, 8.0, 7.4 and 7.0 profiles: the "common trap" paragraph about `fetchAll()` on large results is removed from §10; the "large volumes" bullet of the same section already tells you to use `fetch()` or a generator instead.
+
 ## [0.233.23] — 2026-12-04
 
 Re-init: none

@@ -595,9 +595,6 @@ teste) para plano de query; **Xdebug profiler** ou **Blackfire** para CPU/memór
 PHP. **Régua:** ver Charter Art. 8 — sem query/round-trip em laço sobre volume
 variável; otimização não óbvia cita a medição.
 
-**Armadilha comum:** `fetchAll()` num resultado grande e depois iterar — dobra o pico
-de memória à toa; o `fetch()` em cursor faz o mesmo trabalho com pegada constante.
-
 ---
 
 ## 11. Gotchas da versão (8.0) → Charter Art. 1, 7

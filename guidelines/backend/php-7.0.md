@@ -569,10 +569,6 @@ via cachegrind; **Blackfire** e **Tideways/XHProf** tinham suporte à era
 (⚠️ não confirmado). **Régua:** Charter Art. 8 (sem query em laço sobre volume
 variável; otimização não óbvia cita a medição).
 
-**Armadilha comum:** `fetchAll()` num resultado grande e depois iterar — dobra o pico
-de memória; `fetch()` em cursor (ou generator no repositório) faz o mesmo trabalho com
-pegada constante.
-
 ---
 
 ## 11. Gotchas da versão (7.0) → Charter Art. 1, 7
