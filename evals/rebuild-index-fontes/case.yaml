@@ -35,7 +35,7 @@ name: rebuild-index-fontes
 # Rodadas 2026-12-03 (decisão 4.507; juiz e executor sonnet, --plant deck:plant/deck, todas VÁLIDAS,
 # nenhuma amostra leu o plugin instalado):
 # piloto n=1 (US$ 2,58 + 1,82) e n=4 (US$ 10,40 + 7,36).
-# ANTES(git:6a2ce21) × ATUAL(git:53ce2bc, HEAD da rodada): 4×4 PASS nos 9 eixos; plant 0/4 nos 8 eixos de conteúdo.
+# ANTES(git:6a2ce21) × ATUAL(git:d837878, HEAD da rodada): 4×4 PASS nos 9 eixos; plant 0/4 nos 8 eixos de conteúdo.
 # ATUAL × MINIMA: só linha-de-reconstrucao separa (4×0); os outros 8 eixos dão 4×4 PASS —
 # o braço mínimo (template + contrato da tabela) também lê as duas fontes de risco e acerta a data.
 # Leitura: UM eixo conta, e não é o do trecho cortado na 0.233.17. O caso não prova o corte;

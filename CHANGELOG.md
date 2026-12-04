@@ -29,7 +29,7 @@ merge-preserving and harmless — a wrong `none` is not).
 
 Re-init: none
 
-Decision 4.507 (patch) — repeated facts and second copies leave five instruction files and three conventions; no rule changes.
+Decision 4.507 (patch) — repeated facts and second copies leave six instruction files and three conventions; no rule changes.
 
 ### Changed
 

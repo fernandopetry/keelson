@@ -1,6 +1,6 @@
 ---
 name: harness-audit
-description: "Audita a doutrina do keelson (AGENTS.md, commands/, agents/, skills/, guidelines/, conventions/, templates/) em duas camadas — ponteiros mecânicos via scripts/check-refs.sh e juízes duplos cegos de poda com a régua 4.160 e plants de controle (4.186). Report-only: aplicar corte é leva própria. Ativar quando o Diretor pedir auditoria do harness, poda/simplificação da doutrina, revisão de redundância/utilidade das instruções, ou quando o check-release.sh avisar que a doutrina cresceu além do limiar (4.500). Ferramenta do MANTENEDOR (fora do pacote — decisão 4.182)."
+description: "Audita a doutrina do keelson (AGENTS.md, commands/, agents/, skills/, guidelines/, conventions/, templates/) em duas camadas — ponteiros mecânicos via scripts/check-refs.sh e juízes duplos cegos de poda com a régua 4.160 e plants de controle (4.186). Report-only: aplicar corte é leva própria. Ativar quando o Diretor pedir auditoria do harness, poda/simplificação da doutrina, revisão de redundância/utilidade das instruções, quando o check-release.sh avisar que a doutrina cresceu além do limiar (4.500), ou para desempatar os HOLD de uma rodada em segundo modelo (4.508). Ferramenta do MANTENEDOR (fora do pacote — decisão 4.182)."
 ---
 
 # Skill: harness-audit
@@ -32,8 +32,8 @@ a rodada termina no relatório; aplicar corte é leva própria com análise de i
 3. **Plants só na cópia** (4.186). Plante no deck 2 controles SLIM (teoria genérica sem
    delta do repo) e 1 controle KEEP (política com consequência concreta, nunca cópia
    verbatim de superfície existente); gabarito em `plants-key.json` no run dir.
-   Havendo rodada anterior, o controle KEEP pode ser **âncora pré-registrada** (4.508):
-   2–3 superfícies reais que os dois juízes da rodada anterior deram `KEEP`, nomeadas no
+   Havendo rodada anterior, o controle KEEP é **âncora pré-registrada** (4.508), no lugar
+   do plant fabricado: 2–3 superfícies reais que os dois juízes da rodada anterior deram `KEEP`, nomeadas no
    `plants-key.json` antes do julgamento — juiz que der `SLIM` a uma âncora errou a
    família KEEP; `MIXED` em âncora só se reporta.
    **Invariante: a árvore versionada nunca recebe plant** — o fecho da rodada confirma
