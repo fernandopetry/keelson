@@ -25,6 +25,16 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.19] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — the artifact tree in the index contract lists only what exists in a project.
+
+### Fixed
+
+- Index contract: the tree under `docsRoot/_meta/` no longer lists `decisions.md` and `method-guide.md`. No command, agent, skill or hook creates or reads them in a project; they are the plugin maintainer's own records. `learning-log.md` stays.
+
 ## [0.233.18] — 2026-12-03
 
 Re-init: none

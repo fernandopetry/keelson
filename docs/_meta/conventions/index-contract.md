@@ -6,8 +6,6 @@
 ```
 <docsRoot>/                    # docsRoot da ficha; "docs/" por padrão
 ├── _meta/
-│   ├── decisions.md           # governança do processo
-│   ├── method-guide.md        # guia humano do método
 │   └── learning-log.md        # ledger do auto-aprendizado (mantido pelo agile-coach)
 └── <slug>/
     ├── INDEX.md               # estado atual (GERADO — não editar)
