@@ -69,7 +69,7 @@ Regras de composição (a régua é de `guidelines/core/TESTING.md` — o motor 
 ## Etapa 5: prova falsificável antes de gravar
 
 1. **Existe**: o binário/entrypoint responde (`--version`).
-2. **O pipeline inteiro roda**: rodada-amostra em escopo mínimo — um arquivo pequeno de `codePaths` (Infection `--filter=<arquivo>` · Stryker `--mutate <arquivo>` · mutmut `--paths-to-mutate <arquivo>`), nunca a base toda. A amostra prova mutar → rodar suíte → reportar; sobrevivente na amostra não é falha do setup (Gotchas).
+2. **O pipeline inteiro roda**: rodada-amostra em escopo mínimo — um arquivo pequeno de `codePaths` (Infection `--filter=<arquivo>` · Stryker `--mutate <arquivo>` · mutmut `--paths-to-mutate <arquivo>`), nunca a base toda. A amostra prova mutar → rodar suíte → reportar (Gotchas).
 3. Falhou → nomeie a causa (suíte vermelha de partida · runner errado na config · timeout) e **não grave** o comando; conserte ou reporte o bloqueio.
 
 ## Etapa 6: gravar e reportar

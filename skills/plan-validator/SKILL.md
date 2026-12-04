@@ -24,12 +24,7 @@ SKILL.md — o prefixo antes de `/skills/`):
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/artifact-lint.sh" <caminho-do-PLAN>
 ```
 
-Chega como fato (`plan-*` do lint-contract §3): cabeçalho/enum de Status, seções
-obrigatórias (Aderência, Cobertura, §1–§10), IDs fora do MMM e sem zero-padding,
-Cobertura sem SPEC referenciada/FRs cobertos vazios, COMP sem `Realiza` (4.409), anatomia dos
-blocos DEC (campos obrigatórios, zero ou uma alternativa, enum e forma do
-`Irreversível`, `Reabrir se` ausente — 4.97 — ou `nunca` sem motivo — só dos blocos em heading: a linha `[herdada]` da lista `### Decisões herdadas` não é bloco DEC, 4.422),
-DoD vazia/com placeholder/sem menção a teste ou ficha/perfil. Invocado com o
+Os achados `plan-*` chegam como fato (catálogo: lint-contract §3). Invocado com o
 **diretório do slug**, acrescenta `plan-overlap-fr` (FR coberto por 2+ PLANs).
 Auto-fixes que continuam seus (protocolo §3): `Irreversível: SIM` → `sim` ·
 `Irreversível: não.` → `não` (pontuação terminal — 4.341) ·
@@ -68,15 +63,11 @@ severidades e carência de legado em
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/graph.sh" {docsRoot}/<slug> --check --stage=plan --plan MMM
 ```
 
-Chega como fato: SPEC referenciada ou FR/NFR coberto inexistente (`ref-quebrada` em
-`spec-ref`/`plan-covers`), FR coberto sem COMP que o realize (`fr-sem-comp`), `Realiza`
-citando FR/NFR inexistente (`ref-quebrada`) ou fora da cobertura
-(`comp-realiza-fora-cobertura`), COMP sem `Realiza` (`comp-sem-fr`), ciclo COMP → COMP,
-ID duplicado e FR da SPEC sem AC (`fr-sem-ac` — 4.153). Cada achado entra no relatório
+Os achados do grafo chegam como fato (catálogo: graph-contract.md). Cada achado entra no relatório
 como `**[graph.sh]** SEVERIDADE check — detalhe`; a calibração final é sua (protocolo
 §1/§3). **Degradação por resultado** e **cobertura mista**: réguas do §5 do
-graph-contract.md — sem saída válida, aplique os mesmos checks por leitura e declare a
-degradação; artefato com `nao-parseavel`, não ateste ausência de defeito para aquela
+graph-contract.md — sem saída válida, aplique por leitura os checks do catálogo do script que falhou e
+declare a degradação; artefato com `nao-parseavel`, não ateste ausência de defeito para aquela
 aresta.
 
 ### WARNING se (seus):

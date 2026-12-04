@@ -27,3 +27,12 @@ name: scribe-tasks-criterios
 # 4.504/4.505 no tasks.md caem fora do trecho extraído): leia como 8 execuções da régua atual, não como A/B — 8/8 nos
 # quatro eixos, TASK 1.797–2.295 palavras. Sem regressão contra a r3; o efeito da seção Gotchas segue não medido
 # (nenhum grader olha a regra que só mora lá).
+# Rodada 2026-12-03 (decisão 4.507; n=4, sonnet, --plant deck:plant/deck; US$ 9,49 + 6,57; VÁLIDA, sem leitura do
+# plugin instalado). Régua atual do trecho extraído (5712 palavras) × arms/SEM-CAUDAS.md (5525 — a mesma sem sete
+# caudas de justificativa da Etapa 3) × REGUA-MINIMA.
+# ATUAL×SEM: 4×4 PASS nos quatro eixos; plant 0/4 nos quatro.
+# SEM×MINIMA: condicao-nao-instancia 4×1 (único eixo que conta); sink-com-assercao, sem-contradicao-com-plan e
+# licao-no-comando 4×4 (não separam do mínimo).
+# Leitura par a par: nenhuma das sete caudas acompanha a regra que o eixo separador mede (a da lição cai em
+# licao-no-comando, que o mínimo também passa; as outras seis não têm eixo). Sem regressão medida, e sem prova
+# de corte: as caudas ficam no tasks.md até existir eixo que exercite cada regra.

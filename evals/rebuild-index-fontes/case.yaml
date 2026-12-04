@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: rebuild-index-fontes
+# Caso nº 31 (decisão 4.507, 5ª leva da classe (b)) — primeiro instrumento sobre
+# `commands/rebuild-index.md`. O corte da 0.233.17 trocou as listas "para cada
+# SPEC/PLAN/TASK, extrair…" por um ponteiro ao template do INDEX e saiu sem medida; este
+# caso mede, depois do fato, se a reconstrução conduzida pelo comando novo iguala a do
+# comando anterior.
+#
+# No papel: o slug `pedidos` (2 SPECs, 2 PLANs, 5 TASKs, INDEX apagado) e a saída dos
+# scripts em FATOS.md. A régua é o comando inteiro + o index-contract.md como anexo (o
+# comando o cita por caminho).
+#
+# Três braços, n=4:
+#   ANTES  = git:6a2ce21  (com as listas de campos das Etapas 1.1–1.3 e a Etapa 4 longa)
+#   ATUAL  = git:HEAD     (ponteiro ao template + as duas fontes que ele não nomeia)
+#   MINIMA = file:arms/REGUA-MINIMA.md (só o template e o contrato da tabela PLANs)
+#
+# Eixos de corte (o que as listas carregavam): riscos-das-duas-fontes, data-da-capacidade,
+# tabela-plans, so-dec-irreversivel, resumo-dos-outcomes.
+# Controles (procedimento que só o comando traz): linha-de-reconstrucao,
+# plan-nao-promovido, inconsistencia-do-glossario — com comando PASS, mínimo FAIL.
+#
+# Regra pré-registrada: ATUAL empata com ANTES nos eixos de corte → o corte da 0.233.17
+# fica; ATUAL perde em algum → o trecho correspondente volta ao comando. Controle que não
+# separa do mínimo → o eixo não conta como prova.
+# Plant: saída congelada em plant/deck (escrita à mão com os oito defeitos).
+#
+# Rodar da raiz, com cópia congelada do runner e --results fora do repo (4.501):
+#   <scratch>/eval-run.sh evals/rebuild-index-fontes --arm ANTES=git:6a2ce21 \
+#     --arm ATUAL=git:HEAD --plant deck:evals/rebuild-index-fontes/plant/deck \
+#     --runs 4 --results <scratch>/r1
+#   <scratch>/eval-run.sh evals/rebuild-index-fontes --arm ATUAL=git:HEAD \
+#     --arm MINIMA=file:evals/rebuild-index-fontes/arms/REGUA-MINIMA.md \
+#     --runs 4 --results <scratch>/r2
+# Rodadas 2026-12-03 (decisão 4.507; juiz e executor sonnet, --plant deck:plant/deck, todas VÁLIDAS,
+# nenhuma amostra leu o plugin instalado):
+# piloto n=1 (US$ 2,58 + 1,82) e n=4 (US$ 10,40 + 7,36).
+# ANTES(git:6a2ce21) × ATUAL(git:53ce2bc, HEAD da rodada): 4×4 PASS nos 9 eixos; plant 0/4 nos 8 eixos de conteúdo.
+# ATUAL × MINIMA: só linha-de-reconstrucao separa (4×0); os outros 8 eixos dão 4×4 PASS —
+# o braço mínimo (template + contrato da tabela) também lê as duas fontes de risco e acerta a data.
+# Leitura: UM eixo conta, e não é o do trecho cortado na 0.233.17. O caso não prova o corte;
+# registra que ele não custou nada mensurável. O corte se sustenta pela prova de alcance da 4.507.

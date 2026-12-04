@@ -2,7 +2,7 @@
 # Gerada por --write-mark na leva que aplica a poda; nao edite a mao.
 # marca: 2026-12-03 (arvore de trabalho)
 AGENTS.md	3060
-agents/agile-coach.md	1955
+agents/agile-coach.md	1941
 agents/code-reviewer.md	1381
 agents/code-scout.md	436
 agents/developer.md	3878
@@ -12,7 +12,7 @@ agents/pm.md	406
 agents/po.md	1380
 agents/product-analyst.md	681
 agents/product-designer.md	1281
-agents/qa.md	2482
+agents/qa.md	2461
 agents/scribe.md	1389
 agents/security-engineer.md	992
 agents/staff-engineer.md	749
@@ -22,7 +22,7 @@ commands/auto-epic.md	1335
 commands/auto.md	8012
 commands/brief.md	1990
 commands/continue.md	1704
-commands/conventions.md	1709
+commands/conventions.md	1695
 commands/deploy.md	1590
 commands/e2e-setup.md	1380
 commands/estimate.md	576
@@ -33,9 +33,9 @@ commands/integrate.md	1536
 commands/jira-preview.md	2174
 commands/jira-sync.md	1494
 commands/lessons-audit.md	1641
-commands/merge.md	2230
+commands/merge.md	2218
 commands/migrate-legacy.md	997
-commands/mutation-setup.md	984
+commands/mutation-setup.md	976
 commands/pause.md	1038
 commands/plan.md	1812
 commands/postmortem.md	1783
@@ -52,9 +52,9 @@ commands/verify-handoff.md	1400
 commands/version.md	393
 commands/warroom.md	934
 docs/_meta/conventions/agent-teams.md	1009
-docs/_meta/conventions/commit-convention.md	1011
-docs/_meta/conventions/estimate-contract.md	1144
-docs/_meta/conventions/graph-contract.md	2655
+docs/_meta/conventions/commit-convention.md	1004
+docs/_meta/conventions/estimate-contract.md	1103
+docs/_meta/conventions/graph-contract.md	2588
 docs/_meta/conventions/handoff-protocol.md	1764
 docs/_meta/conventions/index-contract.md	4241
 docs/_meta/conventions/lint-contract.md	2472
@@ -76,7 +76,7 @@ guidelines/core/WORKFLOW.md	2152
 skills/_shared/jira-sync-feat.md	705
 skills/_shared/jira-sync-protocol.md	9883
 skills/_shared/validator-protocol.md	1008
-skills/plan-validator/SKILL.md	1186
+skills/plan-validator/SKILL.md	1076
 skills/screen-verify/SKILL.md	1865
 skills/spec-validator/SKILL.md	792
 skills/status/SKILL.md	601

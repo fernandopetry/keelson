@@ -25,6 +25,19 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.20] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — repeated facts and second copies leave five instruction files and three conventions; no rule changes.
+
+### Changed
+
+- `plan-validator` skill: the two inline lists of what the lint and the graph report are replaced by a pointer to the catalogs that own them (`lint-contract.md` §3, `graph-contract.md`), as `spec-validator` and `task-validator` already do. The checks that run are the same.
+- `/keelson:conventions`: the entry format is no longer restated in the write step; the command already reads it from its owner (`ARCHITECTURE.md`, "Convenções do projeto").
+- `qa` and `agile-coach` agents, `/keelson:merge`, `/keelson:mutation-setup`: a step no longer repeats a fact the file's own Gotchas section states. Every step keeps its instruction.
+- Commit, estimate and graph conventions: history of how a rule used to work is removed (it lives in the cited decision). The rules, checks and severities are unchanged.
+
 ## [0.233.19] — 2026-12-03
 
 Re-init: none

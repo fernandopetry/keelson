@@ -91,8 +91,6 @@ reincidencia: 0        # incrementado quando a mesma causa-raiz volta
 estado: ativa | destilada
 ````
 
-Entrada sem valor do catálogo em `causa_raiz:` é malformada — não a escreva (Gotchas).
-
 ### 6. Report à main session
 
 ```yaml

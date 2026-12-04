@@ -32,6 +32,10 @@ a rodada termina no relatório; aplicar corte é leva própria com análise de i
 3. **Plants só na cópia** (4.186). Plante no deck 2 controles SLIM (teoria genérica sem
    delta do repo) e 1 controle KEEP (política com consequência concreta, nunca cópia
    verbatim de superfície existente); gabarito em `plants-key.json` no run dir.
+   Havendo rodada anterior, o controle KEEP pode ser **âncora pré-registrada** (4.508):
+   2–3 superfícies reais que os dois juízes da rodada anterior deram `KEEP`, nomeadas no
+   `plants-key.json` antes do julgamento — juiz que der `SLIM` a uma âncora errou a
+   família KEEP; `MIXED` em âncora só se reporta.
    **Invariante: a árvore versionada nunca recebe plant** — o fecho da rodada confirma
    `git status` limpo e o relatório o declara.
 
@@ -50,6 +54,13 @@ a rodada termina no relatório; aplicar corte é leva própria com análise de i
    aplicada (mecânica, alcance ao dono, eval com braço mínimo) tem dono na decisão 4.507:
    recomende re-julgamento em segundo modelo só para corte **sem eval que o cubra** e que
    tire mais de 20% das palavras do arquivo (`wc -w` antes e depois).
+
+6. **Desempate dos `HOLD`, sob pedido do Diretor** (4.508). Baralho novo só com os `HOLD`
+   + controles (plants SLIM e âncoras KEEP); dois juízes cegos em **segundo modelo**, com
+   a mesma rubrica. Promoção por trecho, não por arquivo: vira `MIXED` o trecho nomeado em
+   corte por ≥ 2 dos 4 julgamentos (os 2 da rodada + os 2 novos), com ≥ 1 da rodada nova;
+   sem isso o `HOLD` fecha `KEEP`. Promoção só põe o trecho na fila da classe dele — a
+   prova de corte continua a da 4.507.
 
 ## Entrega
 

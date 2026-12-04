@@ -156,8 +156,7 @@ Regras da prévia:
 ## Etapa 4: gravar
 
 - Destino: `guidelines/project/conventions.md`, no formato canônico do dono
-  (`ARCHITECTURE.md`, seção *Convenções do projeto*): uma seção por ato, uma entrada
-  por linha `[<data> · <origem>] <fato> — <âncora>`. A data é a de hoje (medição).
+  (`ARCHITECTURE.md`, seção *Convenções do projeto*). A data é a de hoje (medição).
 - **Arquivo novo** → escreva inteiro.
 - **Modo delta** → acrescente só as seções/entradas novas; seção existente intocada.
 - **`--refresh`** → para cada entrada existente de origem `código`: âncora morta

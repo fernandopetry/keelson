@@ -28,8 +28,7 @@ separados por vírgula** ou a palavra **`nenhuma`**:
 - Variação inócua é tolerada: espaços, crase em volta do ID, negrito, CRLF/BOM.
 - Nos campos de cobertura do PLAN (`FRs cobertos`/`NFRs cobertos`), o bullet que carrega
   a lista inline (`- FR-001-001, FR-001-002`) e o bullet `- nenhuma` são variação inócua
-  (decisão 4.367): antes, o corte no 1º espaço derrubava a cobertura do PLAN inteira a
-  zero e as carências degradavam a `[parse]` com exit 0. A forma canônica segue: lista
+  (decisão 4.367). A forma canônica segue: lista
   inline no campo, ou um ID por bullet.
 - O `(cobre …)` do AC segue a mesma régua em forma parentética:
   `(cobre FR-NNN-XXX, NFR-NNN-YYY)` — IDs completos, separados por vírgula; sem
@@ -62,9 +61,7 @@ atributos `wave`, `status`, `tipo`; BRIEF carrega `status` e `crit` — 1 quando
 `TASK-*-INDEX.md`, `INDEX.md`, os demais sabores de `briefs/` (pareado, épico),
 `handoffs/` e `legacy/` são derivados ou prosa livre, **nunca fonte de nó/aresta**.
 `covers-ac` alcança **qualquer linha** das seções "Critérios de pronto" e "Roteiro do
-gate 9" — item multi-linha cita o AC na continuação, que não tem bullet (4.254; a
-restrição anterior a itens `- [ ]` deixava o AC da 2ª linha sem dono e o índice
-mentindo). Menção a AC **fora** dessas duas seções continua não sendo cobertura
+gate 9" — item multi-linha cita o AC na continuação, que não tem bullet (4.254). Menção a AC **fora** dessas duas seções continua não sendo cobertura
 (menção de realocação em Contexto/Escopo não é cobertura).
 Cross-PLAN: aresta para nó de outro PLAN/SPEC do **mesmo slug** é válida — a
 existência resolve no slug inteiro. Nó `DEC` nasce só de heading `### DEC-…`: a DEC herdada em linha (4.422) não entra no inventário — nenhum check do catálogo consome DEC.
@@ -105,7 +102,7 @@ ponta a ponta, e o validator decide com os próprios olhos (cobertura mista, §5
 | `brief-sem-criterio` | brief avulso sem heading `## Critério de aceite` (forma do esqueleto — decisão 4.86) | WARNING |
 | `task-ancora-dupla` | TASK com `Pertence a` **e** `Brief` preenchidos (âncora é exclusiva) | ERROR |
 | `feat-sem-verificacao` | FEAT com 1+ TASK declarante, **todas Done**, sem linha `**Verificação (gate 9)**:` sob o heading na SPEC (recorte do gate 9 por FEAT — decisão 4.90). A linha é livre no conteúdo (data e como, ou `n/a — motivo`); a **presença** é o declarado. SPEC `Status: Done` (ciclo fechado antes da 4.90) → `WARNING [legacy]`. TASK não-parseável sem status derruba o "todas Done" e o check silencia — degrada na direção segura, nunca inventa ERROR | ERROR · carência |
-| `metrica-sem-veredito` | SPEC com `**Fonte de medição**:` na §1.3 (regime da 4.99), **≥1 PLAN `Done`** que a referencia (`spec-ref`) e sem linha `**Veredito de métrica**:` — o loop measure-learn está aberto. SPEC sem a linha de fonte fica **fora** (acervo pré-4.99 não gera ruído; sem lógica de data). 1º check `INFO` do catálogo: lembrete vivo até o veredito, nunca muda o exit code | INFO |
+| `metrica-sem-veredito` | SPEC com `**Fonte de medição**:` na §1.3 (regime da 4.99), **≥1 PLAN `Done`** que a referencia (`spec-ref`) e sem linha `**Veredito de métrica**:` — o loop measure-learn está aberto. SPEC sem a linha de fonte fica **fora** (acervo pré-4.99 não gera ruído; sem lógica de data). Lembrete vivo até o veredito, nunca muda o exit code | INFO |
 | `status-vs-closure` | TASK com closure preenchida (`**Data conclusão**:` ou `**Commit SHA**:` não-vazios sob `## Histórico de execução`) e `Status:` do cabeçalho ≠ `Done` — a closure encheu o histórico e esqueceu o campo que todo mundo lê (decisão 4.131). WARNING, nunca ERROR: TASK no meio da própria closure é estado transitório legítimo | WARNING |
 
 `ref-quebrada` cobre também a âncora avulsa (TASK com `**Brief**:` apontando BRIEF
@@ -173,9 +170,7 @@ Quando o `--check` acusa ERROR logo após a geração de artefatos (Etapa 5 do
    âncora que falhou ou casou ambígua, com o motivo. `modo: edits` aplicado por `Write`
    integral sem motivo é report fora do contrato: o invocador registra a divergência no
    ledger (`pendencia`, lição candidata de processo — Etapa 4.5 do `/keelson:auto`) e
-   **não** re-despacha por isso (o artefato está correto; o que se perdeu foi o custo — 4.349). E a 4.309 governa o **modo de aplicar** um pacote, nunca o número
-   de voltas — a consolidação da 4.116 (uma rodada, uma volta) permanece intacta:
-   correção pingada continua defeito, por mais barata que a volta tenha ficado.
+   **não** re-despacha por isso (o artefato está correto; o que se perdeu foi o custo — 4.349). A 4.309 governa o **modo de aplicar** um pacote, nunca o número de voltas (4.116): correção pingada continua defeito.
 2. **Correção é aguardada**: o re-despacho é síncrono do ponto de vista do fluxo — a main
    session espera o retorno e re-roda o script ela mesma. Agent em background + polling
    de filesystem é anti-padrão (régua geral de espera de subagent: `sdd-conventions.md` —

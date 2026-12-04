@@ -234,8 +234,6 @@ intocada.
 - Push, merge para a branch principal remota, PR e deploy continuam com você.
 ```
 
-A linha `MERGE_HEAD` é obrigatória mesmo no caminho feliz (4.263 — Gotchas).
-
 Nota esperada no consumidor (4.434 — Gotchas): declare no output que o escopo tocado já
 foi auditado aqui (gates da Etapa 5 + suíte), para o Diretor não ler a cutucada de Stop
 como gate pendente.

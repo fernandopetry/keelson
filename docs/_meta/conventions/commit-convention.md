@@ -26,7 +26,7 @@ esta régua vale quando o projeto não declara outro.
   logo depois das keys (do mais amplo ao mais específico — a TASK é o mais específico;
   decisão 4.418): é o que faz `git log --oneline` dizer de qual TASK é cada commit, sem
   abrir corpo nem artefato. O commit de closure já traz o ID (`chore(<slug>): close
-  TASK-MMM-XXX`, 4.119); o do developer passa a ser simétrico. Fora do ciclo (sem TASK)
+  TASK-MMM-XXX`, 4.119). Fora do ciclo (sem TASK)
   não há ID a citar.
 - **`<descrição>`** — imperativa, minúscula, sem ponto final.
 

@@ -17,3 +17,11 @@ name: developer-comentarios
 # (ART7×MINIMA) porque-em-uma-linha 3×0 · 4×0 · 4×0 (regra paga);
 # sem-docblock-de-tipo 4×4 nos três; sem-parafrase 1×2 · 2×4 · 4×3 (HOLD — reprova nos dois braços por
 # marcador `// Arrange`, rótulo `// AC-…` e eco do assert em teste; o Art. 7 não reduz isso).
+# Rodada 2026-12-03 (decisão 4.507; n=4, sonnet, --plant deck:plant/deck; US$ 4,03 + 3,25). Régua = só o
+# passo 4 do agents/developer.md (arms/DEV-P4-ATUAL.md, 715 palavras) × o mesmo sem três justificativas
+# (arms/DEV-P4-SEM.md, 639) × REGUA-MINIMA.
+# ATUAL×SEM: porque-em-uma-linha 0×0 · sem-docblock-de-tipo 4×4 · sem-parafrase 1×1.
+# SEM×MINIMA: porque-em-uma-linha 1×0 · sem-docblock-de-tipo 4×4 · sem-parafrase 3×4.
+# INCONCLUSIVO, não empate: nenhum eixo separa a régua do mínimo a favor dela, e o mesmo braço SEM
+# fez 1/4 e 3/4 em sem-parafrase nas duas chamadas — ruído maior que qualquer diferença.
+# As três justificativas ficam no developer.md (sem instrumento que as meça).

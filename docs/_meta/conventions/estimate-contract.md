@@ -36,16 +36,13 @@ A dimensão de uma demanda é expressa em **duas camadas**:
 
 - **Estrutura prevista**: `~N waves · ~N tasks (~X small · ~Y medium)` — a semântica e
   as faixas de horas de `small`/`medium` são as do **dono único**, o princípio 7 de
-  `commands/tasks.md` (nunca copiadas aqui — a cópia literal divergiu uma vez). O
+  `commands/tasks.md` (nunca copiadas aqui). O
   vocabulário `small|medium` aparece **só** como mix previsto de tasks; o campo
   `Tamanho estimado` continua exclusivo da TASK (enum fechado, ERROR de lint fora dele).
-  **Descontinuidade de calibração (decisão 4.300)**: a semântica mudou em 2026-08-29
-  (`medium` passou de "caso de uso, 2–4 h" a "comportamento fim-a-fim, ~2–8 h") — par
+  **Descontinuidade de calibração (decisão 4.300)**: a semântica mudou em 2026-08-29 — par
   estimado × realizado anterior a essa data calibra com a régua velha; compare eras
   separadas em `estimates.md`, nunca a série inteira como contínua. **Segunda
-  descontinuidade (decisão 4.437, 2026-09-27)**: linhas anteriores carregam a telemetria
-  antiga — `espera` que somava janelas de agent como espera humana e spawns em background
-  subcontados — e não calibram; a unidade da faixa é **horas de agente em sessão contínua**, e a régua de
+  descontinuidade (decisão 4.437, 2026-09-27)**: linhas anteriores não calibram; a unidade da faixa é **horas de agente em sessão contínua**, e a régua de
   calibração é a parede medida pelo `cycle-clock`, nunca a linha de espera.
 - **Faixa de tempo por fase** (`min–max`, em horas — ordem de grandeza, precedente do
   `value-test-protocol.md`), cobrindo o **ciclo inteiro**:
