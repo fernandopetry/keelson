@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.233.18] — 2026-12-03
+
+Re-init: none
+
+Decision 4.507 (patch) — two statements about where `/keelson:auto` gets its rigor triage now agree.
+
+### Fixed
+
+- `/keelson:auto`: step 0 names the owner of the rigor table (`core/WORKFLOW.md`, "Execução de código") instead of a vague pointer to the guidelines folder.
+- Common conventions: the loading map said `/keelson:auto` reads the rigor table from `WORKFLOW.md` during triage; it carries the table in its own step 0, and the map now says so.
+
 ## [0.233.17] — 2026-12-03
 
 Re-init: none

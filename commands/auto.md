@@ -53,7 +53,7 @@ Fatos do ambiente que contrariam a suposição razoável — cada um cita o dono
 
 ## Etapa 0: triagem de rigor
 
-Classifique a demanda (critérios de calibração de esforço em `guidelines/core/` / `QUALITY-CHARTER`):
+Classifique a demanda (as rotas abaixo são a tabela de rigor inteira; dono: `${CLAUDE_PLUGIN_ROOT}/guidelines/core/WORKFLOW.md`, "Execução de código"):
 
 - **Trivial** (typo, copy, cor, espaçamento): faça direto no código, sem ciclo SDD. Pule para a Entrega.
 - **Bug / refactor pequeno**: protocolo inline (implementa + testes + auto-revisão pelos gates + 1 linha no `## Histórico recente` do INDEX). Sem SPEC/PLAN/TASK formais. Vá para a Etapa 4.
