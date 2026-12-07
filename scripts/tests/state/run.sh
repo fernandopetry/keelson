@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# run.sh — suíte de regressão do state.sh (decisão 4.517) e do `run-state.sh list`.
+#
+# Projeto sintético em diretório temporário, montado com as fixtures do grafo e com os
+# ESCRITORES canônicos (pause.sh, run-state.sh, session-dir.sh) — o state.sh só compõe,
+# então a suíte prova a composição: contagem por status com valor de atributo com espaço
+# seguido de outra chave, waves concluídas, sabores de brief, pausa aberta, fila de épico,
+# régua de dona nos runs, degradações declaradas, filtro por slug, JSON válido com
+# caractere que exige escape, determinismo byte a byte e leitura sem escrita.
+#
+# Uso: scripts/tests/state/run.sh
+# Exit: 0 tudo verde · 1 alguma divergência. Bash 3.2-compatível.
+
+set -u
+# git herdado de contexto de hook aponta para OUTRO repo — neutralizar (4.383)
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
+LC_ALL=C
+export LC_ALL
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ST="$HERE/../../state.sh"
+RS="$HERE/../../run-state.sh"
+SD="$HERE/../../session-dir.sh"
+PS="$HERE/../../pause.sh"
+FIX="$HERE/../graph/fixtures/valido"
+
+for f in "$ST" "$RS" "$SD" "$PS"; do [ -f "$f" ] || { echo "ERRO: não encontrado: $f" >&2; exit 1; }; done
+[ -d "$FIX" ] || { echo "ERRO: fixture do grafo ausente: $FIX" >&2; exit 1; }
+
+TMP="$(mktemp -d)" || { echo "ERRO: mktemp falhou" >&2; exit 1; }
+trap 'rm -rf "$TMP"' EXIT
+
+fail=0
+total=0
+ok()  { total=$((total + 1)); echo "ok   $1"; }
+bad() { total=$((total + 1)); fail=$((fail + 1)); echo "FAIL $1"; [ -n "${2:-}" ] && printf '%s\n' "$2" | sed 's/^/  /'; }
+tem() { # nome · texto · padrão fixo esperado
+  if printf '%s\n' "$2" | grep -qF -- "$3"; then ok "$1"; else bad "$1" "esperava: $3
+obtido:
+$2"; fi
+}
+nao_tem() {
+  if printf '%s\n' "$2" | grep -qF -- "$3"; then bad "$1" "não esperava: $3"; else ok "$1"; fi
+}
+
+# ambiente de sessão controlado: a suíte pode rodar dentro de uma sessão real
+limpo() { env -u CLAUDE_CODE_SESSION_ID -u KEELSON_SESSAO -u RUN_STATE_SESSAO -u FORCE "$@"; }
+st() { limpo bash "$ST" "$@"; }
+
+bash -n "$ST" && ok "bash -n state.sh" || bad "bash -n state.sh"
+
+# ---------- projeto sintético ----------
+R="$TMP/proj"; D="$R/docs"
+mkdir -p "$D/alfa/briefs" "$D/ancora/briefs" "$D/so-index" "$D/nao-e-slug"
+cp -R "$FIX/specs" "$FIX/plans" "$FIX/tasks" "$D/alfa/"
+: > "$D/so-index/INDEX.md"
+: > "$D/nao-e-slug/leia.txt"
+# wave 1 = TASK-001-001 e TASK-001-004; wave 2 = as outras três
+troca() { sed "s/^\*\*Status\*\*: Todo\$/**Status**: $2/" "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }
+troca "$D/alfa/tasks/TASK-001-001-setup-auth.md" "Done"
+troca "$D/alfa/tasks/TASK-001-004-fix-sessao.md" "In Progress"
+printf '# BRIEF-001: Demo\n\n**Slug**: alfa\n**Status**: Emitido\n**Data**: 2026-08-01\n**SPEC**: SPEC-001\n\n## Cronologia\n' > "$D/alfa/briefs/BRIEF-001.md"
+printf '# BRIEF-002: Ajuste\n\n**Slug**: alfa\n**Tipo**: avulso\n**Status**: Aberto "com \\ aspas"\n**Data**: 2026-08-02\n' > "$D/alfa/briefs/BRIEF-002-ajuste-avulso.md"
+limpo bash "$PS" "$R" mark-pause alfa --ponto "fim da wave 1" --brief "$D/alfa/briefs/BRIEF-001.md" --ts "2026-08-01T10:00:00-0300" --host maq >/dev/null 2>&1
+{
+  printf '# BRIEF épico: Plataforma\n\n**Slug**: ancora\n**Status**: em execução\n**Data**: 2026-08-06\n**Branch**: feat/ancora-plataforma\n**Estratégia**: unica\n\n## Fila\n\n'
+  printf '| # | Fatia | Slug de destino | Estado |\n|---|---|---|---|\n| 1 | Autenticação | alfa | pendente |\n'
+} > "$D/ancora/briefs/BRIEF-2026-08-06-plataforma-epic.md"
+
+out="$(st "$R" --json --docs-root docs)"; rc=$?
+[ "$rc" -eq 0 ] && ok "exit 0 com JSON" || bad "exit 0 com JSON" "rc=$rc"
+
+# ---------- composição do slug ----------
+tem "schema versionado"          "$out" '"schema":1,'
+tem "ref é o working tree"       "$out" '"ref":"working-tree",'
+tem "spec com status"            "$out" '{"id":"SPEC-001","status":"Approved","arquivo":"specs/SPEC-001-demo-auth.md"}'
+tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0}'
+tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","pausas_abertas":1}'
+tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","pausas_abertas":0}'
+tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
+tem "slug só com INDEX entra"    "$out" '{"slug":"so-index",'
+nao_tem "diretório sem casa SDD não é slug" "$out" '"nao-e-slug"'
+tem "avisos do grafo contados"   "$out" '"avisos":{"grafo":{"error":'
+tem "slug sem fonte de grafo: avisos.grafo null" "$out" '"avisos":{"grafo":null,"index":{'
+outnf="$(st "$R" --json)"
+tem "sem ficha: degradação declarada e docsRoot assumido" "$outnf" '{"fonte":"ficha"'
+tem "sem ficha: slugs lidos de docs" "$outnf" '{"slug":"alfa",'
+
+# wave 1 inteira Done → 1 wave concluída
+sed 's/^\*\*Status\*\*: In Progress$/**Status**: Done/' "$D/alfa/tasks/TASK-001-004-fix-sessao.md" > "$TMP/t" && mv "$TMP/t" "$D/alfa/tasks/TASK-001-004-fix-sessao.md"
+out2="$(st "$R" --json --docs-root docs)"
+tem "wave concluída quando todas as TASKs dela estão Done" "$out2" '"done":2,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":1}'
+
+# ---------- filtro, JSON, determinismo, read-only ----------
+outs="$(st "$R" --json --docs-root docs --slug alfa)"
+tem "--slug mantém o pedido" "$outs" '{"slug":"alfa",'
+nao_tem "--slug tira os outros" "$outs" '{"slug":"ancora",'
+
+if command -v python3 >/dev/null 2>&1; then
+  v="$(printf '%s' "$out" | python3 -c 'import json,sys
+d=json.load(sys.stdin)
+b=[x for s in d["slugs"] if s["slug"]=="alfa" for x in s["briefs"] if x["sabor"]=="avulso"][0]
+print(b["status"])' 2>&1)"
+  [ "$v" = 'Aberto "com \ aspas"' ] && ok "JSON válido e escape reversível" || bad "JSON válido e escape reversível" "$v"
+else
+  echo "skip JSON válido (python3 ausente)"
+fi
+
+a="$(st "$R" --json --docs-root docs | cksum)"; b="$(st "$R" --json --docs-root docs | cksum)"
+[ "$a" = "$b" ] && ok "determinístico byte a byte" || bad "determinístico byte a byte"
+
+antes="$(cd "$R" && find . -type f -exec cksum {} + | sort)"
+st "$R" --json --docs-root docs >/dev/null
+depois="$(cd "$R" && find . -type f -exec cksum {} + | sort)"
+[ "$antes" = "$depois" ] && ok "read-only: nenhum arquivo criado ou alterado" || bad "read-only" "$(diff <(echo "$antes") <(echo "$depois"))"
+
+# ---------- runs: régua de dona ----------
+CASA="$(env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=zz-dona-state-fixture bash "$SD" "$R" dir --create --ts "2026-08-30T09:00:00-0300" 2>/dev/null)"
+limpo env RUN_STATE_SESSAO=zz-dona-state-fixture bash "$RS" "$R" init alfa PLAN-001 2 "wave 1" >/dev/null 2>&1
+find "$CASA" -type f -exec touch -t 202608300900 {} +
+base="$(date -r "$CASA/run-state-alfa.md" +%s)"
+agora=$((base + 600))
+
+outr="$(st "$R" --json --docs-root docs --now "$agora")"
+tem "run ativo → dona viva, inatividade medida" "$outr" '"slug":"alfa","plan":"PLAN-001","waves_concluidas":0,"waves_total":2,"sessao":"zz-dona-state-fixture"'
+tem "run ativo: evidência ativa 10 min" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10}'
+outr="$(st "$R" --json --docs-root docs --now "$agora" --stale-min 5)"
+tem "acima do limiar → dona morta" "$outr" '"dona":"morta","evidencia":"inativa","inatividade_min":10}'
+outr="$(st "$R" --json --docs-root docs --now "$agora" --slug ancora)"
+tem "--slug filtra runs" "$outr" '"runs":[],'
+
+lst="$(limpo bash "$RS" "$R" list --now "$agora")"
+esperado="$(printf 'run\talfa\tPLAN-001\t0\t2\tzz-dona-state-fixture\t%s\tativa\t10' "${CASA#"$R"/}")"
+[ "$lst" = "$esperado" ] && ok "run-state list: linha TSV canônica" || bad "run-state list: linha TSV canônica" "$lst"
+antes="$(cat "$CASA/run-state-alfa.md")"
+limpo env RUN_STATE_SESSAO=outra-sessao bash "$RS" "$R" list >/dev/null
+[ "$(cat "$CASA/run-state-alfa.md")" = "$antes" ] && ok "run-state list não muda a posse" || bad "run-state list não muda a posse"
+
+env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=zz-dona-state-fixture bash "$SD" "$R" mark-reported --dir "$CASA" >/dev/null 2>&1
+outr="$(st "$R" --json --docs-root docs --now "$agora")"
+tem "casa reportada → morta, sem inatividade" "$outr" '"dona":"morta","evidencia":"reportada","inatividade_min":null}'
+
+limpo env RUN_STATE_SESSAO=zz-dona-state-fixture FORCE=1 bash "$RS" "$R" close alfa "fim" >/dev/null 2>&1
+outr="$(st "$R" --json --docs-root docs --now "$agora")"
+tem "run encerrado sai da lista" "$outr" '"runs":[],'
+
+# ---------- degradação e uso ----------
+outd="$(st "$R" --json --docs-root nao-existe)"; rc=$?
+[ "$rc" -eq 0 ] && ok "docs-root inexistente: exit 0" || bad "docs-root inexistente: exit 0" "rc=$rc"
+tem "docs-root inexistente: degradação declarada" "$outd" '{"fonte":"docs-root"'
+tem "docs-root inexistente: slugs vazio" "$outd" '"slugs":[],'
+
+if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
+  R2="$TMP/proj2"; mkdir -p "$R2/documentos/beta/specs"
+  printf '{"docsRoot": "documentos"}\n' > "$R2/keelson.config.json"
+  outf="$(st "$R2" --json)"
+  tem "docsRoot vem da ficha" "$outf" '"docs_root":"documentos",'
+  tem "ficha lida: sem degradação global" "$outf" '"degradacoes":[]'
+  tem "slug da ficha listado" "$outf" '{"slug":"beta",'
+else
+  echo "skip ficha (sem python3 nem jq)"
+fi
+
+outx="$(st "$R" --json --docs-root docs --slug nao-ha)"
+tem "--slug inexistente: degradação declarada" "$outx" '{"fonte":"slug"'
+
+st "$R" >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "sem --json → 2" || bad "sem --json → 2"
+st "$TMP/inexistente" --json >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "raiz inexistente → 2" || bad "raiz inexistente → 2"
+st "$R" --json --slug "a/b" >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "slug inválido → 2" || bad "slug inválido → 2"
+st "$R" --json --stale-min x >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "--stale-min inválido → 2" || bad "--stale-min inválido → 2"
+limpo bash "$RS" "$R" list --bogus >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "run-state list: opção desconhecida → 2" || bad "run-state list: opção desconhecida → 2"
+
+echo "state: $((total - fail))/$total verdes"
+[ "$fail" -eq 0 ]

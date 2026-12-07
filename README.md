@@ -417,7 +417,7 @@ keelson/
 │   ├── backend/       # php.md (8.5 exemplar) · php-{5.6,7.0,7.4,8.0}.md (legacy ladder) · none.md · _review/ (human-review backlogs)
 │   └── frontend/      # none.md (others generated on install)
 ├── templates/         # keelson.config.example.json · keelson.local.example.json · CLAUDE block
-├── scripts/           # update.sh · version.sh · pause.sh (pause/resume marks, 4.382) · publish-wiki.sh · graph.sh (SDD graph facts, 4.82) · suite-filter-check.sh (suite-filter membership facts, 4.429) · check-release.sh · tests/graph/ (regression suite) · git-hooks/ (main guard + quality guard, 4.83)
+├── scripts/           # update.sh · version.sh · pause.sh (pause/resume marks, 4.382) · publish-wiki.sh · graph.sh (SDD graph facts, 4.82) · state.sh (project state as JSON for external readers, 4.517) · suite-filter-check.sh (suite-filter membership facts, 4.429) · check-release.sh · tests/graph/ (regression suite) · git-hooks/ (main guard + quality guard, 4.83)
 ├── docs/_meta/        # method guide · conventions/ (runtime contracts: SDD, INDEX, handoff, teams, commits, graph) · decisions · learning log
 └── docs/wiki/         # source of the user wiki (generated output: scripts/publish-wiki.sh)
 ```
@@ -430,7 +430,7 @@ republishes it. Edit the repository, never the wiki UI (decision 4.81).
 
 ## Status
 
-`0.233.26` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
+`0.234.0` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
 are the stable core; the legacy PHP ladder (5.6/7.0/7.4/8.0) ships as reviewed-pending
 drafts, and the profile generator and non-PHP profiles are evolving.
 

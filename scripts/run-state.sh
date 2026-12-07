@@ -11,6 +11,7 @@
 #      run-state.sh <raiz-do-repo> remove <slug>
 #      run-state.sh <raiz-do-repo> show <slug>
 #      run-state.sh <raiz-do-repo> claim <slug> [--stale-min N] [--check]
+#      run-state.sh <raiz-do-repo> list [--stale-min N] [--now <epoch>]
 #
 #   open       abre o run NA LARGADA do /keelson:auto (decisão 4.348), antes de
 #              existir PLAN: mesmas chaves canônicas com `plan: —` (lacuna
@@ -45,6 +46,14 @@
 #              (a)/(b)/(c) e registra `posse_anterior … FORCE=1` — é a resposta "essa
 #              sessão está morta, force" do humano, que antes era recusada porque um
 #              `--resume` da IDE mantinha o id da dona num processo vivo.
+#   list       lista os runs em_andamento de TODAS as casas (sessões e legado), sem slug e
+#              sem identidade de sessão — read-only, a dona continua sendo quem escreveu
+#              (4.517). Uma linha TSV por run, ordenada:
+#                run<TAB>slug<TAB>plan<TAB>waves_concluidas<TAB>waves_total<TAB>sessao<TAB>casa<TAB>evidencia<TAB>inatividade_min
+#              `casa` relativa à raiz; `evidencia` é a classe medida pela MESMA régua do
+#              claim: processo-vivo · reportada · ativa (inatividade < --stale-min) ·
+#              inativa (≥ --stale-min) · sem-medida. `inatividade_min` é `-` quando a
+#              classe não a mede. --now fixa o "agora" (teste).
 #
 # Leitura dupla (carência 4.314): wave-done/close/show operam no arquivo da casa
 # da sessão quando ele existe, senão no caminho legado — um run iniciado antes do
@@ -64,7 +73,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; }
 
 ROOT="${1:-}"
 [ -n "$ROOT" ] || { usage >&2; exit 2; }
@@ -74,10 +83,13 @@ shift
 ACTION="${1:-}"
 [ -n "$ACTION" ] || { usage >&2; exit 2; }
 shift
-SLUG="${1:-}"
-[ -n "$SLUG" ] || die2 "toda ação exige o <slug>."
-shift
-case "$SLUG" in */*|*" "*) die2 "slug inválido: $SLUG" ;; esac
+SLUG=""
+if [ "$ACTION" != "list" ]; then
+  SLUG="${1:-}"
+  [ -n "$SLUG" ] || die2 "toda ação exige o <slug>."
+  shift
+  case "$SLUG" in */*|*" "*) die2 "slug inválido: $SLUG" ;; esac
+fi
 
 SESSAO="${RUN_STATE_SESSAO:-${CLAUDE_CODE_SESSION_ID:-desconhecida}}"
 
@@ -94,6 +106,31 @@ resolve_leitura() { # F = arquivo da casa da sessão se existe, senão o legado
   d="$(sd dir)" || d=""
   [ -n "$d" ] || return 0
   [ -f "$d/run-state-$SLUG.md" ] && F="$d/run-state-$SLUG.md"
+}
+
+# julga_dona CASA DONO ALVO STALE [AGORA] — a régua de evidência de morte da dona (4.396),
+# dona única: o claim decide a posse com ela e o list a expõe (4.517). Só mede, nunca escreve.
+# Devolve em J_CLASSE: processo-vivo (c) · reportada (a) · ativa | inativa (b) · sem-medida ·
+# sem-mtime; J_INAT (minutos, só em ativa/inativa) e J_RECENTE (arquivo medido).
+julga_dona() {
+  j_casa="$1"; j_dono="$2"; j_alvo="$3"; j_stale="$4"; j_agora="${5:-}"
+  J_CLASSE=""; J_INAT=""; J_RECENTE=""
+  # (c) processo vivo carregando o id da dona → prova de vida
+  if [ "$j_dono" != "desconhecida" ] && pgrep -f -- "$j_dono" >/dev/null 2>&1; then J_CLASSE="processo-vivo"; return 0; fi
+  # (a) casa reportada
+  if [ "$j_casa" != "$DIR_LEG" ] && grep -qx 'estado: reportada' "$j_casa/session.meta" 2>/dev/null; then J_CLASSE="reportada"; return 0; fi
+  # (b) inatividade: arquivo mais recente da casa (legado: run-state + session-ledger + window.log)
+  # — `find -exec ls -t` e `date -r` são BSD e GNU (o `stat` diverge: `-f` é formato no BSD e
+  # filesystem no GNU — a 1ª versão media lixo no Linux)
+  if [ "$j_casa" = "$DIR_LEG" ]; then set -- "$j_alvo" "$DIR_LEG/session-ledger" "$DIR_LEG/session-window.log"; else set -- "$j_casa"; fi
+  J_RECENTE="$(find "$@" -type f -exec ls -t {} + 2>/dev/null | head -1)"
+  [ -n "$J_RECENTE" ] || { J_CLASSE="sem-medida"; return 0; }
+  j_newest="$(date -r "$J_RECENTE" +%s 2>/dev/null)"
+  [ -n "$j_newest" ] || { J_CLASSE="sem-mtime"; return 0; }
+  [ -n "$j_agora" ] || j_agora="$(date +%s)"
+  J_INAT=$(( (j_agora - j_newest) / 60 ))
+  if [ "$J_INAT" -lt "$j_stale" ]; then J_CLASSE="ativa"; else J_CLASSE="inativa"; fi
+  return 0
 }
 
 # Posse (4.251): run em_andamento de outra sessão não se toca — exit 2 com instrução
@@ -242,29 +279,17 @@ case "$ACTION" in
     if [ "${FORCE:-}" = "1" ]; then
       motivo="FORCE=1 (assunção deliberada do humano)"
     else
-    # (c) processo vivo carregando o id da dona → prova de vida, recusa
-    if [ "$dono" != "desconhecida" ] && pgrep -f -- "$dono" >/dev/null 2>&1; then
-      echo "posse: recusada · processo vivo carrega o id da dona ($dono) — a sessão pode estar em execução. Morta de verdade? FORCE=1 assume de propósito (4.431)."; exit 3
-    fi
-    # (a) casa reportada
-    if [ "$casa" != "$DIR_LEG" ] && grep -qx 'estado: reportada' "$casa/session.meta" 2>/dev/null; then
-      motivo="casa da dona em estado: reportada"
-    else
-      # (b) inatividade: arquivo mais recente da casa (legado: run-state + session-ledger + window.log)
-      # arquivo mais recente da casa — `find -exec ls -t` e `date -r` são BSD e GNU (o `stat`
-      # diverge: `-f` é formato no BSD e filesystem no GNU — a 1ª versão media lixo no Linux)
-      if [ "$casa" = "$DIR_LEG" ]; then set -- "$alvo" "$DIR_LEG/session-ledger" "$DIR_LEG/session-window.log"; else set -- "$casa"; fi
-      recente="$(find "$@" -type f -exec ls -t {} + 2>/dev/null | head -1)"
-      [ -n "$recente" ] || { echo "posse: recusada · não consegui medir a atividade da casa da dona ($casa)"; exit 3; }
-      newest="$(date -r "$recente" +%s 2>/dev/null)"
-      [ -n "$newest" ] || { echo "posse: recusada · não consegui ler o mtime de $recente"; exit 3; }
-      agora="$(date +%s)"
-      inat=$(( (agora - newest) / 60 ))
-      if [ "$inat" -lt "$STALE" ]; then
-        echo "posse: recusada · casa da dona ($dono) ativa há ${inat}min (limiar ${STALE}min) — sem evidência de morte, escale ao humano (4.251)"; exit 3
-      fi
-      motivo="inatividade ${inat}min (limiar ${STALE}min)"
-    fi
+    julga_dona "$casa" "$dono" "$alvo" "$STALE"
+    case "$J_CLASSE" in
+      processo-vivo)
+        echo "posse: recusada · processo vivo carrega o id da dona ($dono) — a sessão pode estar em execução. Morta de verdade? FORCE=1 assume de propósito (4.431)."; exit 3 ;;
+      reportada) motivo="casa da dona em estado: reportada" ;;
+      sem-medida) echo "posse: recusada · não consegui medir a atividade da casa da dona ($casa)"; exit 3 ;;
+      sem-mtime) echo "posse: recusada · não consegui ler o mtime de $J_RECENTE"; exit 3 ;;
+      ativa)
+        echo "posse: recusada · casa da dona ($dono) ativa há ${J_INAT}min (limiar ${STALE}min) — sem evidência de morte, escale ao humano (4.251)"; exit 3 ;;
+      inativa) motivo="inatividade ${J_INAT}min (limiar ${STALE}min)" ;;
+    esac
     fi
     if [ "$CHECK" -eq 1 ]; then echo "posse: assumivel · dona $dono · $motivo · run $alvo"; exit 0; fi
     # assume: move o run para a casa desta sessão, reescreve sessao: e registra a origem
@@ -282,5 +307,33 @@ case "$ACTION" in
     echo "posse: assumida · dona anterior $dono · $motivo · run agora em $destino"
     exit 0 ;;
 
-  *) die2 "ação desconhecida: $ACTION (use open, init, wave-done, close, remove, show ou claim)" ;;
+  list)
+    STALE=20; AGORA=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --stale-min) shift; [ $# -gt 0 ] || die2 "--stale-min exige N"; STALE="$1" ;;
+        --now) shift; [ $# -gt 0 ] || die2 "--now exige <epoch>"; AGORA="$1" ;;
+        *) die2 "opção desconhecida: $1" ;;
+      esac
+      shift
+    done
+    case "$STALE" in ''|*[!0-9]*) die2 "--stale-min inválido: $STALE" ;; esac
+    case "$AGORA" in *[!0-9]*) die2 "--now inválido: $AGORA" ;; esac
+    campo() { sed -n "s/^$1:[ 	]*//p" "$2" 2>/dev/null | sed -n 1p; }
+    for c in "$DIR_LEG"/sessions/*/ "$DIR_LEG"; do
+      c="${c%/}"
+      for f in "$c"/run-state-*.md; do
+        [ -f "$f" ] || continue
+        grep -q '^status: em_andamento' "$f" 2>/dev/null || continue
+        dono="$(campo sessao "$f")"; [ -n "$dono" ] || dono="desconhecida"
+        julga_dona "$c" "$dono" "$f" "$STALE" "$AGORA"
+        [ "$J_CLASSE" = "sem-mtime" ] && J_CLASSE="sem-medida"
+        printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+          "$(campo slug "$f")" "$(campo plan "$f")" "$(campo waves_concluidas "$f")" "$(campo waves_total "$f")" \
+          "$dono" "${c#"$ROOT"/}" "$J_CLASSE" "${J_INAT:--}"
+      done
+    done | sort
+    exit 0 ;;
+
+  *) die2 "ação desconhecida: $ACTION (use open, init, wave-done, close, remove, show, claim ou list)" ;;
 esac

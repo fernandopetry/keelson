@@ -129,7 +129,12 @@ scripts/graph.sh <dir-do-slug> [--check] [--stage=plan|tasks] [--format=tsv|merm
 - `--format=tsv` emite o grafo: `node<TAB>TIPO<TAB>ID<TAB>arquivo<TAB>attrs` ·
   `edge<TAB>TIPO<TAB>DE<TAB>PARA<TAB>arquivo:linha` ·
   `warn<TAB>nao-parseavel<TAB>arquivo<TAB>campo<TAB>trecho` — ordenado com
-  `LC_ALL=C`, determinístico byte a byte.
+  `LC_ALL=C`, determinístico byte a byte. `attrs` é uma lista `chave=valor` separada por
+  espaço, nesta ordem, cada chave só quando medida: `wave` · `closure` · `status` ·
+  `tipo` · `crit` · `verif` · `metrica` · `verd`. O valor **pode conter espaço**
+  (`status=In Progress`) e vai até o próximo ` chave=` (espaço, minúsculas, `=`) ou o fim
+  da coluna — leitor nenhum divide `attrs` por espaço. Chave nova entra nesta lista na
+  mesma leva (4.517).
 - `--check` emite achados: `SEVERIDADE<TAB>check<TAB>detalhe` (severidade em
   `{ERROR, WARNING, INFO}`).
 - `--format=mermaid` — flowchart das TASKs por wave (subgraph por wave, status no

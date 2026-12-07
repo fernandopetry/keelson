@@ -138,7 +138,7 @@ Claude Code ignorar este arquivo em silêncio, por isso o pre-commit e o CI recu
   comentário do README e decisions.md seguem humanos.
 - **Um dono por regra**: o core (`guidelines/core/`) diz *o quê* (agnóstico); o perfil diz
   *como* na linguagem. Não duplicar regra entre eles. Blocos compartilhados dos comandos
-  têm dono único em `docs/_meta/conventions/` (13 arquivos; o cabeçalho de cada um
+  têm dono único em `docs/_meta/conventions/` (14 arquivos; o cabeçalho de cada um
   declara o dono): `sdd-conventions.md` (convenções comuns),
   `index-contract.md` (artefatos/IDs + contrato/template/receita do INDEX),
   `handoff-protocol.md` (handoff de verificação de tela), `commit-convention.md`
@@ -151,8 +151,10 @@ Claude Code ignorar este arquivo em silêncio, por isso o pre-commit e o CI recu
   decisão 4.104), `estimate-contract.md` (contrato da estimativa — decisão 4.223),
   `production-intake-protocol.md` (entrada de bug/incidente de produção — decisão 4.101),
   `value-test-protocol.md` (menor teste de valor — decisão 4.100), `agent-teams.md`
-  (especificidades do modo teams — decisão 4.292) e `warroom-contract.md` (janela sem
-  gate bloqueante + contrato do `DEBT.md` — decisão 4.372). O **esqueleto** de cada
+  (especificidades do modo teams — decisão 4.292), `warroom-contract.md` (janela sem
+  gate bloqueante + contrato do `DEBT.md` — decisão 4.372) e `state-contract.md` (JSON
+  do estado do projeto para leitor externo, emitido pelo `scripts/state.sh` — decisão
+  4.517). O **esqueleto** de cada
   artefato SDD (SPEC, PLAN, TASK, TASK-INDEX) mora em `templates/artifacts/*.md`
   (decisão 4.405): o comando gerador é dono dos *princípios*, o template é dono da
   *forma*, e `scripts/check-templates.sh` (pre-commit + CI) prova que nenhum comando

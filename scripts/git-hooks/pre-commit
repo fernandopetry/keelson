@@ -409,11 +409,11 @@ run_suite() {
     echo "[keelson pre-commit] aviso: scripts/tests/$sdir/run.sh ausente — suíte não conferida." >&2
   fi
 }
-for par in "ficha:ficha diff-facts jira-preview" "jira-preview:jira-preview" "next-id:next-id" "index-check:index close-task" "close-task:close-task" "scope-scan:scope-scan" \
+for par in "ficha:ficha diff-facts jira-preview state" "jira-preview:jira-preview" "next-id:next-id" "index-check:index close-task state" "close-task:close-task" "scope-scan:scope-scan" \
            "diff-facts:diff-facts review-guard security-guard ledger" "artifact-lint:artifact-lint" \
-           "run-state:run-state session-cycle" "ledger:ledger review-guard security-guard session-cycle" \
+           "run-state:run-state session-cycle state" "ledger:ledger review-guard security-guard session-cycle" \
            "init-selfcheck:init-selfcheck update" "probe-env:probe-env" \
-           "epic-state:epic-state" "handoff-scan:handoff-scan" \
+           "epic-state:epic-state state" "handoff-scan:handoff-scan" \
            "legacy-move:legacy-move" "postmortem-facts:postmortem-facts" \
            "edge-diff:edge-diff" "e2e-coverage:e2e-coverage" \
            "update:release update" "check-release:release" "doctrine-growth:doctrine-growth release" "check-refs:refs" \
@@ -421,7 +421,7 @@ for par in "ficha:ficha diff-facts jira-preview" "jira-preview:jira-preview" "ne
            "check-frontmatter:frontmatter" "context-cost:context-cost" \
            "check-mermaid:mermaid" "eval-run:eval-run" "cycle-clock:cycle-clock" \
            "check-templates:templates" \
-           "warroom:warroom" "lessons:lessons" "version:version" "pause:pause" \
+           "warroom:warroom" "lessons:lessons" "version:version" "pause:pause state" "state:state" \
            "suite-filter-check:suite-filter" \
            "transcript-facts:transcript-facts review-guard security-guard jira-guard wave-guard" \
            "session-dir:session-dir run-state ledger context-cost window-marker compact-anchor review-guard security-guard warroom session-cycle"; do
@@ -470,6 +470,12 @@ fi
 # coberto ou o próprio corpus muda (run_suite dedupa se já rodou)
 if printf '%s\n' "$staged" | grep -qE '^scripts/(graph\.sh$|artifact-lint\.sh$|index-check\.sh$|tests/corpus/)'; then
   run_suite corpus
+fi
+
+# Estado para máquina (4.517): o state.sh lê a coluna attrs do TSV do grafo e usa a
+# fixture `valido` como base — mudança no motor ou nela roda a suíte dele.
+if printf '%s\n' "$staged" | grep -qE '^scripts/(graph\.sh$|tests/graph/fixtures/valido/)'; then
+  run_suite state
 fi
 
 # Propriedades dos parsers (4.388): transformação inócua de arquivo nunca muda o grafo,

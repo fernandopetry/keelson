@@ -25,6 +25,22 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.234.0] — 2026-12-07
+
+Re-init: none
+
+Decision 4.517 (minor) — the state of a project can be read by a machine from one versioned JSON, instead of by parsing the artifacts.
+
+### Added
+
+- `scripts/state.sh <root> --json`: one read-only JSON per project — every slug with its SPECs and PLANs (status, task counts by status, waves done), briefs (flavor, status, open pauses, epic queue), finding counts from the graph and the INDEX check, and the runs in progress on the machine. `--slug` narrows it to one slug. A source that fails is listed under `degradacoes` and the JSON is still emitted.
+- `docs/_meta/conventions/state-contract.md`: the contract of that JSON — fields, enums, sources and the `schema` versioning rule. External readers (dashboards, scripts) read this JSON, not the markdown.
+- `run-state.sh <root> list`: every run in progress across all session homes, with the liveness evidence of its owner session. Read-only; it never changes ownership.
+
+### Changed
+
+- `graph-contract.md` §4 documents the `attrs` column of `graph.sh --format=tsv`: key order, and that a value may contain a space (`status=In Progress`). The TSV itself is unchanged.
+
 ## [0.233.26] — 2026-12-04
 
 Re-init: none
