@@ -147,6 +147,17 @@ segunda sessão morre com `Browser is already in use` (veja a
 Raiz dos artefatos SDD. Default `docs`; os artefatos de cada demanda ficam em
 `<docsRoot>/<slug>/`.
 
+### `telemetry`
+
+Bloco opcional — sem ele, a exportação fica ligada.
+
+| Campo | Valor |
+|---|---|
+| `export` | `true` (default) grava, a cada entrega fechada, um resumo dos eventos do ciclo em `<docsRoot>/_meta/telemetry/` e o commita num commit próprio. `false` desliga: nada é gravado nem commitado |
+
+O que vai no arquivo e por que ele existe: [Perguntas frequentes](Perguntas-frequentes).
+Não confunda com `jira.telemetry`, que publica tempo e contadores no card do Jira.
+
 ### `commit`
 
 | Campo | Valor |

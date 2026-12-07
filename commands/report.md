@@ -83,6 +83,13 @@ entrou neste relatório (decisão 4.403; o `--casa` existe para isso — `mv` à
 que trabalhou é a que precisa ficar `reportada`, senão fica `ativa` para sempre. Evento **ainda pendente** (handoff
 aberto, parte estacionada sem resposta) permanece ativo — ele é matéria do próximo fecho também.
 
+**Telemetria** (decisão 4.518 — dono: sdd-conventions.md, "Telemetria commitável"): depois de
+arquivar, rode `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ledger.sh" <raiz> export --all` (varre todas
+as casas, inclusive a consumida de outra sessão). Este comando não commita: feche o
+turno com uma linha, depois do relatório, nomeando os arquivos novos de
+`{docsRoot}/_meta/telemetry/` à espera do commit do Diretor. O esqueleto do relatório não
+muda.
+
 ## Limites
 
 Não implementa, não corrige achado, não commita, não altera artefato SDD (o INDEX é lido, não

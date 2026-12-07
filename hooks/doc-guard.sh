@@ -79,7 +79,11 @@ while IFS= read -r f; do
     code_changed="yes"
     code_files="${code_files}${f}"$'\n'
   fi
-  path_has_prefix "$docs_root" "$f" && docs_changed="yes"
+  # telemetria exportada (4.518) mora sob docsRoot mas não é documentação da mudança
+  case "$f" in
+    */_meta/telemetry/*.tsv) ;;
+    *) path_has_prefix "$docs_root" "$f" && docs_changed="yes" ;;
+  esac
 done <<< "$changed"
 
 if [ -n "$code_changed" ] && [ -z "$docs_changed" ]; then

@@ -1,7 +1,8 @@
 # Contrato do estado para máquina — `state.sh --json`
 
 > Dono único (decisão 4.517) do JSON que descreve o estado de um projeto keelson para um
-> **leitor externo** (painel, script, integração). Mecânica:
+> **leitor externo** (painel, script, integração), e do formato da telemetria commitada
+> que esse leitor consome (§6, decisão 4.518). Mecânica:
 > `${CLAUDE_PLUGIN_ROOT}/scripts/state.sh`. Nenhum comando, agent ou skill do ciclo o lê —
 > a síntese para o Diretor continua sendo da skill `status`. Quem lê o projeto por fora
 > lê este JSON, nunca o markdown dos artefatos: a forma do markdown muda entre versões, a
@@ -27,7 +28,7 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
 ```
 
 - `--json` é obrigatório: a flag nomeia o formato deste contrato.
-- `--slug` restringe `slugs` e `runs` a um slug.
+- `--slug` restringe `slugs`, `runs` e as contagens de `telemetria` a um slug.
 - `--docs-root` substitui o `docsRoot` da ficha. Sem a flag e sem ficha legível, assume
   `docs` e declara a degradação `ficha`.
 - `--stale-min` é o limiar de inatividade da régua de dona (§3.5; default 20). `--now`
@@ -47,6 +48,7 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
 | `ref` | string | sempre `working-tree` |
 | `slugs` | lista | um objeto por slug (§3.2), ordenados pelo nome |
 | `runs` | lista | execuções em andamento na máquina (§3.5) |
+| `telemetria` | objeto ou `null` | resumo dos lotes de telemetria commitados (§3.7); `null` quando `docs_root` não existe |
 | `degradacoes` | lista | fontes globais que falharam: `{fonte, motivo}` (§3.6) |
 
 ### §3.2. Slug
@@ -109,9 +111,38 @@ continua sendo ato do `claim`, nunca do leitor.
 
 ### §3.6. Degradações
 
-`fonte` é um de: `ficha` · `docs-root` · `slug` (o `--slug` pedido não existe) · `runs`
-(globais) · `grafo` · `grafo-check` · `index` · `pausa` · `epico` (por slug). `motivo` é texto livre para humano. Fonte degradada deixa
+`fonte` é um de: `ficha` · `docs-root` · `slug` (o `--slug` pedido não existe) · `runs` ·
+`telemetria` (globais) · `grafo` · `grafo-check` · `index` · `pausa` · `epico` (por slug). `motivo` é texto livre para humano. Fonte degradada deixa
 os campos que dependiam dela vazios ou `null`; os demais continuam valendo.
+
+### §3.7. Telemetria
+
+`{dir, formato, exportacao, pendente, lotes}` — `dir` é a pasta lida (relativa à raiz),
+`formato` a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da ficha) e
+`lotes` traz um objeto por arquivo, na ordem do nome.
+
+`pendente` mede o que existe no ledger desta máquina e ainda não está em `dir` — `null`
+quando a medida degradou:
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `lotes` · `eventos_em_lotes` | inteiro | lotes já arquivados sem TSV, e seus eventos. Somem no próximo fecho de ciclo, ou com `ledger.sh <raiz> export --all` |
+| `sessoes_abertas` · `eventos_abertos` | inteiro | sessões com evento ainda não arquivado (inclui a que está trabalhando agora), e seus eventos |
+
+Objeto de cada item de `lotes`:
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `arquivo` | string | nome do TSV dentro de `dir` |
+| `provisorio` | booleano | `true` no arquivo de eventos ainda não reportados (`--ativos`) |
+| `eventos` | inteiro | linhas de evento do arquivo |
+| `primeiro` · `ultimo` | string ou `null` | menor e maior `ts` do arquivo |
+| `por_tipo` | objeto | contagem por tipo do catálogo do ledger; `outro` é tipo fora dele |
+| `gates` | objeto | `{aprovado, reprovado, parcial, pendente, sem_veredito}` — eventos `gate` pelo campo `veredito` |
+
+Com `--slug`, as contagens consideram só os eventos daquele slug e o lote sem evento dele
+sai da lista. O resumo serve à visão geral; o leitor que precisa da linha do tempo lê os
+TSVs de `dir` pelo formato do §6.
 
 ## §4. Fontes — quem é dono de cada fato
 
@@ -124,6 +155,7 @@ os campos que dependiam dela vazios ou `null`; os demais continuam valendo.
 | `briefs[].pausas_abertas` | `pause.sh report` | `index-contract.md` (Cronologia) |
 | `briefs[].fila` | `epic-state.sh` | `index-contract.md` (variação épico) |
 | `runs` | `run-state.sh list` | `sdd-conventions.md` ("Estado de run") para as chaves; cabeçalho do `scripts/run-state.sh` para a régua de evidência |
+| `telemetria` | arquivos de `ledger.sh export` | §6 deste contrato (formato); `sdd-conventions.md` ("Ledger de sessão") para o catálogo de eventos |
 
 Fato que falta a um leitor entra aqui pela fonte: o script dono passa a emiti-lo e este
 contrato o expõe. Leitor que parseia markdown por fora perde a garantia do §5.
@@ -136,3 +168,48 @@ contrato o expõe. Leitor que parseia markdown por fora perde a garantia do §5.
   `sabor` ou `dona` alterado, mudança de significado de um campo existente. A entrada do
   CHANGELOG da leva nomeia a quebra.
 - O leitor confere `schema` antes de ler e recusa versão maior que a que conhece.
+
+## §6. Telemetria — formato do TSV (`ledger.sh export`)
+
+Dono único (decisão 4.518) do arquivo que leva o ledger de sessão para o git. O ledger
+continua local e não versionado; o TSV é o derivado commitável dele.
+
+- **Onde**: `<docsRoot>/_meta/telemetry/`. Um arquivo por lote arquivado,
+  `<casa>--reported-<aaaammdd-hhmmss>.tsv` (`legado--…` para o ledger fora de casa de
+  sessão). Lote exportado nunca é reescrito: o arquivo é imutável depois de criado.
+- **Provisório**: `<casa>--ativos.tsv` traz os eventos ainda não reportados e é regravado
+  a cada `export --ativos`. O fecho do ciclo não o produz.
+- **Linha 1**: `# keelson-telemetry<TAB>1` — o número é a versão do formato. **Linha 2**:
+  o cabeçalho das colunas. Demais linhas: um evento cada, ordenadas por `ts`.
+- **Dez colunas**, separadas por TAB, sem TAB nem quebra de linha dentro de um valor:
+
+| Coluna | Conteúdo |
+|---|---|
+| `ts` | instante do evento, ISO 8601 com offset |
+| `tipo` | tipo do catálogo do ledger |
+| `origem` | papel ou ferramenta que registrou |
+| `slug` | slug da demanda; vazio quando o evento não tem |
+| `gate` | id do gate (`1-7`, `8`, `9`…); só em `gate` |
+| `veredito` | `aprovado` · `reprovado` · `parcial` · `pendente`; só em `gate` |
+| `tentativa` | inteiro ≥ 1 — a rodada do gate para aquelas TASKs; só em `gate` |
+| `task` | ids de TASK separados por vírgula; só em `gate` |
+| `marco` | `largada` · `etapa` · `baseline` · `wave` · `entrega` · `pausa` · `retomada` · `warroom` · `outro`; só em `marco` |
+| `texto` | corpo do evento numa linha |
+
+- Coluna vazia significa "não registrado" — o leitor não deduz veredito nem marco do `texto`.
+- `texto` é prosa do ciclo e pode citar achado de revisão. O export troca por `[redigido]`
+  o valor que tem forma de credencial; a varredura é por padrão, não uma garantia.
+  `ref`, `diff_id` e `diff_id_nota` do evento ficam fora do TSV.
+- **Versão do formato**: coluna nova no fim e valor novo de enum são aditivos; coluna
+  removida, renomeada ou reordenada incrementa o número da linha 1. O `state.sh` declara
+  a degradação `telemetria` para o arquivo de versão que não conhece.
+- **Leitor na mesma máquina**: `ledger.sh <raiz> export --all --ativos --out <pasta do leitor>`
+  entrega a série completa — lotes de todas as sessões e o provisório das abertas — fora do
+  repositório, sem commit e sem depender de fecho. É idempotente: pode rodar a cada leitura.
+- **Ação de pendência**: o leitor que oferece um botão para `pendente.lotes` executa
+  `ledger.sh <raiz> export --all`; os arquivos novos ficam à espera de commit. Sessão aberta
+  não tem ação de máquina — fecha pelo relatório dela (`/keelson:report`).
+- **Plataforma**: bash 3.2+ e awk POSIX — macOS e Linux, os dois provados no CI. No Windows
+  roda sob Git Bash ou WSL, sem prova de CI.
+- **Desligar**: `telemetry.export: false` na ficha. O `export` sem `--out` passa a não
+  escrever nada; `--out` explícito continua valendo.

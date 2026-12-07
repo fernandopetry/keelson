@@ -91,6 +91,10 @@ novo_repo; printf 'upd\n' >> "$PROJ/docs/slug/INDEX.md"; caso so-docs-allow allo
 novo_repo; printf 'x2\n' >> "$PROJ/srcx/f.txt"; caso prefixo-parecido-nao-conta-allow allow
 novo_repo; printf 'r\n' > "$PROJ/README.txt"; caso fora-de-codepaths-allow allow
 
+# --- telemetria exportada sob docsRoot não conta como documentação (4.518) ---
+novo_repo; printf 'b\n' >> "$PROJ/src/app/a.txt"; mkdir -p "$PROJ/docs/_meta/telemetry"; printf 't\n' > "$PROJ/docs/_meta/telemetry/legado--reported-20260901-110000.tsv"; caso codigo-so-com-telemetria-block block
+novo_repo; printf 'b\n' >> "$PROJ/src/app/a.txt"; mkdir -p "$PROJ/docs/_meta/telemetry"; printf 't\n' > "$PROJ/docs/_meta/telemetry/x.tsv"; printf 'upd\n' >> "$PROJ/docs/slug/INDEX.md"; caso codigo-com-telemetria-e-docs-allow allow
+
 # --- docsRoot customizado ---
 novo_repo documentacao; printf 'b\n' >> "$PROJ/src/app/a.txt"; caso docsroot-custom-sem-docs-block block
 novo_repo documentacao; printf 'b\n' >> "$PROJ/src/app/a.txt"; printf 'upd\n' >> "$PROJ/documentacao/slug/INDEX.md"; caso docsroot-custom-com-docs-allow allow

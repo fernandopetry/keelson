@@ -87,7 +87,7 @@ principal.
    só por-clone (run-state + ledger); o continue na outra máquina cai no piso pelo último
    commit.
 3. **Ledger**: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ledger.sh" <raiz> append marco
-   tech-lead <slug>` com o corpo `pausa em <ponto>` (tipo `marco` do catálogo fechado,
+   tech-lead <slug> --marco pausa` com o corpo `pausa em <ponto>` (tipo `marco` do catálogo fechado,
    4.76 — é a marca que o `/keelson:report` desta sessão lê).
 4. **Commit por pathspec** (4.163): `git commit -m "docs(<slug>): pause at <ponto>" --
    <BRIEF>`.

@@ -381,6 +381,26 @@ Pelo relatório de fecho, que é montado a partir de um **ledger** escrito enqua
 eventos acontecem — não de memória no fim. Gate sem evento registrado **não** vira
 "aprovado": vira lacuna nomeada. Perdeu o relatório? `/keelson:report [slug]`.
 
+### O histórico do que o time fez fica guardado em algum lugar?
+
+Fica. O ledger em si é rascunho de sessão e mora em `thoughts/`, fora do git. Mas, ao
+fechar cada entrega, o keelson grava um resumo dele em `<docsRoot>/_meta/telemetry/` —
+um arquivo de texto pequeno por relatório, uma linha por evento — e o commita junto, num
+commit separado (`chore(keelson): telemetry`). É esse histórico que alimenta um painel:
+quantos gates reprovaram, quantas vezes você precisou intervir, quanto tempo levou cada
+etapa.
+
+O arquivo traz o texto curto de cada evento, o que pode incluir o resumo de um achado
+de revisão. Valores com cara de credencial são trocados por `[redigido]` antes de
+gravar. Se o repositório é público ou você prefere não versionar isso, desligue com
+`telemetry.export: false` na [Ficha do projeto](Ficha-do-projeto).
+
+Você não precisa lembrar de nada: cada fecho leva junto o que sessões anteriores
+deixaram sem exportar.
+
+Usou `/keelson:report` em vez do ciclo automático? Ele gera o arquivo mas não commita —
+ao terminar, avisa quais arquivos estão esperando o seu commit.
+
 ### Um checklist de segurança pede OWASP, NIST, MITRE, PTES… O keelson cobre?
 
 Depende do que o item pede. O keelson governa a **escrita e a revisão do código**, então

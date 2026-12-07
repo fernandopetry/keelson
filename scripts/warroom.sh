@@ -93,7 +93,11 @@ campo() { # $1 = nome → valor do marcador
 
 ledger_evento() { # tipo corpo…
   [ -f "$LEDGER" ] || return 0
-  printf '%s\n' "$2" | bash "$LEDGER" "$ROOT" append "$1" warroom "${3:-warroom}" >/dev/null 2>&1 || true
+  if [ "$1" = "marco" ]; then
+    printf '%s\n' "$2" | bash "$LEDGER" "$ROOT" append marco warroom "${3:-warroom}" --marco warroom >/dev/null 2>&1 || true
+  else
+    printf '%s\n' "$2" | bash "$LEDGER" "$ROOT" append "$1" warroom "${3:-warroom}" >/dev/null 2>&1 || true
+  fi
 }
 
 git_ok() { ( cd "$ROOT" && git rev-parse --is-inside-work-tree >/dev/null 2>&1 ); }

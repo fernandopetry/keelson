@@ -16,7 +16,8 @@
 #
 # COMPÕE, nunca re-deriva: nós e arestas vêm do graph.sh (--format=tsv), achados do
 # graph.sh --check e do index-check.sh, pausas do pause.sh, fila de épico do
-# epic-state.sh, runs em andamento do run-state.sh list. Fonte que falha vira item de
+# epic-state.sh, runs em andamento do run-state.sh list, telemetria dos lotes que o
+# ledger.sh export escreveu em <docsRoot>/_meta/telemetry/ (4.518). Fonte que falha vira item de
 # `degradacoes` — o JSON sai mesmo assim; campo que não se mediu não se inventa.
 #
 # Exit: 0 JSON emitido (inclusive degradado) · 2 uso incorreto ou raiz inexistente.
@@ -150,6 +151,47 @@ emit_slug() {
   done
 }
 
+# telemetria exportada pelo `ledger.sh export` (state-contract.md §6): um registro por arquivo
+emit_telemetria() {
+  tdir="$DOCS_ABS/_meta/telemetry"
+  printf 'teldir\t%s\n' "${DOCS%/}/_meta/telemetry"
+  liga="$(bash "$HERE/ficha.sh" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
+  if [ "$liga" = "false" ]; then printf 'telexp\tdesligada\n'; else printf 'telexp\tligada\n'; fi
+  pend="$(bash "$HERE/ledger.sh" "$ROOT" export --pendentes --out "$tdir" 2>/dev/null)"; rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf 'gdegr\ttelemetria\t%s\n' "ledger.sh export --pendentes saiu $rc"
+  else
+    printf '%s\n' "$pend" | awk -F'\t' '
+      $1 == "lote"   { l++; le += $4 }
+      $1 == "ativos" { a++; ae += $3 }
+      END { printf "telpend\t%d\t%d\t%d\t%d\n", l, le, a, ae }'
+  fi
+  [ -d "$tdir" ] || return 0
+  for f in "$tdir"/*.tsv; do
+    [ -f "$f" ] || continue
+    awk -F'\t' -v arq="$(basename "$f")" -v only="$ONLY" '
+      NR == 1 { if ($1 != "# keelson-telemetry" || $2 != "1") { ruim = 1; exit } next }
+      NR == 2 { next }
+      NF != 10 { torto++; next }
+      only != "" && $4 != only { next }
+      {
+        n++
+        if (pri == "" || $1 < pri) pri = $1
+        if ($1 > ult) ult = $1
+        if ($2 ~ /^(gate|decisao|intervencao|fora_de_escopo|pendencia|tracker|marco|wave_sequencial)$/) t[$2]++; else t["outro"]++
+        if ($2 == "gate") { if ($6 ~ /^(aprovado|reprovado|parcial|pendente)$/) g[$6]++; else g["sem"]++ }
+      }
+      END {
+        if (ruim || NR == 0) { printf "gdegr\ttelemetria\tformato desconhecido: %s\n", arq; exit }
+        if (torto) printf "gdegr\ttelemetria\t%d linha(s) fora do formato em %s\n", torto, arq
+        if (only != "" && n == 0) exit
+        printf "tel\t%s\t%d\t%d\t%s\t%s", arq, (arq ~ /--ativos\.tsv$/), n, pri, ult
+        printf "\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d", t["gate"], t["decisao"], t["intervencao"], t["fora_de_escopo"], t["pendencia"], t["tracker"], t["marco"], t["wave_sequencial"], t["outro"]
+        printf "\t%d\t%d\t%d\t%d\t%d\n", g["aprovado"], g["reprovado"], g["parcial"], g["pendente"], g["sem"]
+      }' "$f" 2>/dev/null || printf 'gdegr\ttelemetria\t%s\n' "leitura falhou: $(basename "$f")"
+  done
+}
+
 emit_all() {
   # docsRoot: flag > ficha > `docs` (degradação declarada)
   if [ -z "$DOCS" ]; then
@@ -178,6 +220,8 @@ emit_all() {
     done
     [ -z "$ONLY" ] || [ "${achou:-0}" -eq 1 ] || printf 'gdegr\tslug\t%s\n' "slug não encontrado em $DOCS: $ONLY"
   fi
+
+  [ ! -d "$DOCS_ABS" ] || emit_telemetria
 
   runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -238,6 +282,14 @@ emit_all | awk -F'\t' '
   $1 == "run"   {
     ev = $8; dona = (ev == "processo-vivo" || ev == "ativa") ? "viva" : ((ev == "reportada" || ev == "inativa") ? "morta" : "incerta")
     runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) "}"); next }
+  $1 == "teldir" { teldir = $2; next }
+  $1 == "telexp" { telexp = $2; next }
+  $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) "}"; next }
+  $1 == "tel"   {
+    item = "      {\"arquivo\":" q($2) ",\"provisorio\":" ($3+0 ? "true" : "false") ",\"eventos\":" ($4+0) ",\"primeiro\":" ($5 == "" ? "null" : q($5)) ",\"ultimo\":" ($6 == "" ? "null" : q($6))
+    item = item ",\"por_tipo\":{\"gate\":" ($7+0) ",\"decisao\":" ($8+0) ",\"intervencao\":" ($9+0) ",\"fora_de_escopo\":" ($10+0) ",\"pendencia\":" ($11+0) ",\"tracker\":" ($12+0) ",\"marco\":" ($13+0) ",\"wave_sequencial\":" ($14+0) ",\"outro\":" ($15+0) "}"
+    item = item ",\"gates\":{\"aprovado\":" ($16+0) ",\"reprovado\":" ($17+0) ",\"parcial\":" ($18+0) ",\"pendente\":" ($19+0) ",\"sem_veredito\":" ($20+0) "}}"
+    tels = add(tels, item); next }
   END {
     fecha_slug()
     print "{"
@@ -247,6 +299,7 @@ emit_all | awk -F'\t' '
     print "  \"ref\":\"working-tree\","
     print "  \"slugs\":[" (slugs == "" ? "" : "\n" slugs "\n  ") "],"
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
+    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "]}") ","
     print "  \"degradacoes\":[" gdegr "]"
     print "}"
   }'

@@ -25,6 +25,25 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.235.0] — 2026-12-07
+
+Re-init: none
+
+Decision 4.518 (minor) — the session ledger leaves a small, committed trace, so the history of a project's cycles can be read after the session folder is gone.
+
+### Added
+
+- `ledger.sh <root> export`: writes one TSV per archived ledger batch to `<docsRoot>/_meta/telemetry/` — one line per event. A batch is written once and never rewritten. Credential-shaped values in the event text are replaced by `[redigido]`. `--all` sweeps every session home, `--ativos` adds a provisional file with the events not yet reported, `--pendentes` lists what is still unexported without writing anything.
+- Fixed fields on ledger events: `--gate`, `--veredito`, `--tentativa` and `--task` on `gate` events, `--marco` on `marco` events. Each becomes its own line in the event and its own column in the export, so a reader counts verdicts and retries without parsing prose. Events written without the flags are unchanged.
+- `state.sh --json` gains a `telemetria` block: per exported file, the event count, first and last timestamp, counts by event type and gate verdicts — plus `pendente`, the archived batches and open sessions on this machine that are not exported yet, so a dashboard can show and resolve them. Additive — `schema` stays `1`.
+- `state-contract.md` §6: the contract of the telemetry TSV (columns, enums, format version), the recipe for a reader on the same machine and the supported platforms (macOS and Linux; Windows under Git Bash or WSL, untested in CI).
+
+### Changed
+
+- The delivery of `/keelson:auto` ends with the export of every closed session not exported yet and one extra small commit, `chore(keelson): telemetry`, pushed with the branch. `/keelson:report` and a standalone `/keelson:implement` export the file and list it as awaiting your commit.
+- The export is on by default. Set `telemetry.export: false` in `keelson.config.json` to turn it off; nothing is then written or committed.
+- `doc-guard` no longer counts a telemetry file as documentation of a code change.
+
 ## [0.234.0] — 2026-12-07
 
 Re-init: none

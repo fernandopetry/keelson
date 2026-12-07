@@ -87,7 +87,9 @@ Ou explicitamente:
    cada etapa commitada ao fechar:
    a papelada nunca fica horas fora do git.
 4. **Entrega:** push da branch, **sem PR** — com o relatório de aceitação do PO (a
-   entrega bate com o brief?) e a lista do que ficou pendente para você.
+   entrega bate com o brief?) e a lista do que ficou pendente para você. Um último
+   commit pequeno, `chore(keelson): telemetry`, guarda o histórico do ciclo para
+   painéis (veja [Perguntas frequentes](Perguntas-frequentes)).
 
 Você não precisa ficar olhando. O ciclo não para entre waves para pedir permissão.
 

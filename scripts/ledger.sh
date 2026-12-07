@@ -6,6 +6,8 @@
 #
 # Uso: ledger.sh <raiz-do-repo> append <tipo> <origem> <slug> [--ref <caminho>] [--ts <iso>]
 #                                                             [--diff-id <hash|none>]
+#                                 [--veredito <v>] [--tentativa <N>] [--gate <id>] [--task <id>]…
+#                                 [--marco <m>]
 #      ledger.sh <raiz-do-repo> mark gate <origem> <slug> [--ts <iso>]
 #      ledger.sh <raiz-do-repo> mark despacho <agent> <slug> <task-id> [--ts <iso>]
 #      ledger.sh <raiz-do-repo> mark-read despacho <agent> <slug> <task-id> [--consume]
@@ -13,6 +15,7 @@
 #      ledger.sh <raiz-do-repo> count
 #      ledger.sh <raiz-do-repo> last <tipo> <origem>
 #      ledger.sh <raiz-do-repo> archive [--keep <arquivo>]… [--ts <iso>] [--casa <pasta-da-sessão>]
+#      ledger.sh <raiz-do-repo> export [--casa <pasta-da-sessão> | --all] [--ativos] [--out <dir>]
 #            (`--casa`: mira o ledger de OUTRA casa — a consumida por um report em sessão
 #            nova, 4.479 — em vez da casa corrente + legado; a pasta é a de `latest-for`,
 #            nunca `mv` à mão, que passa por cima da guarda do --keep)
@@ -39,6 +42,15 @@
 #            no mtime). --diff-id explícito substitui (`none` suprime — testes/legado).
 #            Linha `diff_id:` vinda pelo stdin é descartada como a `ts:` — o hash é
 #            medido, nunca escrito de memória.
+#            CAMPOS FIXOS (4.518) — flags opcionais que viram linha própria do evento, para
+#            a telemetria ser contável sem ler prosa; sem flag o evento sai como sempre:
+#              --veredito aprovado|reprovado|parcial|pendente   (só `gate`)
+#              --tentativa <N>   1 = primeira avaliação, 2+ = retry   (só `gate`)
+#              --gate <id>       ex.: 1-7 · 8 · 9 · 10 · 11 · spec · plan · tasks · po · convergencia
+#              --task <id>       repetível — as TASKs que o veredito cobre
+#              --marco largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro  (só `marco`)
+#            `gate` sem --veredito → aviso em stderr, exit 0 (nunca é gate). Linha com uma
+#            dessas chaves vinda pelo stdin é descartada, como `ts:` e `diff_id:`.
 #   mark     grava a marca do despacho: mede AGORA a identidade do escopo do guard da
 #            origem (code-reviewer → review; security-engineer → security) via
 #            `diff-facts.sh --guard`, só na árvore principal (worktree vinculado não
@@ -77,6 +89,21 @@
 #            sobrescreve o log de um report anterior; `.window-offset.*` fica no lugar
 #            (ponteiro de leitura do transcript, 4.239). Log presente sem evento ativo
 #            também arquiva (o pico da próxima rodada não herda o desta).
+#   export   consolida os lotes JÁ ARQUIVADOS (reported-<ts>/) em TSV versionável (4.518) —
+#            um arquivo por lote, `<casa>--reported-<ts>.tsv` (casa legada: `legado--…`), em
+#            <docsRoot>/_meta/telemetry/ (--out substitui). Lote já exportado não é
+#            reescrito: o arquivo nasce uma vez e é byte-idêntico em qualquer branch.
+#            Alvo: a casa corrente e o legado; --casa mira outra; --all varre todas
+#            (é o que o fecho usa: lote de sessão anterior entra junto). --pendentes só
+#            lista, sem escrever, o que falta: `lote<TAB>casa<TAB>reported-<ts><TAB>N`
+#            por lote arquivado sem TSV e `ativos<TAB>casa<TAB>N` por casa com evento
+#            ainda não arquivado (fonte do `state.sh`). --ativos exporta também os
+#            eventos ainda não arquivados em `<casa>--ativos.tsv`, PROVISÓRIO (reescrito a
+#            cada chamada; só para inspeção, nunca para commit). Formato do TSV:
+#            docs/_meta/conventions/state-contract.md (§6). Valor com forma de credencial
+#            no texto sai como `[redigido]`. `telemetry.export: false` na ficha desliga
+#            (sem --out). Só lê o ledger; escreve apenas no diretório de saída.
+#            Não commita: quem commita é o fecho que o chamou.
 #
 # Leitura dupla (carência 4.314): list/count/archive agregam a casa da sessão E a
 # legada quando distintas (legado primeiro — é o trecho mais antigo da sessão que
@@ -160,8 +187,22 @@ case "$ACTION" in
     esac
     case "$ORIGEM" in */*|*" "*) die2 "origem inválida (sem espaço/barra): $ORIGEM" ;; esac
     REF=""; TS=""; DIFFID=""; DIFFID_SET=0
+    VERED=""; TENT=""; GATEID=""; TASKS=""; MARCO=""
     while [ $# -gt 0 ]; do
       case "$1" in
+        --veredito) shift; [ $# -gt 0 ] || die2 "--veredito exige um valor."
+                    case "$1" in aprovado|reprovado|parcial|pendente) VERED="$1" ;;
+                      *) die2 "--veredito fora do enum (aprovado|reprovado|parcial|pendente): $1" ;; esac ;;
+        --tentativa) shift; [ $# -gt 0 ] || die2 "--tentativa exige N."
+                    case "$1" in ''|0|*[!0-9]*) die2 "--tentativa inválida (inteiro ≥ 1): $1" ;; esac; TENT="$1" ;;
+        --gate) shift; [ $# -gt 0 ] || die2 "--gate exige um id."
+                    case "$1" in ''|*[!a-z0-9-]*) die2 "--gate inválido (minúsculas, dígitos e hífen): $1" ;; esac; GATEID="$1" ;;
+        --task) shift; [ $# -gt 0 ] || die2 "--task exige um id."
+                    case "$1" in ''|*[!A-Za-z0-9-]*) die2 "--task inválido: $1" ;; esac
+                    TASKS="${TASKS:+$TASKS,}$1" ;;
+        --marco) shift; [ $# -gt 0 ] || die2 "--marco exige um valor."
+                    case "$1" in largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro) MARCO="$1" ;;
+                      *) die2 "--marco fora do enum (largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro): $1" ;; esac ;;
         --ref) shift; [ $# -gt 0 ] || die2 "--ref exige um caminho."; REF="$1" ;;
         --ts)  shift; [ $# -gt 0 ] || die2 "--ts exige um ISO 8601."; TS="$1" ;;
         --diff-id) shift; [ $# -gt 0 ] || die2 "--diff-id exige um hash (ou none)."; DIFFID="$1"; DIFFID_SET=1 ;;
@@ -169,6 +210,11 @@ case "$ACTION" in
       esac
       shift
     done
+    if [ "$TIPO" != "gate" ] && [ -n "$VERED$TENT$GATEID$TASKS" ]; then die2 "--veredito/--tentativa/--gate/--task só valem para o tipo gate."; fi
+    if [ "$TIPO" != "marco" ] && [ -n "$MARCO" ]; then die2 "--marco só vale para o tipo marco."; fi
+    if [ "$TIPO" = "gate" ] && [ -z "$VERED" ]; then
+      echo "ledger: gate sem --veredito (aprovado|reprovado|parcial|pendente) — o evento entra, mas fica fora da contagem da telemetria; --tentativa, --gate e --task completam (4.518)." >&2
+    fi
     pair="$(stamp "$TS")" || exit 2
     compact="${pair%%	*}"; iso="${pair##*	}"
     # escrita é sempre na casa resolvida com --create (registra o slug no meta)
@@ -222,10 +268,16 @@ case "$ACTION" in
     case "$corpo" in
       "ts: "*|"ts:"*) corpo="$(printf '%s\n' "$corpo" | sed 1d)" ;;
     esac
-    corpo="$(printf '%s\n' "$corpo" | sed '/^diff_id:/d')"
+    # campos fixos (4.518) também são do script: chave vinda pelo stdin sai
+    corpo="$(printf '%s\n' "$corpo" | sed -e '/^diff_id:/d' -e '/^veredito: /d' -e '/^tentativa: /d' -e '/^gate: /d' -e '/^task: /d' -e '/^marco: /d')"
     {
       printf 'ts: %s · tipo: %s · origem: %s · slug: %s\n' "$iso" "$TIPO" "$ORIGEM" "$SLUG"
       if [ -n "$corpo" ]; then printf '%s\n' "$corpo"; fi
+      if [ -n "$GATEID" ]; then printf 'gate: %s\n' "$GATEID"; fi
+      if [ -n "$VERED" ]; then printf 'veredito: %s\n' "$VERED"; fi
+      if [ -n "$TENT" ]; then printf 'tentativa: %s\n' "$TENT"; fi
+      if [ -n "$TASKS" ]; then printf 'task: %s\n' "$TASKS"; fi
+      if [ -n "$MARCO" ]; then printf 'marco: %s\n' "$MARCO"; fi
       if [ -n "$DIFFID" ] && [ -n "$NOTA" ]; then printf '%s\n' "$NOTA"; fi
       if [ -n "$REF" ]; then printf 'ref: %s\n' "$REF"; fi
       if [ -n "$DIFFID" ]; then printf 'diff_id: %s\n' "$DIFFID"; fi
@@ -477,5 +529,123 @@ case "$ACTION" in
     em_cada_casa archive_casa
     exit 0 ;;
 
-  *) die2 "ação desconhecida: $ACTION (use append, mark, mark-read, last, list, count ou archive)" ;;
+  export)
+    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --out)  shift; [ $# -gt 0 ] || die2 "--out exige um diretório."; OUT="$1" ;;
+        --casa) shift; [ $# -gt 0 ] && [ -d "$1" ] || die2 "--casa exige a pasta da sessão (existente)."; CASA="${1%/}" ;;
+        --all)  ALL=1 ;;
+        --ativos) ATIVOS=1 ;;
+        --pendentes) PEND=1; ALL=1 ;;
+        *) die2 "opção desconhecida: $1" ;;
+      esac
+      shift
+    done
+    [ "$ALL" -eq 0 ] || [ -z "$CASA" ] || die2 "use --casa ou --all, não os dois."
+    FICHA="$(cd "$(dirname "$0")" && pwd)/ficha.sh"
+    if [ -z "$OUT" ]; then
+      liga="$(bash "$FICHA" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
+      if [ "$liga" = "false" ]; then echo "telemetria: desligada na ficha (telemetry.export: false) — nada exportado."; exit 0; fi
+      droot="$(bash "$FICHA" "$ROOT" --get docsRoot --default docs 2>/dev/null)" || droot=""
+      [ -n "$droot" ] || droot="docs"
+      case "$droot" in /*) OUT="$droot/_meta/telemetry" ;; *) OUT="$ROOT/$droot/_meta/telemetry" ;; esac
+    fi
+    # consolida os .md de um diretório em TSV no stdout (cabeçalho de formato + colunas)
+    consolida() {
+      printf '# keelson-telemetry\t1\n'
+      printf 'ts\ttipo\torigem\tslug\tgate\tveredito\ttentativa\ttask\tmarco\ttexto\n'
+      for ef in "$1"/*.md; do
+        [ -f "$ef" ] || continue
+        awk '
+          function redige(t,   l, out, pre) {
+            out = ""
+            while (1) {
+              l = tolower(t)
+              if (match(l, /(token|senha|password|passwd|secret|api[_-]?key)[ ]*[=:][ ]*[^ ][^ ][^ ][^ ][^ ][^ ][^ ][^ ][^ ]*/)) {
+                pre = substr(t, RSTART, RLENGTH); sub(/[=:][ ]*[^ ]*$/, "", pre)
+                out = out substr(t, 1, RSTART - 1) pre "=[redigido]"; t = substr(t, RSTART + RLENGTH); continue
+              }
+              if (match(l, /bearer +[a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-]+/)) {
+                out = out substr(t, 1, RSTART - 1) "Bearer [redigido]"; t = substr(t, RSTART + RLENGTH); continue
+              }
+              if (match(t, /eyJ[A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_.-]+/)) {
+                out = out substr(t, 1, RSTART - 1) "[redigido]"; t = substr(t, RSTART + RLENGTH); continue
+              }
+              break
+            }
+            return out t
+          }
+          function campo(h, k,   p, r, q) {
+            p = index(h, k ": "); if (p == 0) return ""
+            r = substr(h, p + length(k) + 2); q = index(r, SEP); if (q > 0) r = substr(r, 1, q - 1)
+            return r
+          }
+          BEGIN { SEP = " \302\267 " }
+          { sub(/\r$/, "") }
+          NR == 1 { ts = campo($0, "ts"); tipo = campo($0, "tipo"); origem = campo($0, "origem"); slug = campo($0, "slug"); next }
+          /^(ref|diff_id|diff_id_nota): / { next }
+          /^gate: /      { gate = substr($0, 7); next }
+          /^veredito: /  { ver = substr($0, 11); next }
+          /^tentativa: / { tent = substr($0, 12); next }
+          /^task: /      { task = substr($0, 7); next }
+          /^marco: /     { marco = substr($0, 8); next }
+          { gsub(/\t/, " "); sub(/^[ ]+/, ""); sub(/[ ]+$/, ""); if ($0 != "") txt = txt (txt == "" ? "" : " ") $0 }
+          END {
+            if (ts == "" || tipo == "") exit
+            printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, tipo, origem, slug, gate, ver, tent, task, marco, redige(txt)
+          }' "$ef"
+      done | sort
+    }
+    novos=0; ja=0; vazio=0
+    exporta_ledger() { # $1 = diretório ledger de uma casa
+      [ -d "$1" ] || return 0
+      if [ "$1" = "$ROOT/thoughts/local/session-ledger" ]; then nome="legado"; else nome="$(basename "$(dirname "$1")")"; fi
+      for lote in "$1"/reported-*/; do
+        lote="${lote%/}"; [ -d "$lote" ] || continue
+        tem=0; for ef in "$lote"/*.md; do [ -f "$ef" ] && { tem=1; break; }; done
+        [ "$tem" = 1 ] || { vazio=$((vazio + 1)); continue; }
+        alvo="$OUT/$nome--$(basename "$lote").tsv"
+        if [ -f "$alvo" ]; then ja=$((ja + 1)); continue; fi
+        if [ "$PEND" -eq 1 ]; then
+          n=0; for ef in "$lote"/*.md; do [ -f "$ef" ] && n=$((n + 1)); done
+          printf 'lote\t%s\t%s\t%d\n' "$nome" "$(basename "$lote")" "$n"; continue
+        fi
+        mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+        consolida "$lote" > "$alvo.tmp.$$" && mv "$alvo.tmp.$$" "$alvo" || { rm -f "$alvo.tmp.$$"; die2 "não consegui escrever $alvo"; }
+        novos=$((novos + 1))
+        printf 'telemetria: exportado %s (%d evento(s))\n' "$alvo" "$(($(wc -l < "$alvo") - 2))"
+      done
+      if [ "$PEND" -eq 1 ]; then
+        n=0; for ef in "$1"/*.md; do [ -f "$ef" ] && n=$((n + 1)); done
+        [ "$n" -eq 0 ] || printf 'ativos\t%s\t%d\n' "$nome" "$n"
+        return 0
+      fi
+      if [ "$ATIVOS" -eq 1 ]; then
+        tem=0; for ef in "$1"/*.md; do [ -f "$ef" ] && { tem=1; break; }; done
+        if [ "$tem" = 1 ]; then
+          mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+          alvo="$OUT/$nome--ativos.tsv"
+          consolida "$1" > "$alvo" || die2 "não consegui escrever $alvo"
+          printf 'telemetria: provisório %s (%d evento(s) ainda não arquivados — não commitar)\n' "$alvo" "$(($(wc -l < "$alvo") - 2))"
+        fi
+      fi
+      return 0
+    }
+    if [ "$ALL" -eq 1 ]; then
+      exporta_ledger "$ROOT/thoughts/local/session-ledger"
+      for c in "$ROOT"/thoughts/local/sessions/*/; do exporta_ledger "${c%/}/ledger"; done
+    elif [ -n "$CASA" ]; then
+      exporta_ledger "$CASA/ledger"
+    else
+      em_cada_casa exporta_ledger
+    fi
+    [ "$PEND" -eq 0 ] || exit 0
+    printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · destino %s\n' "$novos" "$ja" "$OUT"
+    if [ "$novos" -gt 0 ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 && git -C "$ROOT" check-ignore -q "$OUT" 2>/dev/null; then
+      echo "telemetria: AVISO — $OUT está coberto pelo .gitignore; os arquivos não entram no commit." >&2
+    fi
+    exit 0 ;;
+
+  *) die2 "ação desconhecida: $ACTION (use append, mark, mark-read, last, list, count, archive ou export)" ;;
 esac

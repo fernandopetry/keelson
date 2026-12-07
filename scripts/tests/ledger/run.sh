@@ -462,6 +462,96 @@ total=$((total + 1))
 lg "" "$R9" mark gate qa slug-a >/dev/null 2>&1
 [ $? -eq 2 ] && ok despacho-nao-toca-mark-gate || falha despacho-nao-toca-mark-gate
 
+# --- campos fixos (4.518): linha própria só com a flag; enum validado; stdin não os forja ---
+RF="$TMP/repo-campos"; mkdir -p "$RF"
+caso() { total=$((total + 1)); if [ "$2" = "$3" ]; then ok "$1"; else falha "$1: esperado [$3] obtido [$2]"; fi; }
+
+f="$(printf 'gate 1-7 wave 2: REPROVADO (DRY)\n' | lg "" "$RF" append gate code-reviewer s1 --ts "2026-09-01T10:00:00-0300" --gate 1-7 --veredito reprovado --tentativa 1 --task TASK-001-002 --task TASK-001-003 --ref docs/x.md --diff-id abc 2>/dev/null)"
+caso campos-ordem "$(cat "$f")" "ts: 2026-09-01T10:00:00-0300 · tipo: gate · origem: code-reviewer · slug: s1
+gate 1-7 wave 2: REPROVADO (DRY)
+gate: 1-7
+veredito: reprovado
+tentativa: 1
+task: TASK-001-002,TASK-001-003
+ref: docs/x.md
+diff_id: abc"
+
+f="$(printf 'corpo\nveredito: aprovado\nmarco: entrega\ngate: 9\n' | lg "" "$RF" append gate qa s1 --ts "2026-09-01T10:01:00-0300" --veredito parcial 2>/dev/null)"
+caso campos-stdin-nao-forja "$(sed -n '2,$p' "$f")" "corpo
+veredito: parcial"
+
+err="$(printf 'x\n' | lg "" "$RF" append gate qa s1 --ts "2026-09-01T10:02:00-0300" 2>&1 >/dev/null)"; rc=$?
+total=$((total + 1)); if [ "$rc" -eq 0 ] && printf '%s' "$err" | grep -q 'gate sem --veredito'; then ok campos-gate-sem-veredito-avisa-exit-0; else falha "campos-gate-sem-veredito-avisa-exit-0: rc=$rc [$err]"; fi
+
+f="$(printf 'Largada do ciclo\n' | lg "" "$RF" append marco tech-lead s1 --ts "2026-09-01T09:00:00-0300" --marco largada 2>/dev/null)"
+caso campos-marco "$(sed -n '2,$p' "$f")" "Largada do ciclo
+marco: largada"
+
+for args in "gate qa s1 --veredito talvez" "gate qa s1 --tentativa 0" "gate qa s1 --gate Oito" "marco tl s1 --veredito aprovado" "decisao tl s1 --marco wave" "marco tl s1 --marco fim"; do
+  total=$((total + 1))
+  # shellcheck disable=SC2086
+  printf 'x\n' | lg "" "$RF" append $args >/dev/null 2>&1; rc=$?
+  if [ "$rc" -eq 2 ]; then ok "campos-recusa: $args"; else falha "campos-recusa: $args (rc=$rc)"; fi
+done
+
+# --- export (4.518): um TSV por lote arquivado, nunca reescrito, só lê o ledger ---
+printf 'token de acesso: token=abcdef123456 no log\n' | lg "" "$RF" append pendencia tech-lead s1 --ts "2026-09-01T10:03:00-0300" >/dev/null 2>&1
+OUTD="$TMP/out"
+out="$(lg "" "$RF" export --out "$OUTD" 2>&1)"
+total=$((total + 1)); if printf '%s' "$out" | grep -q '0 arquivo(s) novo(s)' && [ ! -d "$OUTD" ]; then ok export-sem-lote-nao-escreve; else falha "export-sem-lote-nao-escreve: [$out]"; fi
+
+lg "" "$RF" archive --ts "2026-09-01T11:00:00-0300" >/dev/null 2>&1
+caso export-pendentes-lista-lote "$(lg "" "$RF" export --pendentes --out "$OUTD" 2>&1)" "lote	legado	reported-20260901-110000	5"
+total=$((total + 1)); if [ ! -d "$OUTD" ]; then ok export-pendentes-nao-escreve; else falha export-pendentes-nao-escreve; fi
+out="$(lg "" "$RF" export --out "$OUTD" 2>&1)"
+T1="$OUTD/legado--reported-20260901-110000.tsv"
+total=$((total + 1)); if [ -f "$T1" ] && printf '%s' "$out" | grep -q '1 arquivo(s) novo(s) · 0 já exportado(s)'; then ok export-um-arquivo-por-lote; else falha "export-um-arquivo-por-lote: [$out]"; fi
+caso export-cabecalho "$(sed -n '1,2p' "$T1")" "# keelson-telemetry	1
+ts	tipo	origem	slug	gate	veredito	tentativa	task	marco	texto"
+caso export-linha-gate "$(grep 'code-reviewer' "$T1")" "2026-09-01T10:00:00-0300	gate	code-reviewer	s1	1-7	reprovado	1	TASK-001-002,TASK-001-003		gate 1-7 wave 2: REPROVADO (DRY)"
+caso export-linha-marco "$(grep 'Largada do ciclo' "$T1")" "2026-09-01T09:00:00-0300	marco	tech-lead	s1					largada	Largada do ciclo"
+caso export-ordenado "$(sed -n '3p' "$T1" | cut -f1)" "2026-09-01T09:00:00-0300"
+caso export-dez-colunas "$(awk -F'\t' 'NR > 1 && NF != 10' "$T1" | wc -l | tr -d ' ')" "0"
+total=$((total + 1)); if grep -q 'token=\[redigido\] no log' "$T1" && ! grep -q 'abcdef123456' "$T1"; then ok export-redige-credencial; else falha "export-redige-credencial: $(grep pendencia "$T1")"; fi
+
+antes="$(cksum < "$T1")"
+printf 'depois do lote\n' | lg "" "$RF" append decisao tech-lead s1 --ts "2026-09-01T12:00:00-0300" >/dev/null 2>&1
+out="$(lg "" "$RF" export --out "$OUTD" 2>&1)"
+total=$((total + 1)); if [ "$(cksum < "$T1")" = "$antes" ] && printf '%s' "$out" | grep -q '0 arquivo(s) novo(s) · 1 já exportado(s)'; then ok export-lote-nunca-reescrito; else falha "export-lote-nunca-reescrito: [$out]"; fi
+caso export-pendentes-so-ativos "$(lg "" "$RF" export --pendentes --out "$OUTD" 2>&1)" "ativos	legado	1"
+lg "" "$RF" export --out "$OUTD" --ativos >/dev/null 2>&1
+total=$((total + 1)); if grep -q 'depois do lote' "$OUTD/legado--ativos.tsv" 2>/dev/null; then ok export-ativos-provisorio; else falha export-ativos-provisorio; fi
+
+led_antes="$(cd "$RF/thoughts" && find . -type f -exec cksum {} + | sort)"
+lg "" "$RF" export --out "$TMP/out2" --all --ativos >/dev/null 2>&1
+caso export-nao-toca-o-ledger "$(cd "$RF/thoughts" && find . -type f -exec cksum {} + | sort)" "$led_antes"
+
+# destino default e chave de desligar (ficha)
+if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
+  printf '{"docsRoot": "documentos"}\n' > "$RF/keelson.config.json"
+  lg "" "$RF" export >/dev/null 2>&1
+  total=$((total + 1)); if [ -f "$RF/documentos/_meta/telemetry/legado--reported-20260901-110000.tsv" ]; then ok export-destino-da-ficha; else falha export-destino-da-ficha; fi
+  rm -rf "$RF/documentos"
+  printf '{"docsRoot": "documentos", "telemetry": {"export": false}}\n' > "$RF/keelson.config.json"
+  out="$(lg "" "$RF" export 2>&1)"
+  total=$((total + 1)); if [ ! -d "$RF/documentos" ] && printf '%s' "$out" | grep -q 'desligada na ficha'; then ok export-desligado-na-ficha; else falha "export-desligado-na-ficha: [$out]"; fi
+else
+  echo "skip export-ficha (sem python3 nem jq)"
+fi
+
+# casa de sessão: o nome do arquivo carrega a casa
+RG="$TMP/repo-casa"; mkdir -p "$RG"
+printf 'x\n' | lg sessao-exp "$RG" append marco tech-lead s2 --ts "2026-09-02T09:00:00-0300" --marco wave >/dev/null 2>&1
+lg sessao-exp "$RG" archive --ts "2026-09-02T10:00:00-0300" >/dev/null 2>&1
+lg sessao-exp "$RG" export --out "$TMP/out3" >/dev/null 2>&1
+achou=""
+for arq in "$TMP/out3"/*--reported-20260902-100000.tsv; do
+  [ -f "$arq" ] || continue
+  case "$(basename "$arq")" in legado--*) ;; *) achou="sim" ;; esac
+done
+total=$((total + 1)); if [ "$achou" = "sim" ]; then ok export-nome-com-casa; else falha "export-nome-com-casa: $(find "$TMP/out3" -type f 2>/dev/null)"; fi
+total=$((total + 1)); lg "" "$RG" export --all --casa "$RG" >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok export-casa-e-all-recusa; else falha export-casa-e-all-recusa; fi
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "ledger: $fail de $total casos falharam"

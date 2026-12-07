@@ -6,7 +6,8 @@
 # então a suíte prova a composição: contagem por status com valor de atributo com espaço
 # seguido de outra chave, waves concluídas, sabores de brief, pausa aberta, fila de épico,
 # régua de dona nos runs, degradações declaradas, filtro por slug, JSON válido com
-# caractere que exige escape, determinismo byte a byte e leitura sem escrita.
+# caractere que exige escape, determinismo byte a byte, leitura sem escrita e o bloco
+# `telemetria` lido dos lotes que o `ledger.sh export` escreve (4.518).
 #
 # Uso: scripts/tests/state/run.sh
 # Exit: 0 tudo verde · 1 alguma divergência. Bash 3.2-compatível.
@@ -159,6 +160,35 @@ if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
   tem "slug da ficha listado" "$outf" '{"slug":"beta",'
 else
   echo "skip ficha (sem python3 nem jq)"
+fi
+
+# ---------- telemetria (4.518): lotes exportados pelo ledger.sh export ----------
+LG="$HERE/../../ledger.sh"
+R3="$TMP/proj3"; mkdir -p "$R3/docs/alfa/specs"
+tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0},"lotes":[]},'
+lg3() { limpo bash "$LG" "$R3" "$@" >/dev/null 2>&1; }
+printf 'gate 9 ok\n'   | lg3 append gate qa alfa --ts "2026-09-01T10:00:00-0300" --gate 9 --veredito aprovado
+printf 'gate 1-7\n'    | lg3 append gate code-reviewer alfa --ts "2026-09-01T10:05:00-0300" --gate 1-7 --veredito reprovado --tentativa 1
+printf 'sem campo\n'   | lg3 append gate qa beta --ts "2026-09-01T10:06:00-0300"
+printf 'largada\n'     | lg3 append marco tech-lead alfa --ts "2026-09-01T09:00:00-0300" --marco largada
+lg3 archive --ts "2026-09-01T11:00:00-0300"
+printf 'depois\n'      | lg3 append decisao tech-lead alfa --ts "2026-09-01T12:00:00-0300"
+tem "telemetria: pendência antes do export (1 lote, 1 sessão aberta)" "$(st "$R3" --json --docs-root docs)" '"pendente":{"lotes":1,"eventos_em_lotes":4,"sessoes_abertas":1,"eventos_abertos":1}'
+nao_tem "telemetria: medir a pendência não escreve" "$(ls "$R3/docs")" '_meta'
+lg3 export --out "$R3/docs/_meta/telemetry" --ativos
+outt="$(st "$R3" --json --docs-root docs)"
+tem "telemetria: lote exportado sai da pendência; sessão aberta fica" "$outt" '"pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":1,"eventos_abertos":1}'
+tem "telemetria: lote arquivado com contagens" "$outt" '{"arquivo":"legado--reported-20260901-110000.tsv","provisorio":false,"eventos":4,"primeiro":"2026-09-01T09:00:00-0300","ultimo":"2026-09-01T10:06:00-0300","por_tipo":{"gate":3,"decisao":0,"intervencao":0,"fora_de_escopo":0,"pendencia":0,"tracker":0,"marco":1,"wave_sequencial":0,"outro":0},"gates":{"aprovado":1,"reprovado":1,"parcial":0,"pendente":0,"sem_veredito":1}}'
+tem "telemetria: arquivo de ativos é provisório" "$outt" '{"arquivo":"legado--ativos.tsv","provisorio":true,"eventos":1,'
+tem "telemetria: --slug restringe os eventos" "$(st "$R3" --json --docs-root docs --slug alfa)" '"provisorio":false,"eventos":3,'
+printf 'outra coisa\n' > "$R3/docs/_meta/telemetry/estranho.tsv"
+outt="$(st "$R3" --json --docs-root docs)"
+tem "telemetria: formato desconhecido degrada declarando" "$outt" '{"fonte":"telemetria","motivo":"formato desconhecido: estranho.tsv"}'
+: > "$R3/docs/_meta/telemetry/vazio.tsv"
+tem "telemetria: arquivo vazio degrada declarando" "$(st "$R3" --json --docs-root docs)" '"motivo":"formato desconhecido: vazio.tsv"}'
+nao_tem "telemetria: arquivo de formato desconhecido não vira lote" "$outt" '"arquivo":"estranho.tsv"'
+if command -v python3 >/dev/null 2>&1; then
+  printf '%s' "$outt" | python3 -I -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null && ok "telemetria: JSON válido" || bad "telemetria: JSON válido"
 fi
 
 outx="$(st "$R" --json --docs-root docs --slug nao-ha)"
