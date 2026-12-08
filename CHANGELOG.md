@@ -25,6 +25,27 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.237.0] — 2026-12-07
+
+Re-init: none
+
+Decision 4.521 (minor) — what the first external reader of `state.sh --json` found missing.
+
+### Added
+
+- `state.sh --json`: `titulo` on each slug, SPEC and PLAN (the H1 of the artifact, `null` when it is not in the canonical form), and `estado` on each SPEC, PLAN and BRIEF — the written `Status` translated to one closed vocabulary (`preparando`, `aguardando`, `pronto`, `em_andamento`, `concluido`, `cancelado`, `substituido`, `outro`). `status` stays verbatim. The table lives in `index-contract.md`.
+- `state.sh --sem-processos` (and `run-state.sh list --sem-processos`) for a reader that cannot see the processes of the project's machine, such as a container: process evidence is not consulted, each run carries `processos_medidos: false`, and inactivity alone reports `dona: incerta` instead of `morta`.
+- `estimativa.calibracao[].realizado` gains `parede_min` and `trabalho_min`, the measured duration of the calibration line in minutes (`null` when the line does not state it in a readable form).
+
+### Changed
+
+- `run-state.sh list` prints a tenth column, `processos` (`medido` or `nao-medido`). The first nine are unchanged.
+- `estimate-facts.sh`: the `calibracao` record gains two trailing columns.
+
+### Fixed
+
+- `ledger.sh export --all --ativos` wrote both the stalled-session snapshot and the provisional file for the same session, with the same events. It now decides once per session — snapshot for a stalled one, provisional file for the others — and removes the leftover of the other kind. A snapshot left behind by a session that resumed writing is removed too.
+
 ## [0.236.0] — 2026-12-07
 
 Re-init: none

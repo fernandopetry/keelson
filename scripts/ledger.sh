@@ -15,7 +15,7 @@
 #      ledger.sh <raiz-do-repo> count
 #      ledger.sh <raiz-do-repo> last <tipo> <origem>
 #      ledger.sh <raiz-do-repo> archive [--keep <arquivo>]… [--ts <iso>] [--casa <pasta-da-sessão>]
-#      ledger.sh <raiz-do-repo> export [--casa <pasta-da-sessão> | --all] [--ativos] [--out <dir>]
+#      ledger.sh <raiz-do-repo> export [--casa <pasta-da-sessão> | --all] [--ativos] [--pendentes] [--out <dir>] [--abandonada-dias N]
 #            (`--casa`: mira o ledger de OUTRA casa — a consumida por um report em sessão
 #            nova, 4.479 — em vez da casa corrente + legado; a pasta é a de `latest-for`,
 #            nunca `mv` à mão, que passa por cima da guarda do --keep)
@@ -102,10 +102,15 @@
 #            sessão parada há 1+ dia (--abandonada-dias N), com ou sem run que ela
 #            deixou aberto, tem os eventos ativos fotografados em `<casa>--abandonada.tsv`
 #            (4.520): a casa não é arquivada nem marcada, a foto só é regravada se o
-#            conteúdo mudou e some quando a casa deixa de ter evento ativo; casa já
-#            fotografada sai do `ativos` do --pendentes. --ativos exporta também os
+#            conteúdo mudou; casa já fotografada sai do `ativos` do --pendentes. A foto
+#            segue o estado da casa NESTA execução, nunca a existência do arquivo (4.521):
+#            sem evento ativo, com escrita recente ou sendo a casa da sessão corrente, a
+#            foto que sobrou em --out é removida. --ativos exporta também os
 #            eventos ainda não arquivados em `<casa>--ativos.tsv`, PROVISÓRIO (reescrito a
-#            cada chamada; só para inspeção, nunca para commit). Formato do TSV:
+#            cada chamada; só para inspeção, nunca para commit). Com --all, uma casa sai
+#            como foto OU como provisório, nunca os dois (4.521): a casa parada fica só
+#            com a foto, e o provisório que sobrou dela — ou de casa sem evento ativo — é
+#            removido; sem --all, --ativos não toca em foto nem remove nada. Formato do TSV:
 #            docs/_meta/conventions/state-contract.md (§6). Valor com forma de credencial
 #            no texto sai como `[redigido]`. `telemetry.export: false` na ficha desliga
 #            (sem --out). Só lê o ledger; escreve apenas no diretório de saída.
@@ -650,15 +655,10 @@ case "$ACTION" in
     }
     # foto da casa abandonada (4.520): eventos ativos de casa parada há DIAS+ dias — run
     # ou warroom que ela deixou aberto não a segura. Não arquiva nem marca a casa: o relatório
-    # dela continua possível. Regravada só se mudou; removida sem ativo ou quando ela volta.
+    # dela continua possível. Regravada só se mudou. Quem decide SE a casa é foto é o
+    # chamador (4.521), uma vez por casa por execução — aqui só se grava ou mantém.
     foto_casa() { # $1 = ledger da casa · $2 = nome
-      fcasa="$(dirname "$1")"; falvo="$OUT/$2--abandonada.tsv"
-      ftem=0; for ef in "$1"/*.md; do [ -f "$ef" ] && { ftem=1; break; }; done
-      if [ "$ftem" != 1 ]; then
-        if [ -f "$falvo" ]; then rm -f "$falvo"; printf 'telemetria: foto removida %s (a casa não tem mais evento ativo)\n' "$falvo"; fi
-        return 0
-      fi
-      [ -z "$(find "$fcasa" -type f -mtime "-$DIAS" 2>/dev/null | sed -n 1p)" ] || return 0
+      falvo="$OUT/$2--abandonada.tsv"
       mkdir -p "$OUT" || die2 "não consegui criar $OUT"
       consolida "$1" > "$falvo.tmp.$$" || { rm -f "$falvo.tmp.$$"; die2 "não consegui escrever $falvo"; }
       if [ -f "$falvo" ] && cmp -s "$falvo.tmp.$$" "$falvo"; then rm -f "$falvo.tmp.$$"; ja=$((ja + 1)); return 0; fi
@@ -696,19 +696,32 @@ case "$ACTION" in
         [ "$n" -eq 0 ] || [ "$n" -eq "$fn" ] || printf 'ativos\t%s\t%d\n' "$nome" "$n"
         return 0
       fi
+      # UMA decisão por casa por execução (4.521): a casa está parada AGORA? — nunca "existe
+      # arquivo de foto". Parada = --all, casa de outra sessão, com evento ativo, sem escrita
+      # há DIAS+ dias. Foto e provisório saem dessa mesma resposta: nunca os dois.
+      tem=0; for ef in "$1"/*.md; do [ -f "$ef" ] && { tem=1; break; }; done
+      parada=0
+      if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ] && [ "$tem" = 1 ] && [ "$1" != "$LDIR" ] \
+        && [ -z "$(find "$(dirname "$1")" -type f -mtime "-$DIAS" 2>/dev/null | sed -n 1p)" ]; then parada=1; fi
       if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ]; then
-        if [ "$1" != "$LDIR" ]; then foto_casa "$1" "$nome"
-        elif [ -f "$OUT/$nome--abandonada.tsv" ]; then # a casa voltou a trabalhar: não é mais foto de parada
-          rm -f "$OUT/$nome--abandonada.tsv"; printf 'telemetria: foto removida %s (a sessão retomou)\n' "$OUT/$nome--abandonada.tsv"
+        falvo="$OUT/$nome--abandonada.tsv"
+        if [ "$parada" = 1 ]; then foto_casa "$1" "$nome"
+        elif [ -f "$falvo" ]; then
+          if [ "$tem" != 1 ]; then fmotivo="a casa não tem mais evento ativo"
+          elif [ "$1" = "$LDIR" ]; then fmotivo="a sessão retomou"   # a casa voltou a trabalhar: não é mais foto de parada
+          else fmotivo="a casa voltou a ter escrita"; fi
+          rm -f "$falvo"; printf 'telemetria: foto removida %s (%s)\n' "$falvo" "$fmotivo"
         fi
       fi
       if [ "$ATIVOS" -eq 1 ]; then
-        tem=0; for ef in "$1"/*.md; do [ -f "$ef" ] && { tem=1; break; }; done
-        if [ "$tem" = 1 ]; then
+        alvo="$OUT/$nome--ativos.tsv"
+        if [ "$tem" = 1 ] && [ "$parada" = 0 ]; then
           mkdir -p "$OUT" || die2 "não consegui criar $OUT"
-          alvo="$OUT/$nome--ativos.tsv"
           consolida "$1" > "$alvo" || die2 "não consegui escrever $alvo"
           printf 'telemetria: provisório %s (%d evento(s) ainda não arquivados — não commitar)\n' "$alvo" "$(($(wc -l < "$alvo") - 2))"
+        elif [ "$ALL" -eq 1 ] && [ -f "$alvo" ]; then   # sobra de execução anterior: contaria os eventos em dobro
+          if [ "$parada" = 1 ]; then pmotivo="a casa virou foto de parada"; else pmotivo="a casa não tem mais evento ativo"; fi
+          rm -f "$alvo"; printf 'telemetria: provisório removido %s (%s)\n' "$alvo" "$pmotivo"
         fi
       fi
       return 0

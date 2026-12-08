@@ -300,6 +300,58 @@ kill "$PVIVO4" 2>/dev/null; wait "$PVIVO4" 2>/dev/null
 if [ "$rc" -eq 3 ] && [ "$rc2" -eq 0 ] && printf '%s' "$out2" | grep -q '^posse: assumida' && grep -q '^sessao: sessao-nova' "$RC4"/thoughts/local/sessions/*/run-state-claim-slug.md && grep -q 'FORCE=1' "$RC4"/thoughts/local/sessions/*/run-state-claim-slug.md; then ok claim-force-assume-com-processo-vivo
 else falha "claim-force-assume-com-processo-vivo: rc=$rc rc2=$rc2 [$out2]"; fi
 
+# --- list --sem-processos (4.521): leitor que não enxerga os processos da dona ---
+RL="$TMP/repo-list"; mkdir -p "$RL"
+DL="$(env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=sessao-lista-4521 bash "$SD" "$RL" dir --create --ts "2026-12-07T10:00:00-0300" 2>/dev/null)"
+rs sessao-lista-4521 "$RL" init list-slug PLAN-001 2 "wave 1" >/dev/null 2>&1
+find "$DL" -type f -exec touch -t 202612010000 {} +
+agora_l=$(( $(date -r "$DL/run-state-list-slug.md" +%s) + 600 ))
+nove="$(printf 'run\tlist-slug\tPLAN-001\t0\t2\tsessao-lista-4521\t%s\tativa\t10' "${DL#"$RL"/}")"
+# sem a flag: nove colunas como antes + 10ª `medido`
+total=$((total + 1))
+out="$(rs "" "$RL" list --now "$agora_l" 2>/dev/null)"; rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "$nove	medido" ] && [ "$(printf '%s\n' "$out" | awk -F'\t' '{print NF}')" = "10" ]; then ok list-decima-coluna-medido
+else falha "list-decima-coluna-medido: rc=$rc [$out]"; fi
+# com a flag e SEM processo: mesmas nove colunas, 10ª `nao-medido`
+total=$((total + 1))
+out="$(rs "" "$RL" list --now "$agora_l" --sem-processos 2>/dev/null)"; rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "$nove	nao-medido" ]; then ok list-sem-processos-nao-medido
+else falha "list-sem-processos-nao-medido: rc=$rc [$out]"; fi
+# processo vivo carregando o id da dona: sem a flag é processo-vivo; com a flag a régua não
+# consulta processos — a classe cai na inatividade (ativa/inativa pelo limiar), nunca processo-vivo
+( exec -a "claude --keelson-teste sessao-lista-4521" sleep 20 ) & PVIVOL=$!
+total=$((total + 1))
+out="$(rs "" "$RL" list --now "$agora_l" 2>/dev/null)"
+out2="$(rs "" "$RL" list --now "$agora_l" --sem-processos 2>/dev/null)"
+out3="$(rs "" "$RL" list --now "$agora_l" --stale-min 5 --sem-processos 2>/dev/null)"
+# o claim do mesmo run continua vendo o processo (a régua dele não mudou)
+out4="$(rs sessao-nova "$RL" claim list-slug --stale-min 0 --check 2>/dev/null)"; rc4=$?
+kill "$PVIVOL" 2>/dev/null; wait "$PVIVOL" 2>/dev/null
+if [ "$(printf '%s\n' "$out" | cut -f8-10)" = "processo-vivo	-	medido" ] && [ "$out2" = "$nove	nao-medido" ] \
+   && [ "$(printf '%s\n' "$out3" | cut -f8-10)" = "inativa	10	nao-medido" ] \
+   && [ "$rc4" -eq 3 ] && [ "$out4" = "posse: recusada · processo vivo carrega o id da dona (sessao-lista-4521) — a sessão pode estar em execução. Morta de verdade? FORCE=1 assume de propósito (4.431)." ]; then ok list-sem-processos-ignora-processo-vivo
+else falha "list-sem-processos-ignora-processo-vivo: [$out] [$out2] [$out3] rc4=$rc4 [$out4]"; fi
+# claim NÃO aceita a flag (com e sem --check): erro de uso, nada escrito
+total=$((total + 1))
+antes_l="$(cat "$DL/run-state-list-slug.md")"
+err="$(rs sessao-nova "$RL" claim list-slug --sem-processos 2>&1 >/dev/null)"; rc=$?
+err2="$(rs sessao-nova "$RL" claim list-slug --check --sem-processos 2>&1 >/dev/null)"; rc2=$?
+if [ "$rc" -eq 2 ] && [ "$rc2" -eq 2 ] && [ "$err" = "ERRO: opção desconhecida: --sem-processos" ] && [ "$err2" = "$err" ] \
+   && [ "$(cat "$DL/run-state-list-slug.md")" = "$antes_l" ]; then ok claim-recusa-sem-processos
+else falha "claim-recusa-sem-processos: rc=$rc rc2=$rc2 [$err] [$err2]"; fi
+# saída do claim inalterada, literal (sem processo): inatividade medida pela mesma régua
+total=$((total + 1))
+out="$(rs sessao-nova "$RL" claim list-slug --check 2>/dev/null)"; rc=$?
+inat_l="$(printf '%s' "$out" | sed -n 's/.* · inatividade \([0-9][0-9]*\)min (limiar 20min) · .*/\1/p')"
+want="posse: assumivel · dona sessao-lista-4521 · inatividade ${inat_l}min (limiar 20min) · run $RL/thoughts/local/sessions/${DL##*/}//run-state-list-slug.md"
+if [ "$rc" -eq 0 ] && [ -n "$inat_l" ] && [ "$out" = "$want" ]; then ok claim-check-saida-inalterada
+else falha "claim-check-saida-inalterada: rc=$rc [$out] want [$want]"; fi
+total=$((total + 1))
+out="$(rs sessao-nova "$RL" claim list-slug --stale-min 999999999 2>/dev/null)"; rc=$?
+want="posse: recusada · casa da dona (sessao-lista-4521) ativa há ${inat_l}min (limiar 999999999min) — sem evidência de morte, escale ao humano (4.251)"
+if [ "$rc" -eq 3 ] && [ "$out" = "$want" ] && [ "$(cat "$DL/run-state-list-slug.md")" = "$antes_l" ]; then ok claim-recusa-saida-inalterada
+else falha "claim-recusa-saida-inalterada: rc=$rc [$out]"; fi
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "run-state: $fail de $total casos falharam"

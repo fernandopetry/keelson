@@ -11,7 +11,7 @@
 #      run-state.sh <raiz-do-repo> remove <slug>
 #      run-state.sh <raiz-do-repo> show <slug>
 #      run-state.sh <raiz-do-repo> claim <slug> [--stale-min N] [--check]
-#      run-state.sh <raiz-do-repo> list [--stale-min N] [--now <epoch>]
+#      run-state.sh <raiz-do-repo> list [--stale-min N] [--now <epoch>] [--sem-processos]
 #
 #   open       abre o run NA LARGADA do /keelson:auto (decisão 4.348), antes de
 #              existir PLAN: mesmas chaves canônicas com `plan: —` (lacuna
@@ -49,11 +49,17 @@
 #   list       lista os runs em_andamento de TODAS as casas (sessões e legado), sem slug e
 #              sem identidade de sessão — read-only, a dona continua sendo quem escreveu
 #              (4.517). Uma linha TSV por run, ordenada:
-#                run<TAB>slug<TAB>plan<TAB>waves_concluidas<TAB>waves_total<TAB>sessao<TAB>casa<TAB>evidencia<TAB>inatividade_min
+#                run<TAB>slug<TAB>plan<TAB>waves_concluidas<TAB>waves_total<TAB>sessao<TAB>casa<TAB>evidencia<TAB>inatividade_min<TAB>processos
 #              `casa` relativa à raiz; `evidencia` é a classe medida pela MESMA régua do
 #              claim: processo-vivo · reportada · ativa (inatividade < --stale-min) ·
 #              inativa (≥ --stale-min) · sem-medida. `inatividade_min` é `-` quando a
-#              classe não a mede. --now fixa o "agora" (teste).
+#              classe não a mede. `processos` (10ª coluna, sempre a última) declara se a
+#              prova de vida por processo entrou na medida: `medido` · `nao-medido`.
+#              --now fixa o "agora" (teste). --sem-processos (4.521, só no list) é para o
+#              leitor que não enxerga os processos da dona (ex.: dentro de container): a
+#              régua pula a consulta de processos, a classe nunca sai `processo-vivo` e a
+#              coluna sai `nao-medido` — as classes são as mesmas, e quem lê decide o que
+#              fazer com `inativa` + `nao-medido` (ausência de processo não foi medida).
 #
 # Leitura dupla (carência 4.314): wave-done/close/show operam no arquivo da casa
 # da sessão quando ele existe, senão no caminho legado — um run iniciado antes do
@@ -73,7 +79,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,75p' "$0" | sed 's/^# \{0,1\}//'; }
 
 ROOT="${1:-}"
 [ -n "$ROOT" ] || { usage >&2; exit 2; }
@@ -108,15 +114,16 @@ resolve_leitura() { # F = arquivo da casa da sessão se existe, senão o legado
   [ -f "$d/run-state-$SLUG.md" ] && F="$d/run-state-$SLUG.md"
 }
 
-# julga_dona CASA DONO ALVO STALE [AGORA] — a régua de evidência de morte da dona (4.396),
-# dona única: o claim decide a posse com ela e o list a expõe (4.517). Só mede, nunca escreve.
+# julga_dona CASA DONO ALVO STALE [AGORA] [PROCESSOS] — a régua de evidência de morte da dona
+# (4.396), dona única: o claim decide a posse com ela e o list a expõe (4.517). Só mede, nunca
+# escreve. PROCESSOS = `nao` pula a prova de vida (c) — só o `list --sem-processos` passa (4.521).
 # Devolve em J_CLASSE: processo-vivo (c) · reportada (a) · ativa | inativa (b) · sem-medida ·
 # sem-mtime; J_INAT (minutos, só em ativa/inativa) e J_RECENTE (arquivo medido).
 julga_dona() {
-  j_casa="$1"; j_dono="$2"; j_alvo="$3"; j_stale="$4"; j_agora="${5:-}"
+  j_casa="$1"; j_dono="$2"; j_alvo="$3"; j_stale="$4"; j_agora="${5:-}"; j_proc="${6:-sim}"
   J_CLASSE=""; J_INAT=""; J_RECENTE=""
   # (c) processo vivo carregando o id da dona → prova de vida
-  if [ "$j_dono" != "desconhecida" ] && pgrep -f -- "$j_dono" >/dev/null 2>&1; then J_CLASSE="processo-vivo"; return 0; fi
+  if [ "$j_proc" != "nao" ] && [ "$j_dono" != "desconhecida" ] && pgrep -f -- "$j_dono" >/dev/null 2>&1; then J_CLASSE="processo-vivo"; return 0; fi
   # (a) casa reportada
   if [ "$j_casa" != "$DIR_LEG" ] && grep -qx 'estado: reportada' "$j_casa/session.meta" 2>/dev/null; then J_CLASSE="reportada"; return 0; fi
   # (b) inatividade: arquivo mais recente da casa (legado: run-state + session-ledger + window.log)
@@ -308,17 +315,19 @@ case "$ACTION" in
     exit 0 ;;
 
   list)
-    STALE=20; AGORA=""
+    STALE=20; AGORA=""; PROC="sim"
     while [ $# -gt 0 ]; do
       case "$1" in
         --stale-min) shift; [ $# -gt 0 ] || die2 "--stale-min exige N"; STALE="$1" ;;
         --now) shift; [ $# -gt 0 ] || die2 "--now exige <epoch>"; AGORA="$1" ;;
+        --sem-processos) PROC="nao" ;;
         *) die2 "opção desconhecida: $1" ;;
       esac
       shift
     done
     case "$STALE" in ''|*[!0-9]*) die2 "--stale-min inválido: $STALE" ;; esac
     case "$AGORA" in *[!0-9]*) die2 "--now inválido: $AGORA" ;; esac
+    PROC_COL="medido"; [ "$PROC" = "nao" ] && PROC_COL="nao-medido"
     campo() { sed -n "s/^$1:[ 	]*//p" "$2" 2>/dev/null | sed -n 1p; }
     for c in "$DIR_LEG"/sessions/*/ "$DIR_LEG"; do
       c="${c%/}"
@@ -326,11 +335,11 @@ case "$ACTION" in
         [ -f "$f" ] || continue
         grep -q '^status: em_andamento' "$f" 2>/dev/null || continue
         dono="$(campo sessao "$f")"; [ -n "$dono" ] || dono="desconhecida"
-        julga_dona "$c" "$dono" "$f" "$STALE" "$AGORA"
+        julga_dona "$c" "$dono" "$f" "$STALE" "$AGORA" "$PROC"
         [ "$J_CLASSE" = "sem-mtime" ] && J_CLASSE="sem-medida"
-        printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+        printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
           "$(campo slug "$f")" "$(campo plan "$f")" "$(campo waves_concluidas "$f")" "$(campo waves_total "$f")" \
-          "$dono" "${c#"$ROOT"/}" "$J_CLASSE" "${J_INAT:--}"
+          "$dono" "${c#"$ROOT"/}" "$J_CLASSE" "${J_INAT:--}" "$PROC_COL"
       done
     done | sort
     exit 0 ;;

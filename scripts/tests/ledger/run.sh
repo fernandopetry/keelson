@@ -679,6 +679,63 @@ lg sessao-nova "$RH" export --all --out "$OF" >/dev/null 2>&1
 total=$((total + 1)); if [ ! -f "$OF/$NV--abandonada.tsv" ] && [ -f "$OF/$NV--reported-20260802-090000.tsv" ]; then ok foto-some-quando-a-casa-e-reportada; else falha "foto-some-quando-a-casa-e-reportada: $(find "$OF" -type f)"; fi
 total=$((total + 1)); lg sessao-nova "$RH" export --all --abandonada-dias 0 >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok foto-dias-invalido-recusa; else falha foto-dias-invalido-recusa; fi
 
+# --- foto OU provisório, nunca os dois (4.521): uma decisão por casa por execução ---
+RJ="$TMP/repo-foto-ativos"; mkdir -p "$RJ"; OJ="$TMP/out-foto-ativos"
+printf 'primeiro evento\n' | lg sessao-parada "$RJ" append decisao tech-lead s7 --ts "2026-08-03T09:00:00-0300" >/dev/null 2>&1
+CJ=""; for c in "$RJ"/thoughts/local/sessions/*/; do CJ="${c%/}"; done
+NJ="$(basename "$CJ")"
+FJ="$OJ/$NJ--abandonada.tsv"; PJ="$OJ/$NJ--ativos.tsv"
+# nenhuma casa com foto e provisório ao mesmo tempo no mesmo diretório
+sem_dupla() { for sd in "$1"/*--abandonada.tsv; do [ -f "$sd" ] || continue; [ ! -f "${sd%--abandonada.tsv}--ativos.tsv" ] || return 1; done; return 0; }
+pendj() { lg sessao-outra "$RJ" export --pendentes --out "$OJ" 2>&1; }
+# casa com escrita recente: só o provisório
+lg sessao-outra "$RJ" export --all --ativos --out "$OJ" >/dev/null 2>&1
+total=$((total + 1)); if [ -f "$PJ" ] && [ ! -f "$FJ" ]; then ok dupla-casa-recente-so-provisorio; else falha "dupla-casa-recente-so-provisorio: $(ls "$OJ" 2>/dev/null)"; fi
+caso dupla-pendentes-casa-recente "$(pendj)" "ativos	$NJ	1"
+# (b) a casa para: vira foto e o provisório que sobrou é removido
+envelhece "$CJ"
+out="$(lg sessao-outra "$RJ" export --all --ativos --out "$OJ" 2>&1)"
+total=$((total + 1)); if grep -q 'primeiro evento' "$FJ" 2>/dev/null && [ ! -f "$PJ" ] \
+  && printf '%s' "$out" | grep -qF "telemetria: provisório removido $PJ (a casa virou foto de parada)"; then ok dupla-provisorio-antigo-removido; else falha "dupla-provisorio-antigo-removido: [$out]"; fi
+caso dupla-pendentes-casa-fotografada "$(pendj)" ""
+# (a) casa parada em destino limpo: só a foto, nenhum provisório gravado
+OJ2="$TMP/out-foto-ativos-2"
+out="$(lg sessao-outra "$RJ" export --all --ativos --out "$OJ2" 2>&1)"
+total=$((total + 1)); if [ -f "$OJ2/$NJ--abandonada.tsv" ] && [ ! -f "$OJ2/$NJ--ativos.tsv" ] && ! printf '%s' "$out" | grep -q 'provisório' && sem_dupla "$OJ2"; then ok dupla-casa-parada-so-foto; else falha "dupla-casa-parada-so-foto: [$out]"; fi
+ck="$(cksum < "$FJ")"
+out="$(lg sessao-outra "$RJ" export --all --ativos --out "$OJ" 2>&1)"
+total=$((total + 1)); if [ "$(cksum < "$FJ")" = "$ck" ] && [ ! -f "$PJ" ] && printf '%s' "$out" | grep -q '0 arquivo(s) novo(s)'; then ok dupla-foto-mantida-sem-provisorio; else falha "dupla-foto-mantida-sem-provisorio: [$out]"; fi
+# (c) a casa fotografada recebe escrita (sem relatar): a foto sai, o provisório traz o evento novo
+printf 'evento depois da foto\n' | lg sessao-parada "$RJ" append decisao tech-lead s7 --ts "2026-08-04T09:00:00-0300" >/dev/null 2>&1
+caso dupla-pendentes-foto-desatualizada "$(pendj)" "ativos	$NJ	2"
+out="$(lg sessao-outra "$RJ" export --all --ativos --out "$OJ" 2>&1)"
+total=$((total + 1)); if [ ! -f "$FJ" ] && grep -q 'evento depois da foto' "$PJ" 2>/dev/null && grep -q 'primeiro evento' "$PJ" \
+  && printf '%s' "$out" | grep -qF "telemetria: foto removida $FJ (a casa voltou a ter escrita)"; then ok dupla-foto-sai-quando-a-casa-volta-a-escrever; else falha "dupla-foto-sai-quando-a-casa-volta-a-escrever: [$out]"; fi
+caso dupla-pendentes-casa-que-voltou "$(pendj)" "ativos	$NJ	2"
+# sem --ativos, --all também tira a foto antiga da casa que voltou a escrever
+envelhece "$CJ"; lg sessao-outra "$RJ" export --all --ativos --out "$OJ" >/dev/null 2>&1
+find "$CJ" -exec touch {} +
+out="$(lg sessao-outra "$RJ" export --all --out "$OJ" 2>&1)"
+total=$((total + 1)); if [ ! -f "$FJ" ] && [ ! -f "$PJ" ] && printf '%s' "$out" | grep -q 'a casa voltou a ter escrita'; then ok dupla-foto-antiga-sai-sem-ativos; else falha "dupla-foto-antiga-sai-sem-ativos: [$out]"; fi
+# (e) --ativos sem --all fica como era: grava o provisório e não mexe na foto
+envelhece "$CJ"; lg sessao-outra "$RJ" export --all --ativos --out "$OJ" >/dev/null 2>&1
+ck="$(cksum < "$FJ")"
+out="$(lg sessao-outra "$RJ" export --casa "$CJ" --ativos --out "$OJ" 2>&1)"
+total=$((total + 1)); if [ "$(cksum < "$FJ")" = "$ck" ] && [ "$(sed -n '3,$p' "$PJ" 2>/dev/null | wc -l | tr -d ' ')" = "2" ] \
+  && ! printf '%s' "$out" | grep -q 'removid'; then ok dupla-ativos-sem-all-inalterado; else falha "dupla-ativos-sem-all-inalterado: [$out]"; fi
+caso dupla-pendentes-apos-ativos-sem-all "$(pendj)" ""
+lg sessao-outra "$RJ" export --all --ativos --out "$OJ" >/dev/null 2>&1
+total=$((total + 1)); if [ -f "$FJ" ] && [ ! -f "$PJ" ] && sem_dupla "$OJ"; then ok dupla-all-ativos-restaura-o-invariante; else falha "dupla-all-ativos-restaura-o-invariante: $(ls "$OJ")"; fi
+caso dupla-pendentes-invariante-restaurado "$(pendj)" ""
+# casa reportada (sem evento ativo): foto e provisório que sobraram saem os dois
+lg sessao-outra "$RJ" export --casa "$CJ" --ativos --out "$OJ" >/dev/null 2>&1
+lg sessao-parada "$RJ" archive --ts "2026-08-05T09:00:00-0300" >/dev/null 2>&1
+out="$(lg sessao-outra "$RJ" export --all --ativos --out "$OJ" 2>&1)"
+total=$((total + 1)); if [ ! -f "$FJ" ] && [ ! -f "$PJ" ] && [ -f "$OJ/$NJ--reported-20260805-090000.tsv" ] \
+  && printf '%s' "$out" | grep -qF "telemetria: provisório removido $PJ (a casa não tem mais evento ativo)" \
+  && printf '%s' "$out" | grep -qF "telemetria: foto removida $FJ (a casa não tem mais evento ativo)"; then ok dupla-casa-reportada-limpa-os-dois; else falha "dupla-casa-reportada-limpa-os-dois: [$out]"; fi
+caso dupla-pendentes-casa-reportada "$(pendj)" ""
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "ledger: $fail de $total casos falharam"

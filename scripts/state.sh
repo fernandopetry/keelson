@@ -4,7 +4,7 @@
 # docs/_meta/conventions/state-contract.md — dono único; este cabeçalho só diz o uso.
 #
 # Uso: state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>]
-#                                        [--stale-min N] [--now <epoch>]
+#                                        [--stale-min N] [--now <epoch>] [--sem-processos]
 #
 #   <raiz-do-projeto>  diretório do projeto consumidor (onde vive a ficha)
 #   --json             formato de saída (único hoje; obrigatório — a flag nomeia o contrato)
@@ -13,6 +13,8 @@
 #                      ficha legível: `docs`, com a degradação declarada no JSON)
 #   --stale-min        limiar de inatividade da régua de dona (default 20 — o do claim)
 #   --now              fixa o "agora" da inatividade (teste)
+#   --sem-processos    o leitor não enxerga os processos da máquina (container): a
+#                      régua de dona não os consulta e `inativa` sai `dona: incerta`
 #
 # COMPÕE, nunca re-deriva: nós e arestas vêm do graph.sh (--format=tsv), achados do
 # graph.sh --check e do index-check.sh, pausas do pause.sh, fila de épico do
@@ -29,7 +31,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCHEMA=1
@@ -41,7 +43,7 @@ case "$ROOT" in -h|--help) usage; exit 0 ;; esac
 ROOT="$(cd "$ROOT" && pwd)"
 shift
 
-JSON=0; ONLY=""; DOCS=""; STALE=20; NOW=""
+JSON=0; ONLY=""; DOCS=""; STALE=20; NOW=""; SEMPROC_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --json) JSON=1 ;;
@@ -49,6 +51,7 @@ while [ $# -gt 0 ]; do
     --docs-root) shift; [ $# -gt 0 ] || die2 "--docs-root exige um valor"; DOCS="$1" ;;
     --stale-min) shift; [ $# -gt 0 ] || die2 "--stale-min exige N"; STALE="$1" ;;
     --now) shift; [ $# -gt 0 ] || die2 "--now exige <epoch>"; NOW="$1" ;;
+    --sem-processos) SEMPROC_ARG="--sem-processos" ;;
     -h|--help) usage; exit 0 ;;
     *) die2 "opção desconhecida: $1" ;;
   esac
@@ -71,6 +74,23 @@ emit_meta() {
 emit_slug() {
   s="$1"; d="$DOCS_ABS/$s"
   printf 'slug\t%s\n' "$s"
+
+  # títulos (4.521): o H1 de cada artefato, lido como está — INDEX dá o do slug,
+  # `# SPEC-NNN: …` / `# PLAN-MMM: …` o do artefato; H1 fora da forma não vira título
+  set --
+  for f in "$d"/INDEX.md "$d"/specs/SPEC-*.md "$d"/plans/PLAN-*.md; do [ -f "$f" ] && set -- "$@" "$f"; done
+  [ $# -eq 0 ] || awk '
+    FNR == 1 { visto = 0 }
+    visto { next }
+    /^## / { visto = 1; next }
+    /^# / {
+      visto = 1; t = $0; sub(/\r$/, "", t); sub(/^# +/, "", t); gsub(/\t/, " ", t); sub(/ +$/, "", t)
+      if (FILENAME ~ /\/INDEX\.md$/) { if (t != "") printf "tit\t@slug\t%s\n", t; next }
+      if (match(t, /^(SPEC|PLAN)-[0-9]+: */)) {
+        id = substr(t, 1, RLENGTH); sub(/: *$/, "", id); t = substr(t, RLENGTH + 1)
+        if (t != "") printf "tit\t%s\t%s\n", id, t
+      }
+    }' "$@"
 
   # grafo: só quando há fonte que o graph.sh aceita (o próprio script recusa slug sem elas)
   tem=0
@@ -216,7 +236,7 @@ emit_estimativa() {
   [ -z "$est" ] || printf '%s\n' "$est" | awk -F'\t' -v OFS='\t' '
     $1 == "estimativa" && NF == 10 { $1 = "est"; print; next }
     $1 == "nao-estimavel"          { print "estne", $2, $3; next }
-    $1 == "calibracao" && NF == 13 { $1 = "cal"; print; next }
+    $1 == "calibracao" && NF >= 13 { $1 = "cal"; print; next }
     { print "estparse" }'
 }
 
@@ -252,7 +272,7 @@ emit_all() {
   [ ! -d "$DOCS_ABS" ] || emit_telemetria
   emit_estimativa
 
-  runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} 2>/dev/null)"; rc=$?
+  runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} ${SEMPROC_ARG:+"$SEMPROC_ARG"} 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     printf 'gdegr\truns\t%s\n' "run-state.sh list saiu $rc"
   elif [ -n "$runs" ]; then
@@ -279,16 +299,39 @@ emit_all | awk -F'\t' '
   function contagem(a, b, c, d, e, f) {
     return "{\"total\":" (a+0) ",\"todo\":" (b+0) ",\"in_progress\":" (c+0) ",\"done\":" (d+0) ",\"blocked\":" (e+0) ",\"outro\":" (f+0) "}"
   }
+  # estado normalizado (4.521): função pura de (artefato, sabor, status) — tabela com dono
+  # em index-contract.md; valor que o lint acusaria cai em "outro"
+  function est_art(st) {
+    if (st == "Draft" || st == "Review") return "preparando"
+    if (st == "Approved") return "pronto"
+    if (st == "Done") return "concluido"
+    return "outro"
+  }
+  function est_brief(sab, st,   p, l) {
+    p = index(st, " \302\267 **"); if (p > 0) st = substr(st, 1, p - 1)
+    sub(/^[ ]+/, "", st); sub(/[ ]+$/, "", st); l = tolower(st)
+    if (sab == "avulso") { if (l == "aberto") return "em_andamento"; if (l == "conclu\303\255do") return "concluido"; return "outro" }
+    if (sab == "epico") {
+      if (l == "emitido") return "pronto"; if (l == "em execu\303\247\303\243o") return "em_andamento"
+      if (l == "conclu\303\255do") return "concluido"; return "outro"
+    }
+    if (l == "rascunho") return "preparando"; if (l == "aguardando-produto") return "aguardando"
+    if (l == "pronto") return "pronto"; if (l == "emitido") return "em_andamento"
+    if (l == "aceito") return "concluido"; if (l == "vetado") return "cancelado"
+    if (l ~ /^decomposto( |$)/) return "substituido"
+    return "outro"
+  }
+  function tit(id) { return (id in T) ? q(T[id]) : "null" }
   function fecha_brief() {
     if (!tem_brief) return
-    item = "        {\"arquivo\":" q(b_arq) ",\"sabor\":" q(b_sab) ",\"status\":" q(b_st) ",\"pausas_abertas\":" (b_ab == "-" ? "null" : b_ab+0)
+    item = "        {\"arquivo\":" q(b_arq) ",\"sabor\":" q(b_sab) ",\"status\":" q(b_st) ",\"estado\":" q(est_brief(b_sab, b_st)) ",\"pausas_abertas\":" (b_ab == "-" ? "null" : b_ab+0)
     if (b_sab == "epico") item = item ",\"fila\":[" b_fila "]"
     briefs = add(briefs, item "}"); tem_brief = 0; b_fila = ""
   }
   function fecha_slug() {
     if (!tem_slug) return
     fecha_brief()
-    item = "    {\"slug\":" q(slug) ",\n"
+    item = "    {\"slug\":" q(slug) ",\"titulo\":" tit("@slug") ",\n"
     item = item "      \"specs\":[" (specs == "" ? "" : "\n" specs "\n      ") "],\n"
     item = item "      \"plans\":[" (plans == "" ? "" : "\n" plans "\n      ") "],\n"
     item = item "      \"tasks_sem_plan\":" (soltas == "" ? contagem(0,0,0,0,0,0) : soltas) ",\n"
@@ -297,13 +340,15 @@ emit_all | awk -F'\t' '
     item = item "      \"degradacoes\":[" sdegr "]}"
     slugs = add(slugs, item)
     tem_slug = 0; specs = plans = briefs = soltas = av_g = av_i = sdegr = ""
+    for (k in T) delete T[k]
   }
   $1 == "meta"  { schema = $2; ver = $3; docs = $4; next }
   $1 == "gdegr" { gdegr = gdegr (gdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
   $1 == "slug"  { fecha_slug(); tem_slug = 1; slug = $2; next }
-  $1 == "spec"  { specs = add(specs, "        {\"id\":" q($2) ",\"status\":" q($3) ",\"arquivo\":" q($4) "}"); next }
+  $1 == "tit"   { T[$2] = $3; next }
+  $1 == "spec"  { specs = add(specs, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) "}"); next }
   $1 == "plan"  {
-    plans = add(plans, "        {\"id\":" q($2) ",\"status\":" q($3) ",\"arquivo\":" q($4) ",\"tasks\":" contagem($5,$6,$7,$8,$9,$10) ",\"waves_total\":" ($11+0) ",\"waves_concluidas\":" ($12+0) "}"); next }
+    plans = add(plans, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) ",\"tasks\":" contagem($5,$6,$7,$8,$9,$10) ",\"waves_total\":" ($11+0) ",\"waves_concluidas\":" ($12+0) "}"); next }
   $1 == "soltas" { soltas = contagem($2,$3,$4,$5,$6,$7); next }
   $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
@@ -311,7 +356,9 @@ emit_all | awk -F'\t' '
   $1 == "fatia" { b_fila = b_fila (b_fila == "" ? "" : ",") "{\"n\":" q($2) ",\"slug\":" q($3) ",\"declarado\":" q($4) ",\"verificado\":" q($5) "}"; next }
   $1 == "run"   {
     ev = $8; dona = (ev == "processo-vivo" || ev == "ativa") ? "viva" : ((ev == "reportada" || ev == "inativa") ? "morta" : "incerta")
-    runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) "}"); next }
+    # sem visão de processos, inatividade sozinha não prova morte (4.521)
+    if ($10 == "nao-medido" && ev == "inativa") dona = "incerta"
+    runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true") "}"); next }
   $1 == "teldir" { teldir = $2; next }
   $1 == "telexp" { telexp = $2; next }
   $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) ",\"custos\":" ($6+0) "}"; next }
@@ -320,7 +367,7 @@ emit_all | awk -F'\t' '
   $1 == "estok" { estok = 1; next }
   $1 == "est"   { ests = add(ests, "      {\"slug\":" q($2) ",\"arquivo\":" q($3) ",\"waves\":[" num($4) "," num($5) "],\"tasks\":[" num($6) "," num($7) "],\"total_h\":[" num($8) "," num($9) "],\"confianca\":" ($10 == "-" ? "null" : q($10)) "}"); next }
   $1 == "estne" { ests = add(ests, "      {\"slug\":" q($2) ",\"arquivo\":" q($3) ",\"nao_estimavel\":true}"); next }
-  $1 == "cal"   { cals = add(cals, "      {\"data\":" q($2) ",\"slug\":" ($3 == "-" ? "null" : q($3)) ",\"previsto\":{\"waves\":[" num($4) "," num($5) "],\"tasks\":[" num($6) "," num($7) "],\"total_h\":[" num($8) "," num($9) "]},\"realizado\":{\"waves\":" num($10) ",\"tasks\":" num($11) "},\"intervencoes\":" num($12) ",\"desvio\":" ($13 == "-" ? "null" : q($13)) "}"); next }
+  $1 == "cal"   { cals = add(cals, "      {\"data\":" q($2) ",\"slug\":" ($3 == "-" ? "null" : q($3)) ",\"previsto\":{\"waves\":[" num($4) "," num($5) "],\"tasks\":[" num($6) "," num($7) "],\"total_h\":[" num($8) "," num($9) "]},\"realizado\":{\"waves\":" num($10) ",\"tasks\":" num($11) ",\"parede_min\":" num($14) ",\"trabalho_min\":" num($15) "},\"intervencoes\":" num($12) ",\"desvio\":" ($13 == "-" ? "null" : q($13)) "}"); next }
   $1 == "estparse" { estparse++; next }
   $1 == "tel"   {
     item = "      {\"arquivo\":" q($2) ",\"provisorio\":" (($3+0) % 2 ? "true" : "false") ",\"abandonada\":" ($3+0 >= 2 ? "true" : "false") ",\"eventos\":" ($4+0) ",\"primeiro\":" ($5 == "" ? "null" : q($5)) ",\"ultimo\":" ($6 == "" ? "null" : q($6))

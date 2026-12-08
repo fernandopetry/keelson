@@ -21,12 +21,21 @@
 #                  # o bloco traz o veredito "não estimável" e nenhum número legível
 #   calibracao     <data> <slug> <prev_waves_min> <prev_waves_max> <prev_tasks_min>
 #                  <prev_tasks_max> <prev_min_h> <prev_max_h> <real_waves> <real_tasks>
-#                  <intervencoes> <desvio>
+#                  <intervencoes> <desvio> <real_parede_min> <real_trabalho_min>
 #                  # o previsto aceita faixa nas contagens; o realizado é valor único
 #                  # um por item de lista de estimates.md, lido PELOS RÓTULOS
 #                  # (`previsto:`, `realizado:`, `desvio:`, `intervenções:`); <slug> é o
 #                  # primeiro token do campo "slug — demanda"; a era da linha é da
-#                  # <data> — o leitor separa as eras (estimate-contract.md §2)
+#                  # <data> — o leitor separa as eras (estimate-contract.md §2);
+#                  # <real_parede_min>/<real_trabalho_min> são a duração medida em
+#                  # minutos inteiros, lida só dos rótulos `parede` e `trabalho` do
+#                  # trecho entre `realizado:` e o próximo rótulo (`intervenções:`,
+#                  # `desvio:`) ou o fim da linha — o rótulo abre um campo separado
+#                  # por ponto mediano; valor `4h10min`, `4h`, `50min` ou `0h05min`,
+#                  # colado ou não ao rótulo, `~` ou `≈` opcional (`4h10min` → 250);
+#                  # vale também a forma legada, com o rótulo depois do valor:
+#                  # campo que começa por `<valor> de parede` / `<valor> de trabalho`
+#                  # (a prosa depois do rótulo é ignorada); `**` no campo é tolerado
 #   parse          <arquivo relativo à raiz> <número da linha>
 #                  # (docs-root fora da raiz: o caminho como foi dado)
 #                  # parece ser do formato e não casa: heading `## Estimativa` sem
@@ -35,7 +44,12 @@
 #                  # data + `previsto:` + `realizado:` nessa ordem
 # Campo ausente ou ilegível sai `-`: contagem decimal ou com mínimo maior que o máximo,
 # realizado em faixa, total de valor único, em minutos/dias ou com mínimo maior que o
-# máximo, confiança com mais de um nível (`média-baixa`), rótulo repetido no bloco.
+# máximo, confiança com mais de um nível (`média-baixa`), rótulo repetido no bloco;
+# duração realizada sem o rótulo (linha de valor único, completude `N de M TASKs com
+# marca`), com rótulo repetido ou sem valor, decimal, em faixa, em dias, com minutos de
+# 60 para cima ou de um dígito só junto de horas, ou com texto depois do valor (na
+# forma `parede <valor>`; na legada o rótulo fecha o valor) — número nenhum é somado,
+# estimado ou trazido do previsto.
 # Faixa aceita en-dash, travessão e hífen; `~` antes de número, vírgula ou ponto decimal,
 # `tasks`/`TASKs` em qualquer caixa, prosa depois do número e `\r` são tolerados. Bloco
 # dentro de cerca de código não conta; estimates.md ausente → nenhum `calibracao`.
@@ -50,7 +64,7 @@ export LC_ALL
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,58p' "$0" | sed 's/^# \{0,1\}//'; }
 
 ROOT=""
 DOCS=""
@@ -237,6 +251,53 @@ function slug_of(s,   k) {
   if (k !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/) return "-"
   return k
 }
+# valor de duração → minutos; fora das formas <H>h<MM>min, <H>h e <M>min → "-"
+# (\342\211\210 = sinal de aproximadamente)
+function dur_val(v,   h, m) {
+  v = trim(v); sub(/^(~|\342\211\210) */, "", v)
+  if (v ~ /^[0-9]+h$/) {
+    sub(/h$/, "", v)
+    if (length(v) > 5) return "-"
+    return sprintf("%d", v * 60)
+  }
+  if (v ~ /^[0-9]+h[0-9]+min$/) {
+    h = v; sub(/h.*$/, "", h)
+    m = v; sub(/^[0-9]+h/, "", m); sub(/min$/, "", m)
+    if (length(h) > 5 || length(m) != 2 || m + 0 >= 60) return "-"
+    return sprintf("%d", h * 60 + m)
+  }
+  if (v ~ /^[0-9]+min$/) {
+    sub(/min$/, "", v)
+    if (length(v) > 6) return "-"
+    return sprintf("%d", v)
+  }
+  return "-"
+}
+# minutos da grandeza <label> no trecho do realizado, campo a campo (ponto mediano),
+# sem o negrito: `<label> <valor>` ou a forma legada `<valor> de <label>` no começo do
+# campo; rótulo repetido (em qualquer das formas) → "-"
+function dur_min(seg, label,   p, f, g, c, v, n) {
+  seg = tolower(seg); n = 0; v = ""
+  while (1) {
+    p = index(seg, "\302\267")
+    f = (p ? substr(seg, 1, p - 1) : seg)
+    gsub(/\*/, "", f); f = trim(f)
+    if (index(f, label) == 1) {
+      c = substr(f, length(label) + 1, 1)
+      if (c !~ /[a-z_-]/) { n++; v = substr(f, length(label) + 1) }
+    } else {
+      g = f; sub(/^(~|\342\211\210) */, "", g)
+      if (match(g, "^[^ ]+ +de +" label)) {
+        c = substr(g, RLENGTH + 1, 1)
+        if (c !~ /[a-z0-9_-]/) { n++; v = g; sub(/ .*$/, "", v) }
+      }
+    }
+    if (!p) break
+    seg = substr(seg, p + 2)
+  }
+  if (n != 1) return "-"
+  return dur_val(v)
+}
 {
   raw = $0; gsub(/\r/, "", raw)
   if (raw ~ /^[ \t]*(```|~~~)/) { fence = !fence; next }
@@ -265,6 +326,7 @@ function slug_of(s,   k) {
   if (id) cut = id
   if (ii && (!cut || ii < cut)) cut = ii
   real = (cut ? substr(tail, 1, cut - 1) : tail)
+  rseg = norm(real)
   p = index(real, "\302\267"); if (p) real = substr(real, 1, p - 1)
   real = norm(real)
 
@@ -290,7 +352,7 @@ function slug_of(s,   k) {
     sub(/^ +/, "", d)
     if (d != "") dv = d
   }
-  printf "calibracao\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", substr(body, 1, 10), sl, pw, pw2, pt, pt2, RMIN, RMAX, rw, rt, iv, dv
+  printf "calibracao\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", substr(body, 1, 10), sl, pw, pw2, pt, pt2, RMIN, RMAX, rw, rt, iv, dv, dur_min(rseg, "parede"), dur_min(rseg, "trabalho")
 }
 ' "$CAL"
 }

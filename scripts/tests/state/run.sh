@@ -54,7 +54,7 @@ bash -n "$ST" && ok "bash -n state.sh" || bad "bash -n state.sh"
 R="$TMP/proj"; D="$R/docs"
 mkdir -p "$D/alfa/briefs" "$D/ancora/briefs" "$D/so-index" "$D/nao-e-slug"
 cp -R "$FIX/specs" "$FIX/plans" "$FIX/tasks" "$D/alfa/"
-: > "$D/so-index/INDEX.md"
+printf '<!-- comentario -->\n\n# Slug S\303\263 \303\215ndice\n' > "$D/so-index/INDEX.md"
 : > "$D/nao-e-slug/leia.txt"
 # wave 1 = TASK-001-001 e TASK-001-004; wave 2 = as outras três
 troca() { sed "s/^\*\*Status\*\*: Todo\$/**Status**: $2/" "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }
@@ -74,12 +74,39 @@ out="$(st "$R" --json --docs-root docs)"; rc=$?
 # ---------- composição do slug ----------
 tem "schema versionado"          "$out" '"schema":1,'
 tem "ref é o working tree"       "$out" '"ref":"working-tree",'
-tem "spec com status"            "$out" '{"id":"SPEC-001","status":"Approved","arquivo":"specs/SPEC-001-demo-auth.md"}'
+tem "spec com status"            "$out" '"status":"Approved","estado":"pronto","arquivo":"specs/SPEC-001-demo-auth.md"}'
 tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0}'
-tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","pausas_abertas":1}'
-tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","pausas_abertas":0}'
-tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
-tem "slug só com INDEX entra"    "$out" '{"slug":"so-index",'
+tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
+tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0}'
+tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","estado":"em_andamento","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
+tem "slug só com INDEX entra, com o título do H1" "$out" '{"slug":"so-index","titulo":"Slug Só Índice",'
+tem "slug sem INDEX: título nulo" "$out" '{"slug":"ancora","titulo":null,'
+tem "título da SPEC vem do H1"   "$(printf '%s' "$out" | grep -c '{"id":"SPEC-001","titulo":"[^"]')" '1'
+tem "título do PLAN vem do H1"   "$(printf '%s' "$out" | grep -c '{"id":"PLAN-001","titulo":"[^"]')" '1'
+
+# estado normalizado (4.521): todo valor que o lint aceita tem estado; o resto é "outro"
+RV="$TMP/proj-voc"; V="$RV/docs/voc"; mkdir -p "$V/briefs" "$V/specs"
+i=0
+for par in "rascunho:preparando" "aguardando-produto:aguardando" "pronto:pronto" "Emitido:em_andamento" "Aceito:concluido" "Vetado:cancelado" "decomposto docs/x/briefs/BRIEF-epic.md:substituido"; do
+  i=$((i + 1)); printf '# BRIEF-00%s: x\n\n**Status**: %s\n' "$i" "${par%%:*}" > "$V/briefs/BRIEF-00$i-x.md"
+done
+printf '# BRIEF-020: x\n\n**Status**: Aberto\n' > "$V/briefs/BRIEF-020-a-avulso.md"
+printf '# BRIEF-021: x\n\n**Status**: Conclu\303\255do\n' > "$V/briefs/BRIEF-021-b-avulso.md"
+printf '# BRIEF \303\251pico: x\n\n**Status**: Emitido\n' > "$V/briefs/BRIEF-2026-01-01-a-epic.md"
+printf '# BRIEF \303\251pico: x\n\n**Status**: conclu\303\255do\n' > "$V/briefs/BRIEF-2026-01-02-b-epic.md"
+outv="$(st "$RV" --json --docs-root docs)"
+nao_tem "estado: vocabulário do lint nunca cai em outro" "$outv" '"estado":"outro"'
+for par in "rascunho:preparando" "aguardando-produto:aguardando" "pronto:pronto" "Emitido:em_andamento" "Aceito:concluido" "Vetado:cancelado" "decomposto docs/x/briefs/BRIEF-epic.md:substituido"; do
+  tem "estado formal: ${par%%:*}" "$outv" "\"sabor\":\"formal\",\"status\":\"${par%%:*}\",\"estado\":\"${par#*:}\""
+done
+tem "estado épico: Emitido é pronto" "$outv" '"sabor":"epico","status":"Emitido","estado":"pronto"'
+tem "estado avulso: Aberto" "$outv" '"sabor":"avulso","status":"Aberto","estado":"em_andamento"'
+printf '# BRIEF-030: x\n\n**Status**: Aceito (falta homologar)\n' > "$V/briefs/BRIEF-030-x.md"
+printf '# BRIEF-031: x\n\n**Status**: Emitido\n' > "$V/briefs/BRIEF-031-c-avulso.md"
+outv="$(st "$RV" --json --docs-root docs)"
+tem "estado: qualificador em prosa é outro" "$outv" '"status":"Aceito (falta homologar)","estado":"outro"'
+tem "estado: valor de outro sabor é outro" "$outv" '"sabor":"avulso","status":"Emitido","estado":"outro"'
+
 nao_tem "diretório sem casa SDD não é slug" "$out" '"nao-e-slug"'
 tem "avisos do grafo contados"   "$out" '"avisos":{"grafo":{"error":'
 tem "slug sem fonte de grafo: avisos.grafo null" "$out" '"avisos":{"grafo":null,"index":{'
@@ -124,14 +151,18 @@ agora=$((base + 600))
 
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
 tem "run ativo → dona viva, inatividade medida" "$outr" '"slug":"alfa","plan":"PLAN-001","waves_concluidas":0,"waves_total":2,"sessao":"zz-dona-state-fixture"'
-tem "run ativo: evidência ativa 10 min" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10}'
+tem "run ativo: evidência ativa 10 min" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10,"processos_medidos":true}'
 outr="$(st "$R" --json --docs-root docs --now "$agora" --stale-min 5)"
-tem "acima do limiar → dona morta" "$outr" '"dona":"morta","evidencia":"inativa","inatividade_min":10}'
+tem "acima do limiar → dona morta" "$outr" '"dona":"morta","evidencia":"inativa","inatividade_min":10,"processos_medidos":true}'
+outr="$(st "$R" --json --docs-root docs --now "$agora" --stale-min 5 --sem-processos)"
+tem "sem visão de processos: inativa não prova morte" "$outr" '"dona":"incerta","evidencia":"inativa","inatividade_min":10,"processos_medidos":false}'
+outr="$(st "$R" --json --docs-root docs --now "$agora" --sem-processos)"
+tem "sem visão de processos: ativa segue viva" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10,"processos_medidos":false}'
 outr="$(st "$R" --json --docs-root docs --now "$agora" --slug ancora)"
 tem "--slug filtra runs" "$outr" '"runs":[],'
 
 lst="$(limpo bash "$RS" "$R" list --now "$agora")"
-esperado="$(printf 'run\talfa\tPLAN-001\t0\t2\tzz-dona-state-fixture\t%s\tativa\t10' "${CASA#"$R"/}")"
+esperado="$(printf 'run\talfa\tPLAN-001\t0\t2\tzz-dona-state-fixture\t%s\tativa\t10\tmedido' "${CASA#"$R"/}")"
 [ "$lst" = "$esperado" ] && ok "run-state list: linha TSV canônica" || bad "run-state list: linha TSV canônica" "$lst"
 antes="$(cat "$CASA/run-state-alfa.md")"
 limpo env RUN_STATE_SESSAO=outra-sessao bash "$RS" "$R" list >/dev/null
@@ -139,7 +170,7 @@ limpo env RUN_STATE_SESSAO=outra-sessao bash "$RS" "$R" list >/dev/null
 
 env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=zz-dona-state-fixture bash "$SD" "$R" mark-reported --dir "$CASA" >/dev/null 2>&1
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
-tem "casa reportada → morta, sem inatividade" "$outr" '"dona":"morta","evidencia":"reportada","inatividade_min":null}'
+tem "casa reportada → morta, sem inatividade" "$outr" '"dona":"morta","evidencia":"reportada","inatividade_min":null,"processos_medidos":true}'
 
 limpo env RUN_STATE_SESSAO=zz-dona-state-fixture FORCE=1 bash "$RS" "$R" close alfa "fim" >/dev/null 2>&1
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
@@ -201,11 +232,13 @@ printf '# BRIEF-001: x\n\n**Slug**: alfa\n**Status**: Emitido\n\n## Estimativa\n
 printf -- '- 2026-10-09 \302\267 alfa \342\200\224 x \302\267 previsto: ~2 waves/~5 tasks \302\267 3\342\200\2236h \302\267 realizado: 2 waves/5 tasks \302\267 4h10min \302\267 desvio: no teto\n- 2026-10-10 sem rotulo algum previsto:\n' > "$R3/guidelines/project/estimates.md"
 oute="$(st "$R3" --json --docs-root docs)"
 tem "estimativa: bloco do BRIEF em faixa" "$oute" '{"slug":"alfa","arquivo":"briefs/BRIEF-001-x.md","waves":[5,6],"tasks":[17,17],"total_h":[5.5,12],"confianca":"media"}'
+printf -- '- 2026-10-11 \302\267 alfa \342\200\224 y \302\267 previsto: ~1 wave/~2 tasks \302\267 1\342\200\2232h \302\267 realizado: 1 wave/2 tasks \302\267 parede 4h10min \302\267 trabalho 1h05min \302\267 interven\303\247\303\265es: 3 \302\267 desvio: ok\n' >> "$R3/guidelines/project/estimates.md"
+tem "estimativa: duração realizada e intervenções" "$(st "$R3" --json --docs-root docs)" '"realizado":{"waves":1,"tasks":2,"parede_min":250,"trabalho_min":65},"intervencoes":3,"desvio":"ok"}'
 tem "estimativa: linha ilegível é contada" "$oute" '"ilegiveis":1}'
 printf '# BRIEF-002: y\n\n**Slug**: alfa\n**Status**: Emitido\n\n## Estimativa\n\nN\303\243o estim\303\241vel \342\200\224 falta escopo.\n' > "$R3/docs/alfa/briefs/BRIEF-002-y.md"
 tem "estimativa: não estimável" "$(st "$R3" --json --docs-root docs)" '{"slug":"alfa","arquivo":"briefs/BRIEF-002-y.md","nao_estimavel":true}'
 rm -f "$R3/docs/alfa/briefs/BRIEF-002-y.md"
-tem "estimativa: linha de calibração" "$oute" '{"data":"2026-10-09","slug":"alfa","previsto":{"waves":[2,2],"tasks":[5,5],"total_h":[3,6]},"realizado":{"waves":2,"tasks":5},"intervencoes":null,"desvio":"no teto"}'
+tem "estimativa: linha de calibração" "$oute" '{"data":"2026-10-09","slug":"alfa","previsto":{"waves":[2,2],"tasks":[5,5],"total_h":[3,6]},"realizado":{"waves":2,"tasks":5,"parede_min":null,"trabalho_min":null},"intervencoes":null,"desvio":"no teto"}'
 SEMEST="$TMP/scripts-sem-estimate"; mkdir -p "$SEMEST"; cp "$HERE"/../../*.sh "$SEMEST/"; rm -f "$SEMEST/estimate-facts.sh"
 outd="$(limpo bash "$SEMEST/state.sh" "$R3" --json --docs-root docs)"
 tem "estimativa: script ausente degrada o campo" "$outd" '"estimativa":null,'

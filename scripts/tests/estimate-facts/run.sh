@@ -55,6 +55,7 @@ if bash -n "$EF"; then ok "bash -n estimate-facts.sh"; else bad "bash -n estimat
 EN="$(printf '\342\200\223')"; EM="$(printf '\342\200\224')"; MD="$(printf '\302\267')"
 A_TIL="$(printf '\303\243')"; CED="$(printf '\303\247')"; E_AG="$(printf '\303\251')"; O_TIL="$(printf '\303\265')"; A_AG="$(printf '\303\241')"
 CR="$(printf '\r')"
+AP="$(printf '\342\211\210')"; SETA="$(printf '\342\206\222')" # sinal de aproximadamente e seta
 lin() { printf '%s\n' "$@"; }
 
 # ---------- projeto sintético ----------
@@ -158,6 +159,49 @@ CAL="$R/guidelines/project/estimates.md"
   lin "- 2026-10-20 ${MD} gama ${EM} busca ${MD} previsto: ~5${EN}6 waves/~17-20 TASKs ${MD} 26${EN}64h ${MD} realizado: 6 waves/12 TASKs ${MD} parede 8h23min ${MD} desvio: abaixo do piso"
   lin "- 2026-10-21 ${MD} gama ${EM} filtro ${MD} previsto: ~2 waves/~4 tasks ${MD} 2${EN}4h ${MD} realizado: 2${EN}3 waves/4 tasks ${MD} desvio: realizado em faixa"
   lin "- 2026-09-10 ${MD} gama ${EM} painel ${MD} previsto: ~4 waves/~10 tasks ${MD} 26${EN}64h ${MD} realizado: 4 waves/11 tasks ${MD} parede 6h00min ${MD} trabalho 4h36min ${MD} desvio: abaixo do piso"
+  # duração realizada (4.521): uma linha por forma, slug próprio, sempre no fim do arquivo
+  dur() { # data · trecho do realizado depois das contagens · resto da linha
+    lin "- $1 ${MD} delta ${EM} dura${CED}${A_TIL}o ${MD} previsto: ~1 wave/~2 tasks ${MD} 1${EN}2h ${MD} realizado: 1 wave/2 tasks$2$3"
+  }
+  dur 2026-11-01 " ${MD} parede 4h10min ${MD} trabalho 4h" " ${MD} desvio: d01"
+  dur 2026-11-02 " ${MD} parede 50min ${MD} trabalho 0h05min" " ${MD} desvio: d02"
+  dur 2026-11-03 " ${MD} parede4h10min ${MD} trabalho ~2h30min" " ${MD} desvio: d03"
+  dur 2026-11-04 " ${MD} parede ~ 45min ${MD} Trabalho 1h5min" " ${MD} interven${CED}${O_TIL}es: 1 ${MD} desvio: d04"
+  dur 2026-11-05 " ${MD} Trabalho 3H20MIN" " ${MD} desvio: d05"
+  dur 2026-11-06 " ${MD} parede 7h00min ${MD} 1 de 2 TASKs com marca" " ${MD} desvio: d06"
+  dur 2026-11-07 " ${MD} parede 4,5h ${MD} trabalho 3${EN}4h" " ${MD} desvio: d07"
+  dur 2026-11-08 " ${MD} parede 2 dias ${MD} trabalho" " ${MD} desvio: d08"
+  dur 2026-11-09 " ${MD} parede 4h10min ${MD} parede 5h00min ${MD} trabalho 1h75min" " ${MD} desvio: d09"
+  dur 2026-11-10 " ${MD} parede 6h00min" " ${MD} desvio: d10 ${MD} trabalho 2h00min ${MD} parede 1h00min"
+  dur 2026-11-11 " ${MD} parede 4h 10min ${MD} trabalho 4h10" " ${MD} desvio: d11"
+  dur 2026-11-12 " ${MD} parede 3h-4h ${MD} trabalho 2h00min (parcial)" " ${MD} desvio: d12"
+  dur 2026-11-13 " ${MD} parede: 4h ${MD} trabalho 4 h" " ${MD} desvio: d13"
+  dur 2026-11-14 " ${MD} retrabalho 1h00min ${MD} a parede 2h00min" " ${MD} desvio: d14"
+  dur 2026-11-15 " ${MD} parede 5h00min ${MD} trabalho 2h00min" ""
+  dur 2026-11-16 " ${MD} parede 1h30min ${MD} trabalho 1h00min ${MD}" " interven${CED}${O_TIL}es: 3"
+  dur 2026-11-17 " ${MD} parede 120min ${MD} trabalho 0min" " ${MD} desvio: d17"
+  dur 2026-11-18 " ${MD} parede 4h10min30s ${MD} trabalho 2 horas" " ${MD} desvio: d18"
+  dur 2026-11-19 " ${MD} parede 1234567h ${MD} trabalho 1h100min" " ${MD} desvio: d19"
+  # forma legada: rótulo depois do valor, negrito, sinal de aproximação, prosa depois
+  leg() { # data · trecho inteiro depois de `realizado:` · resto da linha
+    lin "- $1 ${MD} delta ${EM} legada ${MD} previsto: ~1 wave/~2 tasks ${MD} 1${EN}2h ${MD} realizado: $2$3"
+  }
+  leg 2026-12-01 "**3 waves/12 tasks** ${MD} **${AP}2h10min de parede** (largada 09:00 ${SETA} entrega 11:10, sess${A_TIL}o cont${A_AG}nua)" " ${MD} desvio: g01"
+  leg 2026-12-02 "3 waves/12 tasks ${MD} **2h10min de parede** (cont${A_AG}nua)" " ${MD} desvio: g02"
+  leg 2026-12-03 "**sem waves/TASKs** ${MD} **${AP}45min de parede** at${E_AG} o fecho dos gates (medido)" " ${MD} desvio: g03"
+  leg 2026-12-04 "1 wave/2 tasks ${MD} ~3h de parede ${MD} 1h05min de trabalho" " ${MD} interven${CED}${O_TIL}es: 1 ${MD} desvio: g04"
+  leg 2026-12-05 "1 wave/2 tasks ${MD} ~2h10min (sess${A_TIL}o cont${A_AG}nua)" " ${MD} desvio: g05"
+  leg 2026-12-06 "1 wave/2 tasks ${MD} parede 2h00min ${MD} **${AP}2h10min de parede** ${MD} 1h00min de trabalho ${MD} 0h30min de trabalho" " ${MD} desvio: g06"
+  leg 2026-12-07 "1 wave/2 tasks ${MD} 6h00min de parede" " ${MD} desvio: g07 ${MD} 2h10min de trabalho"
+  leg 2026-12-08 "1 wave/2 tasks ${MD} 2${EN}3h de parede ${MD} 1,5h de trabalho" " ${MD} desvio: g08"
+  leg 2026-12-09 "1 wave/2 tasks ${MD} 2h - 3h de parede ${MD} cerca de 1h00min de trabalho" " ${MD} desvio: g09"
+  leg 2026-12-10 "1 wave/2 tasks ${MD} 2h5min de parede ${MD} 1h00min de trabalhos" " ${MD} desvio: g10"
+  leg 2026-12-11 "1 wave/2 tasks ${MD} **parede 4h10min** ${MD} **trabalho ${AP}1h00min**" " ${MD} desvio: g11"
+  lin "- 2026-12-12 ${MD} delta ${EM} 2h10min de parede ${MD} previsto: ~1 wave/~2 tasks ${MD} 1${EN}2h ${MD} 3h00min de trabalho ${MD} realizado: 1 wave/2 tasks ${MD} desvio: g12"
+  # as palavras no nome da demanda não são rótulo
+  lin "- 2026-11-20 ${MD} delta ${EM} parede 9h00min de trabalho 8h00min ${MD} previsto: ~1 wave/~2 tasks ${MD} 1${EN}2h ${MD} realizado: 1 wave/2 tasks ${MD} 3h ${MD} desvio: d20"
+  # realizado só com a duração, CRLF
+  lin "- 2026-11-21 ${MD} delta ${MD} previsto: ~1 wave/~2 tasks ${MD} 1${EN}2h ${MD} realizado: parede 2h15min ${MD} trabalho 1h45min${CR}"
 } > "$CAL"
 
 out="$(ef "$R" --docs-root docs)"; rc=$?
@@ -186,22 +230,63 @@ tem "contagem com mínimo > máximo e decimal → -; confiança seguida de ponto
 nao_tem "arquivo que não é BRIEF-*.md não entra" "$out" "NOTAS.md"
 
 # ---------- calibração ----------
-tem "calibração: linha anterior a 2026-08-29 (duração de valor único), data intacta" "$out" "$(row calibracao 2026-08-20 alfa 3 3 7 7 6 12 4 9 - "gates subestimados")"
-tem "calibração: linha posterior a 2026-09-27 (parede + trabalho), hífen, decimal; desvio com ponto mediano" "$out" "$(row calibracao 2026-10-02 alfa 2 2 4 4 4.5 8 2 4 - "dentro da faixa ${MD} parede inclui espera")"
-tem "calibração: linha entre 2026-08-29 e 2026-09-27, data intacta (a era é do leitor)" "$out" "$(row calibracao 2026-09-10 gama 4 4 10 10 26 64 4 11 - "abaixo do piso")"
-tem "calibração: previsto em faixa (en-dash e hífen), TASKs maiúsculo" "$out" "$(row calibracao 2026-10-20 gama 5 6 17 20 26 64 6 12 - "abaixo do piso")"
-tem "calibração: realizado em faixa sai -" "$out" "$(row calibracao 2026-10-21 gama 2 2 4 4 2 4 - 4 - "realizado em faixa")"
-tem "calibração: completude não vira realizado; CR tolerado" "$out" "$(row calibracao 2026-10-05 beta 1 1 2 2 1 2 1 3 - "1 task a mais")"
-tem "calibração: intervenções antes do desvio" "$out" "$(row calibracao 2026-10-09 beta 2 2 5 5 3 6 2 5 2 "no teto")"
-tem "calibração: intervenções depois do desvio; tab no desvio vira espaço" "$out" "$(row calibracao 2026-10-10 gama 2 2 5 5 3 6 2 5 0 "no teto com tab")"
-tem "calibração: previsto em faixa lido; campos ausentes ou ilegíveis saem -" "$out" "$(row calibracao 2026-10-11 gama 2 3 - - - - - - - -)"
-tem "calibração: slug ausente sai -" "$out" "$(row calibracao 2026-10-12 - 1 1 1 1 1 2 1 1 - -)"
+tem "calibração: linha anterior a 2026-08-29 (duração de valor único), data intacta" "$out" "$(row calibracao 2026-08-20 alfa 3 3 7 7 6 12 4 9 - "gates subestimados" - -)"
+tem "calibração: linha posterior a 2026-09-27 (parede + trabalho), hífen, decimal; desvio com ponto mediano" "$out" "$(row calibracao 2026-10-02 alfa 2 2 4 4 4.5 8 2 4 - "dentro da faixa ${MD} parede inclui espera" 770 370)"
+tem "calibração: linha entre 2026-08-29 e 2026-09-27, data intacta (a era é do leitor)" "$out" "$(row calibracao 2026-09-10 gama 4 4 10 10 26 64 4 11 - "abaixo do piso" 360 276)"
+tem "calibração: previsto em faixa (en-dash e hífen), TASKs maiúsculo" "$out" "$(row calibracao 2026-10-20 gama 5 6 17 20 26 64 6 12 - "abaixo do piso" 503 -)"
+tem "calibração: realizado em faixa sai -" "$out" "$(row calibracao 2026-10-21 gama 2 2 4 4 2 4 - 4 - "realizado em faixa" - -)"
+tem "calibração: completude não vira realizado; CR tolerado" "$out" "$(row calibracao 2026-10-05 beta 1 1 2 2 1 2 1 3 - "1 task a mais" - -)"
+tem "calibração: intervenções antes do desvio" "$out" "$(row calibracao 2026-10-09 beta 2 2 5 5 3 6 2 5 2 "no teto" 300 -)"
+tem "calibração: intervenções depois do desvio; tab no desvio vira espaço" "$out" "$(row calibracao 2026-10-10 gama 2 2 5 5 3 6 2 5 0 "no teto com tab" 300 -)"
+tem "calibração: previsto em faixa lido; campos ausentes ou ilegíveis saem -" "$out" "$(row calibracao 2026-10-11 gama 2 3 - - - - - - - - 120 -)"
+tem "calibração: slug ausente sai -" "$out" "$(row calibracao 2026-10-12 - 1 1 1 1 1 2 1 1 - - - -)"
+# duração realizada em minutos (colunas 14 e 15)
+durl() { # nome · data · intervenções · desvio · parede · trabalho
+  tem "$1" "$out" "$(row calibracao "$2" delta 1 1 2 2 1 2 1 2 "$3" "$4" "$5" "$6")"
+}
+durl "duração: 4h10min → 250; 4h → 240" 2026-11-01 - d01 250 240
+durl "duração: 50min → 50; 0h05min → 5" 2026-11-02 - d02 50 5
+durl "duração: valor colado ao rótulo; ~ antes do valor" 2026-11-03 - d03 250 150
+durl "duração: ~ com espaço; minuto de um dígito junto de horas → -; intervenções fecham o trecho" 2026-11-04 1 d04 45 -
+durl "duração: só trabalho; caixa do rótulo e da unidade tolerada" 2026-11-05 - d05 - 200
+durl "duração: só parede; completude no lugar do trabalho sai -" 2026-11-06 - d06 420 -
+durl "duração: decimal e faixa → -" 2026-11-07 - d07 - -
+durl "duração: dias e rótulo sem valor → -" 2026-11-08 - d08 - -
+durl "duração: rótulo repetido → -; minutos de 60 para cima junto de horas → -" 2026-11-09 - d09 - -
+durl "duração: rótulos dentro do desvio não são lidos" 2026-11-10 - "d10 ${MD} trabalho 2h00min ${MD} parede 1h00min" 360 -
+durl "duração: espaço entre horas e minutos e minutos sem unidade → -" 2026-11-11 - d11 - -
+durl "duração: faixa de horas e texto depois do valor → -" 2026-11-12 - d12 - -
+durl "duração: dois-pontos depois do rótulo e espaço antes da unidade → -" 2026-11-13 - d13 - -
+durl "duração: palavra que contém o rótulo e rótulo no meio do campo → -" 2026-11-14 - d14 - -
+durl "duração: trecho do realizado até o fim da linha" 2026-11-15 - - 300 120
+durl "duração: intervenções sem desvio fecham o trecho" 2026-11-16 3 - 90 60
+durl "duração: só minutos aceita 60 ou mais; 0min → 0" 2026-11-17 - d17 120 0
+durl "duração: segundos e unidade por extenso → -" 2026-11-18 - d18 - -
+durl "duração: número longo demais e minutos de três dígitos → -" 2026-11-19 - d19 - -
+durl "duração: palavras no nome da demanda não são rótulo; valor único sem rótulo → -" 2026-11-20 - d20 - -
+tem "duração: realizado só com a duração, CR tolerado" "$out" "$(row calibracao 2026-11-21 delta 1 1 2 2 1 2 - - - - 135 105)"
+# forma legada da duração realizada (`<valor> de <rótulo>`)
+legl() { # nome · data · real_waves · real_tasks · intervenções · desvio · parede · trabalho
+  tem "$1" "$out" "$(row calibracao "$2" delta 1 1 2 2 1 2 "$3" "$4" "$5" "$6" "$7" "$8")"
+}
+legl "legada: negrito, sinal de aproximadamente, prosa entre parênteses; contagens em negrito" 2026-12-01 3 12 - g01 130 -
+legl "legada: negrito sem sinal de aproximação" 2026-12-02 3 12 - g02 130 -
+legl "legada: só minutos, prosa solta depois do rótulo; sem contagens sai -" 2026-12-03 - - - g03 45 -
+legl "legada: sem negrito, ~, as duas grandezas" 2026-12-04 1 2 1 g04 180 65
+legl "legada: valor sem rótulo nenhum → -" 2026-12-05 1 2 - g05 - -
+legl "legada: rótulo repetido (canônico + legado, dois legados) → -" 2026-12-06 1 2 - g06 - -
+legl "legada: rótulo dentro do desvio não é lido" 2026-12-07 1 2 - "g07 ${MD} 2h10min de trabalho" 360 -
+legl "legada: faixa e decimal → -" 2026-12-08 1 2 - g08 - -
+legl "legada: faixa com espaços e valor fora do começo do campo → -" 2026-12-09 1 2 - g09 - -
+legl "legada: minuto de um dígito e palavra que contém o rótulo → -" 2026-12-10 1 2 - g10 - -
+legl "canônica dentro de negrito; sinal de aproximadamente antes do valor" 2026-12-11 1 2 - g11 250 60
+legl "legada: fora do trecho do realizado (demanda e previsto) não é lida" 2026-12-12 1 2 - g12 - -
 tem "linha torta: data sem rótulos → parse" "$out" "$(row parse guidelines/project/estimates.md 12)"
 tem "linha torta: rótulos sem data → parse" "$out" "$(row parse guidelines/project/estimates.md 13)"
 tem "linha torta: rótulos fora de ordem → parse" "$out" "$(row parse guidelines/project/estimates.md 14)"
 n="$(printf '%s\n' "$out" | grep -c "^parse${T}guidelines/")"
 if [ "$n" -eq 3 ]; then ok "prosa e item de lista comum não viram parse"; else bad "prosa e item de lista comum não viram parse" "$out"; fi
-n="$(printf '%s\n' "$out" | awk -F '\t' '$1 == "calibracao" && NF != 13 { c++ } $1 == "estimativa" && NF != 10 { c++ } END { print c + 0 }')"
+n="$(printf '%s\n' "$out" | awk -F '\t' '$1 == "calibracao" && NF != 15 { c++ } $1 == "estimativa" && NF != 10 { c++ } END { print c + 0 }')"
 if [ "$n" -eq 0 ]; then ok "número de colunas fixo por registro"; else bad "número de colunas fixo por registro" "$out"; fi
 if [ "$out" = "$(printf '%s\n' "$out" | sort)" ]; then ok "saída ordenada (LC_ALL=C)"; else bad "saída ordenada (LC_ALL=C)" "$out"; fi
 

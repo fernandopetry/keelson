@@ -24,7 +24,7 @@
 ## §2. Invocação
 
 ```
-scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [--stale-min N] [--now <epoch>]
+scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [--stale-min N] [--now <epoch>] [--sem-processos]
 ```
 
 - `--json` é obrigatório: a flag nomeia o formato deste contrato.
@@ -33,6 +33,8 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
   `docs` e declara a degradação `ficha`.
 - `--stale-min` é o limiar de inatividade da régua de dona (§3.5; default 20). `--now`
   fixa o "agora" dessa medida (teste).
+- `--sem-processos` é para o leitor que não enxerga os processos da máquina do projeto
+  (container, outra máquina): a régua de dona não os consulta (§3.5).
 - Exit: `0` JSON emitido, inclusive degradado · `2` uso incorreto ou raiz inexistente.
 - Bash 3.2+ e awk POSIX, sem dependências novas.
 
@@ -60,7 +62,8 @@ Slug é todo diretório de `docs_root` com `specs/`, `plans/`, `tasks/`, `briefs
 | Campo | Tipo | Conteúdo |
 |---|---|---|
 | `slug` | string | nome do diretório |
-| `specs` | lista | `{id, status, arquivo}` — `status` verbatim do artefato |
+| `titulo` | string ou `null` | o H1 do `INDEX.md` do slug; `null` sem INDEX ou sem H1 |
+| `specs` | lista | `{id, titulo, status, estado, arquivo}` — `status` verbatim do artefato; `titulo` e `estado` como no §3.3 |
 | `plans` | lista | objeto de PLAN (§3.3) |
 | `tasks_sem_plan` | objeto | contagem (§3.3) das TASKs sem aresta `belongs-to` — as de brief avulso |
 | `briefs` | lista | objeto de BRIEF (§3.4) |
@@ -73,13 +76,19 @@ Slug é todo diretório de `docs_root` com `specs/`, `plans/`, `tasks/`, `briefs
 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
-| `id` · `status` · `arquivo` | string | como em `specs` |
+| `id` · `status` · `arquivo` | string | `status` verbatim do artefato |
+| `titulo` | string ou `null` | o texto do H1 depois de `# <ID>: `; `null` quando o H1 não tem essa forma |
+| `estado` | string | `status` traduzido para o vocabulário único: `preparando` · `aguardando` · `pronto` · `em_andamento` · `concluido` · `cancelado` · `substituido` · `outro`. Tabela com dono em `index-contract.md` ("Estado normalizado") |
 | `tasks` | objeto | `{total, todo, in_progress, done, blocked, outro}` — TASKs ligadas ao PLAN por `belongs-to`, contadas pelo `Status` do cabeçalho; `outro` é status fora do enum |
 | `waves_total` | inteiro | waves distintas declaradas nas TASKs do PLAN |
 | `waves_concluidas` | inteiro | waves em que toda TASK está `Done` |
 
 `in_progress` conta o `Status` commitado, que o ciclo raramente grava: a TASK passa de
 `Todo` a `Done` na closure. O sinal de trabalho em voo é `runs` (§3.5).
+
+`estado` é tradução do `status` escrito, nunca derivação: PLAN `Approved` com TASKs em
+execução continua `pronto` — o andamento está em `tasks`, nas waves e em `runs`. `outro`
+é o `status` fora do vocabulário do artefato, o mesmo que o `artifact-lint.sh` acusa.
 
 ### §3.4. BRIEF
 
@@ -88,6 +97,7 @@ Slug é todo diretório de `docs_root` com `specs/`, `plans/`, `tasks/`, `briefs
 | `arquivo` | string | caminho relativo ao slug |
 | `sabor` | string | `formal` · `avulso` · `epico` — pelo nome do arquivo (dono: `index-contract.md`) |
 | `status` | string | verbatim do cabeçalho; vazio se ausente. Cada sabor tem vocabulário próprio (`index-contract.md`) |
+| `estado` | string | o `status` no vocabulário único do §3.3, pela tabela do sabor |
 | `pausas_abertas` | inteiro ou `null` | pausas sem retomada marcada na Cronologia; `null` quando a leitura degradou |
 | `fila` | lista | só no `epico`: `{n, slug, declarado, verificado}` por fatia — `declarado` é o que a fila diz, `verificado` é o que os artefatos filhos provam (`-` = não verificável) |
 
@@ -104,7 +114,8 @@ do projeto (e no caminho legado).
 | `casa` | string | pasta da sessão, relativa à raiz |
 | `evidencia` | string | classe medida: `processo-vivo` · `ativa` · `inativa` · `reportada` · `sem-medida` |
 | `inatividade_min` | inteiro ou `null` | minutos desde a última escrita na casa; `null` quando a classe não mede |
-| `dona` | string | leitura resumida da evidência: `viva` (`processo-vivo`, `ativa`) · `morta` (`reportada`, `inativa`) · `incerta` (`sem-medida`) |
+| `dona` | string | leitura resumida da evidência: `viva` (`processo-vivo`, `ativa`) · `morta` (`reportada`, `inativa`) · `incerta` (`sem-medida`; e `inativa` quando `processos_medidos` é `false`) |
+| `processos_medidos` | booleano | `false` sob `--sem-processos`: a classe `processo-vivo` não foi consultada e inatividade sozinha não prova morte |
 
 A régua de `evidencia` é a do `run-state.sh` (a mesma que decide a posse no `claim`);
 `ativa`/`inativa` é o corte de `--stale-min`. `dona: morta` informa — assumir o run
@@ -164,11 +175,11 @@ geral; o leitor que precisa da linha do tempo lê os TSVs de `dir` pelo formato 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
 | `previstas` | lista | um objeto por BRIEF com seção `## Estimativa`: `{slug, arquivo, waves, tasks, total_h, confianca}` — `confianca` é `alta` · `media` · `baixa` ou `null`. Bloco com veredito "não estimável" sai `{slug, arquivo, nao_estimavel: true}` |
-| `calibracao` | lista | um objeto por linha de `guidelines/project/estimates.md`: `{data, slug, previsto: {waves, tasks, total_h}, realizado: {waves, tasks}, intervencoes, desvio}` — `desvio` é a meia linha de prosa da própria linha |
+| `calibracao` | lista | um objeto por linha de `guidelines/project/estimates.md`: `{data, slug, previsto: {waves, tasks, total_h}, realizado: {waves, tasks, parede_min, trabalho_min}, intervencoes, desvio}` — `parede_min` e `trabalho_min` são a duração medida em minutos, lida dos rótulos `parede` e `trabalho`; `desvio` é a meia linha de prosa da própria linha |
 | `ilegiveis` | inteiro | blocos e linhas que parecem do formato e não casam com ele |
 
-Com `--slug`, as duas listas trazem só aquele slug. A duração realizada fica na linha de
-calibração em prosa rotulada e não entra aqui: o leitor que a quer lê o arquivo.
+Com `--slug`, as duas listas trazem só aquele slug. Duração escrita fora da forma
+`<H>h<MM>min` (decimal, faixa, sem rótulo) sai `null`.
 
 ## §4. Fontes — quem é dono de cada fato
 
@@ -176,6 +187,8 @@ calibração em prosa rotulada e não entra aqui: o leitor que a quer lê o arqu
 |---|---|---|
 | `docs_root` | `ficha.sh --get docsRoot` | ficha do projeto |
 | `specs`, `plans`, contagens, waves | `graph.sh --format=tsv` | `graph-contract.md` |
+| `titulo` | H1 do `INDEX.md`, da SPEC e do PLAN, lido pelo próprio `state.sh` | `index-contract.md` (forma do H1 de cada artefato) |
+| `estado` | tradução do `status` no `state.sh` | `index-contract.md` ("Estado normalizado") |
 | `avisos.grafo` | `graph.sh --check` | `graph-contract.md` |
 | `avisos.index` | `index-check.sh` | `index-contract.md` |
 | `briefs[].pausas_abertas` | `pause.sh report` | `index-contract.md` (Cronologia) |
@@ -215,6 +228,11 @@ continua local e não versionado; o TSV é o derivado commitável dele.
   normal. Entre os
   dois momentos o mesmo evento pode estar na foto e num lote — o leitor que soma eventos
   descarta a foto da casa que já tem lote com o mesmo `ts` e `texto`.
+- **Foto ou provisório, nunca os dois** (decisão 4.521): o `export --all --ativos` decide
+  uma vez por sessão — parada ganha a foto, as demais o provisório — e remove da pasta o
+  arquivo do outro tipo que tenha sobrado. O leitor que encontra os dois para a mesma
+  sessão (pasta escrita por versão anterior) fica com o provisório. O nome antes de
+  `--abandonada`, `--ativos` ou `--reported-` é a sessão: é por ele que se casam os arquivos.
 - **Custo do lote** (decisão 4.520): `<casa>--reported-<aaaammdd-hhmmss>.custo.tsv`, ao
   lado do lote que tinha log de janela. Linha 1 `# keelson-telemetry-custo<TAB>1`, linha 2
   o cabeçalho, seis colunas sempre presentes — `fato papel tokens spawns segundos chamadas`
@@ -248,7 +266,7 @@ continua local e não versionado; o TSV é o derivado commitável dele.
   removida, renomeada ou reordenada incrementa o número da linha 1. O `state.sh` declara
   a degradação `telemetria` para o arquivo de versão que não conhece.
 - **Leitor na mesma máquina**: `ledger.sh <raiz> export --all --ativos --out <pasta do leitor>`
-  entrega a série completa — lotes de todas as sessões e o provisório das abertas — fora do
+  entrega a série completa — lotes de todas as sessões, o provisório das abertas e a foto das paradas — fora do
   repositório, sem commit e sem depender de fecho. É idempotente: pode rodar a cada leitura.
 - **Ação de pendência**: o leitor que oferece um botão para `pendente.lotes` executa
   `ledger.sh <raiz> export --all`; os arquivos novos ficam à espera de commit. O mesmo

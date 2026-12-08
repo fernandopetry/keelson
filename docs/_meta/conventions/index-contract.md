@@ -262,6 +262,27 @@ pré-ciclo). Tudo aqui é aditivo — BRIEFs existentes continuam válidos sem a
   `concluído`; avulso: `Aberto`, `Concluído`. Qualificador ("falta X", "aguardando Y")
   vai ao Histórico recente do INDEX ou ao ledger, nunca ao campo — o
   `artifact-lint.sh` acusa (`brief-status-enum`).
+- **Estado normalizado (decisão 4.521)** — o `state.sh` entrega, ao lado do `Status`
+  verbatim, a tradução dele para um vocabulário único. É função só do artefato, do sabor
+  e do valor escrito; valor fora da lista sai `outro`:
+
+  | Artefato | `Status` | `estado` |
+  |---|---|---|
+  | SPEC · PLAN | `Draft`, `Review` | `preparando` |
+  | SPEC · PLAN | `Approved` | `pronto` |
+  | SPEC · PLAN | `Done` | `concluido` |
+  | BRIEF pareado | `rascunho` | `preparando` |
+  | BRIEF pareado | `aguardando-produto` | `aguardando` |
+  | BRIEF pareado | `pronto` | `pronto` |
+  | BRIEF pareado | `Emitido` | `em_andamento` |
+  | BRIEF pareado | `Aceito` | `concluido` |
+  | BRIEF pareado | `Vetado` | `cancelado` |
+  | BRIEF pareado | `decomposto` | `substituido` |
+  | BRIEF épico | `Emitido` | `pronto` |
+  | BRIEF épico | `em execução` | `em_andamento` |
+  | BRIEF épico | `concluído` | `concluido` |
+  | BRIEF avulso | `Aberto` | `em_andamento` |
+  | BRIEF avulso | `Concluído` | `concluido` |
 - **Numeração**: o par BRIEF↔SPEC pode se separar no tempo — a forja aloca o NNN pelo
   **alocador único** (o arquivo em disco já reserva o número no max+1) e a SPEC pareada
   **herda** o NNN do BRIEF.

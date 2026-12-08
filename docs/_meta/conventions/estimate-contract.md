@@ -109,7 +109,8 @@ disciplina de proposta + default da escalação — cada lacuna vem com a pergun
 
   Os rótulos `previsto:`, `realizado:`, `intervenções:` e `desvio:` são a interface de
   máquina da linha: o `scripts/estimate-facts.sh` a lê por eles e a entrega ao
-  `state.sh` (`state-contract.md` §3.8). Na Entrega do `/keelson:auto` a linha viaja no
+  `state.sh` (`state-contract.md` §3.8). Os rótulos `parede` e `trabalho` da duração medida
+  entram na mesma interface (decisão 4.521), no formato `<H>h<MM>min`. Na Entrega do `/keelson:auto` a linha viaja no
   commit da telemetria; fecho que não commita a declara à espera de commit.
 
   O `estimator` **lê este arquivo antes de estimar** e usa os desvios como corretor;
