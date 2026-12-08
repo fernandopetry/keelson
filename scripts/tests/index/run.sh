@@ -55,6 +55,9 @@ runcase sem-index sem-index 0 sem-index.txt
 runcase sem-historico sem-historico 0 sem-historico.txt
 runcase grande    grande    0 grande.txt
 runcase so-avulsos so-avulsos 0 so-avulsos.txt
+# TASK vazia (0 bytes), sem linha de Status e sem newline final seguem saindo como fato:
+# a célula 2/4 do INDEX só fecha limpa se as quatro TASKs forem contadas (4.522)
+runcase fatos-degenerados fatos-degenerados 0 fatos-degenerados.txt
 
 # read-only: nenhuma fixture modificada pela execução
 total=$((total + 1))

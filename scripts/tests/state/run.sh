@@ -220,8 +220,13 @@ tem "telemetria: --slug restringe os eventos" "$(st "$R3" --json --docs-root doc
 printf '# keelson-telemetry-custo\t1\nfato\tpapel\ttokens\tspawns\tsegundos\tchamadas\npico\t-\t623400\t-\t-\t-\npapel\tkeelson:developer\t451600\t2\t3132\t48\npapel\tkeelson:qa\t9000\t1\t0\t-\n' > "$R3/docs/_meta/telemetry/legado--reported-20260901-110000.custo.tsv"
 cp "$R3/docs/_meta/telemetry/legado--ativos.tsv" "$R3/docs/_meta/telemetry/20260801-090000-abcd1234--abandonada.tsv"
 outc="$(st "$R3" --json --docs-root docs)"
-tem "custo: arquivo de custo vira item de custos, com não medido nulo" "$outc" '{"arquivo":"legado--reported-20260901-110000.custo.tsv","pico_tokens":623400,"papeis":[{"papel":"keelson:developer","tokens":451600,"spawns":2,"segundos":3132,"chamadas":48},{"papel":"keelson:qa","tokens":9000,"spawns":1,"segundos":0,"chamadas":null}]}'
+tem "custo: arquivo de custo vira item de custos, com não medido nulo" "$outc" '{"arquivo":"legado--reported-20260901-110000.custo.tsv","lote":"legado--reported-20260901-110000.tsv","slugs":[{"slug":"alfa","eventos":3},{"slug":"beta","eventos":1}],"pico_tokens":623400,"papeis":[{"papel":"keelson:developer","tokens":451600,"spawns":2,"segundos":3132,"chamadas":48},{"papel":"keelson:qa","tokens":9000,"spawns":1,"segundos":0,"chamadas":null}]}'
 nao_tem "custo: arquivo de custo não vira lote de eventos nem degrada" "$outc" 'formato desconhecido'
+tem "custo: --slug mantém o custo do lote que tocou o slug" "$(st "$R3" --json --docs-root docs --slug beta)" '"arquivo":"legado--reported-20260901-110000.custo.tsv"'
+nao_tem "custo: --slug tira o custo do lote que não tocou o slug" "$(st "$R3" --json --docs-root docs --slug gama)" '.custo.tsv"'
+printf '# keelson-telemetry-custo\t1\nfato\tpapel\ttokens\tspawns\tsegundos\tchamadas\npico\t-\t100\t-\t-\t-\n' > "$R3/docs/_meta/telemetry/orfa--reported-20260101-000000.custo.tsv"
+tem "custo: lote sem arquivo de eventos fica sem atribuição" "$(st "$R3" --json --docs-root docs)" '{"arquivo":"orfa--reported-20260101-000000.custo.tsv","lote":null,"slugs":[],"pico_tokens":100,"papeis":[]}'
+rm -f "$R3/docs/_meta/telemetry/orfa--reported-20260101-000000.custo.tsv"
 tem "foto de casa abandonada é marcada" "$outc" '{"arquivo":"20260801-090000-abcd1234--abandonada.tsv","provisorio":false,"abandonada":true,"eventos":1,'
 rm -f "$R3/docs/_meta/telemetry/20260801-090000-abcd1234--abandonada.tsv"
 

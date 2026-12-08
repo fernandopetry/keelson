@@ -190,6 +190,21 @@ emit_telemetria() {
   [ -d "$tdir" ] || return 0
   for f in "$tdir"/*.custo.tsv; do
     [ -f "$f" ] || continue
+    # a demanda do custo (4.522): os slugs dos eventos do MESMO lote — o arquivo de custo
+    # não tem slug; lote sem arquivo de eventos fica sem atribuição
+    lote="${f%.custo.tsv}.tsv"; lslugs=""
+    if [ -f "$lote" ]; then
+      lslugs="$(awk -F'\t' '
+        NR == 1 { if ($1 != "# keelson-telemetry" || $2 != "1") exit; next }
+        NR == 2 { next }
+        NF == 10 && $4 != "" { c[$4]++ }
+        END { for (s in c) printf "%s\t%d\n", s, c[s] }' "$lote" 2>/dev/null | sort)"
+    fi
+    if [ -n "$ONLY" ]; then
+      printf '%s\n' "$lslugs" | awk -F'\t' -v o="$ONLY" '$1 == o { a = 1 } END { exit !a }' || continue
+    fi
+    if [ -f "$lote" ]; then printf 'tellote\t%s\t%s\n' "$(basename "$f")" "$(basename "$lote")"; fi
+    [ -z "$lslugs" ] || printf '%s\n' "$lslugs" | awk -F'\t' -v arq="$(basename "$f")" '{ printf "telcs\t%s\t%s\t%d\n", arq, $1, $2 }'
     awk -F'\t' -v arq="$(basename "$f")" '
       NR == 1 { if ($1 != "# keelson-telemetry-custo" || $2 != "1") { ruim = 1; exit } next }
       NR == 2 { next }
@@ -363,7 +378,9 @@ emit_all | awk -F'\t' '
   $1 == "telexp" { telexp = $2; next }
   $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) ",\"custos\":" ($6+0) "}"; next }
   $1 == "telcp" { cp[$2] = cp[$2] (cp[$2] == "" ? "" : ",") "{\"papel\":" q($3) ",\"tokens\":" num($4) ",\"spawns\":" num($5) ",\"segundos\":" num($6) ",\"chamadas\":" num($7) "}"; next }
-  $1 == "telcusto" { custos = add(custos, "      {\"arquivo\":" q($2) ",\"pico_tokens\":" num($3) ",\"papeis\":[" cp[$2] "]}"); next }
+  $1 == "tellote" { clote[$2] = $3; next }
+  $1 == "telcs" { cs[$2] = cs[$2] (cs[$2] == "" ? "" : ",") "{\"slug\":" q($3) ",\"eventos\":" ($4+0) "}"; next }
+  $1 == "telcusto" { custos = add(custos, "      {\"arquivo\":" q($2) ",\"lote\":" (($2 in clote) ? q(clote[$2]) : "null") ",\"slugs\":[" cs[$2] "],\"pico_tokens\":" num($3) ",\"papeis\":[" cp[$2] "]}"); next }
   $1 == "estok" { estok = 1; next }
   $1 == "est"   { ests = add(ests, "      {\"slug\":" q($2) ",\"arquivo\":" q($3) ",\"waves\":[" num($4) "," num($5) "],\"tasks\":[" num($6) "," num($7) "],\"total_h\":[" num($8) "," num($9) "],\"confianca\":" ($10 == "-" ? "null" : q($10)) "}"); next }
   $1 == "estne" { ests = add(ests, "      {\"slug\":" q($2) ",\"arquivo\":" q($3) ",\"nao_estimavel\":true}"); next }

@@ -58,32 +58,47 @@ fi
 FACTS="$TMP/facts.tsv"
 : > "$FACTS"
 
-for f in "$dir"/specs/SPEC-*.md; do
+# Uma passada só (4.522): o laço abaixo usa apenas builtins — filtra o que não é
+# arquivo regular e preserva a ordem do glob — e UM awk lê todos os arquivos. O custo
+# deixa de crescer com um punhado de processos por TASK. O awk é só BEGIN + getline
+# por caminho: arquivo vazio ou ilegível ainda emite o fato (Status vazio), e operando
+# com "=" nunca vira atribuição, porque o laço principal do awk não chega a rodar.
+FILES=()
+for f in "$dir"/specs/SPEC-*.md "$dir"/plans/PLAN-*.md "$dir"/tasks/TASK-*.md; do
   [ -f "$f" ] || continue
-  b="$(basename "$f")"
-  n="$(printf '%s\n' "$b" | sed -n 's/^SPEC-\([0-9][0-9]*\)[-.].*/\1/p')"
-  [ -n "$n" ] || continue
-  printf 'specfile\t%s\n' "$n" >> "$FACTS"
+  FILES[${#FILES[@]}]="$f"
 done
 
-for f in "$dir"/plans/PLAN-*.md; do
-  [ -f "$f" ] || continue
-  b="$(basename "$f")"
-  n="$(printf '%s\n' "$b" | sed -n 's/^PLAN-\([0-9][0-9]*\)[-.].*/\1/p')"
-  [ -n "$n" ] || continue
-  st="$(sed -n 's/^\*\*Status\*\*[ 	]*:[ 	]*//p' "$f" | sed -n 1p | sed 's/\r$//; s/[ 	]*$//')"
-  printf 'planfile\t%s\t%s\n' "$n" "$st" >> "$FACTS"
-done
-
-for f in "$dir"/tasks/TASK-*.md; do
-  [ -f "$f" ] || continue
-  b="$(basename "$f")"
-  case "$b" in *-INDEX.md) continue ;; esac
-  pair="$(printf '%s\n' "$b" | sed -n 's/^TASK-\([0-9][0-9]*\)-[0-9][0-9]*[-.].*/\1/p')"
-  [ -n "$pair" ] || continue
-  st="$(sed -n 's/^\*\*Status\*\*[ 	]*:[ 	]*//p' "$f" | sed -n 1p | sed 's/\r$//; s/[ 	]*$//')"
-  printf 'taskfile\t%s\t%s\n' "$pair" "$st" >> "$FACTS"
-done
+if [ "${#FILES[@]}" -gt 0 ]; then
+  awk '
+    # Status = primeira linha "**Status**: ..." (mesmo que o resto seja vazio), sem o
+    # \r final e sem brancos finais — nessa ordem, uma vez cada.
+    function status(f,   line, st) {
+      st = ""
+      while ((getline line < f) > 0)
+        if (line ~ /^\*\*Status\*\*[ \t]*:[ \t]*/) {
+          sub(/^\*\*Status\*\*[ \t]*:[ \t]*/, "", line)
+          sub(/\r$/, "", line); sub(/[ \t]*$/, "", line)
+          st = line
+          break
+        }
+      close(f)
+      return st
+    }
+    # numero = primeira sequencia de digitos logo apos o prefixo de 5 caracteres
+    function num(b,   x) { x = substr(b, 6); sub(/[^0-9].*$/, "", x); return x }
+    BEGIN {
+      for (i = 1; i < ARGC; i++) {
+        f = ARGV[i]
+        b = f; sub(/^.*\//, "", b)
+        if (b ~ /^SPEC-[0-9]+[-.]/) print "specfile\t" num(b)
+        else if (b ~ /^PLAN-[0-9]+[-.]/) print "planfile\t" num(b) "\t" status(f)
+        else if (b ~ /^TASK-[0-9]+-[0-9]+[-.]/ && b !~ /-INDEX\.md$/) print "taskfile\t" num(b) "\t" status(f)
+      }
+      exit
+    }
+  ' "${FILES[@]}" >> "$FACTS"
+fi
 
 # ---- INDEX (awk extrai) + fatos → achados ----
 idxsize="$(wc -c < "$idx" | tr -d ' ')"

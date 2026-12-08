@@ -160,11 +160,13 @@ Objeto de cada item de `custos` — número não medido sai `null`, nunca `0`:
 | Campo | Tipo | Conteúdo |
 |---|---|---|
 | `arquivo` | string | nome do arquivo de custo dentro de `dir`; o prefixo antes de `.custo.tsv` é o lote de eventos correspondente |
+| `lote` | string ou `null` | arquivo de eventos do mesmo lote; `null` quando o lote só tinha log de janela |
+| `slugs` | lista | `{slug, eventos}` — os slugs dos eventos desse lote, na ordem do nome. Um item: o custo é daquela demanda. Mais de um: a sessão trabalhou em várias e o custo é do conjunto — a divisão entre elas não é medida |
 | `pico_tokens` | inteiro ou `null` | maior janela de contexto da main session no lote |
 | `papeis` | lista | `{papel, tokens, spawns, segundos, chamadas}` por tipo de agent despachado — soma dos picos, despachos, duração somada e chamadas de ferramenta |
 
 Com `--slug`, as contagens de `lotes` consideram só os eventos daquele slug e o lote sem
-evento dele sai da lista; `custos` não tem slug e vem inteiro. O resumo serve à visão
+evento dele sai da lista; `custos` traz só os lotes que tocaram o slug. O resumo serve à visão
 geral; o leitor que precisa da linha do tempo lê os TSVs de `dir` pelo formato do §6.
 
 ### §3.8. Estimativa

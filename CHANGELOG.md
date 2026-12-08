@@ -25,6 +25,21 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.238.0] — 2026-12-08
+
+Re-init: none
+
+Decision 4.522 (minor) — cost per role can be tied to a demand, and reading the project state got faster.
+
+### Added
+
+- `state.sh --json`: each item of `telemetria.custos` carries `lote` (the event file of the same lot) and `slugs` (`{slug, eventos}` for the slugs that lot worked on). One slug means the cost belongs to that demand; more than one means the session worked on several and the split is not measured. Cost files already committed need no change.
+
+### Changed
+
+- `state.sh --json --slug <slug>` now filters `telemetria.custos` to the lots that touched the slug; it used to return every cost file.
+- `index-check.sh` reads the SPEC, PLAN and TASK files in a single pass. Output and exit codes are unchanged; on a slug with a couple of hundred TASKs it went from about 1.5 s to under 0.1 s, and `state.sh --json` on a project with dozens of slugs from about 19 s to about 10 s.
+
 ## [0.237.0] — 2026-12-07
 
 Re-init: none
