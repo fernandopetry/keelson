@@ -26,3 +26,6 @@ evals/*/results/
 
 # Worktrees de sessão (cópia integral do repo — nunca versionar nem auditar)
 .claude/worktrees/
+
+# Pasta de pensamento da leva do grafo (4.82) — processo da sessão, nunca fonte
+.graph-evolution/
