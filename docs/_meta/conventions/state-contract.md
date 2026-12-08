@@ -49,6 +49,7 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
 | `slugs` | lista | um objeto por slug (§3.2), ordenados pelo nome |
 | `runs` | lista | execuções em andamento na máquina (§3.5) |
 | `telemetria` | objeto ou `null` | resumo dos lotes de telemetria commitados (§3.7); `null` quando `docs_root` não existe |
+| `estimativa` | objeto ou `null` | estimativas gravadas nos BRIEFs e linhas de calibração do projeto (§3.8); `null` quando a leitura degradou |
 | `degradacoes` | lista | fontes globais que falharam: `{fonte, motivo}` (§3.6) |
 
 ### §3.2. Slug
@@ -112,14 +113,15 @@ continua sendo ato do `claim`, nunca do leitor.
 ### §3.6. Degradações
 
 `fonte` é um de: `ficha` · `docs-root` · `slug` (o `--slug` pedido não existe) · `runs` ·
-`telemetria` (globais) · `grafo` · `grafo-check` · `index` · `pausa` · `epico` (por slug). `motivo` é texto livre para humano. Fonte degradada deixa
+`telemetria` · `estimativa` (globais) · `grafo` · `grafo-check` · `index` · `pausa` · `epico` (por slug). `motivo` é texto livre para humano. Fonte degradada deixa
 os campos que dependiam dela vazios ou `null`; os demais continuam valendo.
 
 ### §3.7. Telemetria
 
-`{dir, formato, exportacao, pendente, lotes}` — `dir` é a pasta lida (relativa à raiz),
-`formato` a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da ficha) e
-`lotes` traz um objeto por arquivo, na ordem do nome.
+`{dir, formato, exportacao, pendente, lotes, custos}` — `dir` é a pasta lida (relativa à
+raiz), `formato` a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da
+ficha), `lotes` traz um objeto por arquivo de eventos e `custos` um por arquivo de custo,
+os dois na ordem do nome.
 
 `pendente` mede o que existe no ledger desta máquina e ainda não está em `dir` — `null`
 quando a medida degradou:
@@ -127,7 +129,8 @@ quando a medida degradou:
 | Campo | Tipo | Conteúdo |
 |---|---|---|
 | `lotes` · `eventos_em_lotes` | inteiro | lotes já arquivados sem TSV, e seus eventos. Somem no próximo fecho de ciclo, ou com `ledger.sh <raiz> export --all` |
-| `sessoes_abertas` · `eventos_abertos` | inteiro | sessões com evento ainda não arquivado (inclui a que está trabalhando agora), e seus eventos |
+| `sessoes_abertas` · `eventos_abertos` | inteiro | sessões com evento ainda não arquivado (inclui a que está trabalhando agora), e seus eventos. Sessão parada cuja foto (§6) está em dia não conta |
+| `custos` | inteiro | lotes arquivados com log de janela e sem arquivo de custo. Somem pelo mesmo `export --all` |
 
 Objeto de cada item de `lotes`:
 
@@ -135,14 +138,37 @@ Objeto de cada item de `lotes`:
 |---|---|---|
 | `arquivo` | string | nome do TSV dentro de `dir` |
 | `provisorio` | booleano | `true` no arquivo de eventos ainda não reportados (`--ativos`) |
+| `abandonada` | booleano | `true` na foto de sessão parada sem relatório (`--abandonada`, §6) — os eventos dela ainda podem reaparecer num lote |
 | `eventos` | inteiro | linhas de evento do arquivo |
 | `primeiro` · `ultimo` | string ou `null` | menor e maior `ts` do arquivo |
 | `por_tipo` | objeto | contagem por tipo do catálogo do ledger; `outro` é tipo fora dele |
 | `gates` | objeto | `{aprovado, reprovado, parcial, pendente, sem_veredito}` — eventos `gate` pelo campo `veredito` |
 
-Com `--slug`, as contagens consideram só os eventos daquele slug e o lote sem evento dele
-sai da lista. O resumo serve à visão geral; o leitor que precisa da linha do tempo lê os
-TSVs de `dir` pelo formato do §6.
+Objeto de cada item de `custos` — número não medido sai `null`, nunca `0`:
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `arquivo` | string | nome do arquivo de custo dentro de `dir`; o prefixo antes de `.custo.tsv` é o lote de eventos correspondente |
+| `pico_tokens` | inteiro ou `null` | maior janela de contexto da main session no lote |
+| `papeis` | lista | `{papel, tokens, spawns, segundos, chamadas}` por tipo de agent despachado — soma dos picos, despachos, duração somada e chamadas de ferramenta |
+
+Com `--slug`, as contagens de `lotes` consideram só os eventos daquele slug e o lote sem
+evento dele sai da lista; `custos` não tem slug e vem inteiro. O resumo serve à visão
+geral; o leitor que precisa da linha do tempo lê os TSVs de `dir` pelo formato do §6.
+
+### §3.8. Estimativa
+
+`{previstas, calibracao, ilegiveis}` — o que está escrito, sem recálculo. Faixa é par
+`[mínimo, máximo]`; valor único repete o número; campo ilegível sai `null`.
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `previstas` | lista | um objeto por BRIEF com seção `## Estimativa`: `{slug, arquivo, waves, tasks, total_h, confianca}` — `confianca` é `alta` · `media` · `baixa` ou `null`. Bloco com veredito "não estimável" sai `{slug, arquivo, nao_estimavel: true}` |
+| `calibracao` | lista | um objeto por linha de `guidelines/project/estimates.md`: `{data, slug, previsto: {waves, tasks, total_h}, realizado: {waves, tasks}, intervencoes, desvio}` — `desvio` é a meia linha de prosa da própria linha |
+| `ilegiveis` | inteiro | blocos e linhas que parecem do formato e não casam com ele |
+
+Com `--slug`, as duas listas trazem só aquele slug. A duração realizada fica na linha de
+calibração em prosa rotulada e não entra aqui: o leitor que a quer lê o arquivo.
 
 ## §4. Fontes — quem é dono de cada fato
 
@@ -156,6 +182,8 @@ TSVs de `dir` pelo formato do §6.
 | `briefs[].fila` | `epic-state.sh` | `index-contract.md` (variação épico) |
 | `runs` | `run-state.sh list` | `sdd-conventions.md` ("Estado de run") para as chaves; cabeçalho do `scripts/run-state.sh` para a régua de evidência |
 | `telemetria` | arquivos de `ledger.sh export` | §6 deste contrato (formato); `sdd-conventions.md` ("Ledger de sessão") para o catálogo de eventos |
+| `telemetria.custos` | `context-cost.sh --facts`, gravado pelo `ledger.sh export` | §6 deste contrato (formato); `report-contract.md` para o que cada grandeza mede |
+| `estimativa` | `estimate-facts.sh` | `estimate-contract.md` (§3 bloco, §4 linha de calibração) |
 
 Fato que falta a um leitor entra aqui pela fonte: o script dono passa a emiti-lo e este
 contrato o expõe. Leitor que parseia markdown por fora perde a garantia do §5.
@@ -179,6 +207,22 @@ continua local e não versionado; o TSV é o derivado commitável dele.
   sessão). Lote exportado nunca é reescrito: o arquivo é imutável depois de criado.
 - **Provisório**: `<casa>--ativos.tsv` traz os eventos ainda não reportados e é regravado
   a cada `export --ativos`. O fecho do ciclo não o produz.
+- **Foto de sessão parada** (decisão 4.520): `<casa>--abandonada.tsv`, mesmo formato. O
+  `export --all` a grava para a sessão que não é a corrente, tem evento não reportado,
+  e está sem escrita há um dia ou mais (`--abandonada-dias N` muda o prazo) — run ou
+  war room que ela deixou aberto não a segura. A sessão não é arquivada nem marcada: se
+  ela voltar a trabalhar, o `export --all` dela remove a foto, e o relatório gera o lote
+  normal. Entre os
+  dois momentos o mesmo evento pode estar na foto e num lote — o leitor que soma eventos
+  descarta a foto da casa que já tem lote com o mesmo `ts` e `texto`.
+- **Custo do lote** (decisão 4.520): `<casa>--reported-<aaaammdd-hhmmss>.custo.tsv`, ao
+  lado do lote que tinha log de janela. Linha 1 `# keelson-telemetry-custo<TAB>1`, linha 2
+  o cabeçalho, seis colunas sempre presentes — `fato papel tokens spawns segundos chamadas`
+  — e `-` no que não foi medido. Três fatos: `pico` (tokens = maior janela da main
+  session), `papel` (um por tipo de agent: tokens somados, despachos, segundos e chamadas
+  de ferramenta) e `espera` (spawns = intervalos entre turnos, segundos = soma deles,
+  chamadas = pares medidos). O arquivo não tem coluna de evento: o leitor que percorre
+  `*.tsv` separa os `.custo.tsv` pelo nome ou pela linha 1.
 - **Linha 1**: `# keelson-telemetry<TAB>1` — o número é a versão do formato. **Linha 2**:
   o cabeçalho das colunas. Demais linhas: um evento cada, ordenadas por `ts`.
 - **Dez colunas**, separadas por TAB, sem TAB nem quebra de linha dentro de um valor:
@@ -207,8 +251,9 @@ continua local e não versionado; o TSV é o derivado commitável dele.
   entrega a série completa — lotes de todas as sessões e o provisório das abertas — fora do
   repositório, sem commit e sem depender de fecho. É idempotente: pode rodar a cada leitura.
 - **Ação de pendência**: o leitor que oferece um botão para `pendente.lotes` executa
-  `ledger.sh <raiz> export --all`; os arquivos novos ficam à espera de commit. Sessão aberta
-  não tem ação de máquina — fecha pelo relatório dela (`/keelson:report`).
+  `ledger.sh <raiz> export --all`; os arquivos novos ficam à espera de commit. O mesmo
+  comando resolve `pendente.custos` e fotografa a sessão parada; a sessão que está
+  trabalhando agora segue em `sessoes_abertas` até o relatório dela.
 - **Plataforma**: bash 3.2+ e awk POSIX — macOS e Linux, os dois provados no CI. No Windows
   roda sob Git Bash ou WSL, sem prova de CI.
 - **Desligar**: `telemetry.export: false` na ficha. O `export` sem `--out` passa a não

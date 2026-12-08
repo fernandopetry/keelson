@@ -63,6 +63,13 @@
 #               nenhuma varredura); HANDOFF `status: Pendente` que cite a chave
 #               segura o espelho (docsRoot ilegível → mantido, declarado); e
 #               subpasta órfã (casa já removida) entra pela idade do nome.
+#               Telemetria (4.520): casa que passaria a elegível fica MANTIDA
+#               enquanto `ledger.sh <raiz> export --pendentes` listar `lote` ou
+#               `custo` dela — remover levaria o `reported-*/` ainda não
+#               exportado; `ledger.sh <raiz> export --all` a libera. Consulta
+#               que falha → mantida (se a casa tem `reported-*/`). Exportação
+#               desligada na ficha (`telemetry.export: false`) → régua sem essa
+#               guarda. Os `reported-*/` do ledger LEGADO não têm a guarda.
 #
 #   --create    cria a pasta (e o session.meta, se nascendo agora) antes de ecoar.
 #               Idempotente: pasta existente é resolvida, nunca duplicada.
@@ -84,7 +91,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,78p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,86p' "$0" | sed 's/^# \{0,1\}//'; }
 
 ROOT="${1:-}"
 [ -n "$ROOT" ] || { usage >&2; exit 2; }
@@ -431,6 +438,17 @@ case "$ACTION" in
       done
       return 0
     }
+    # telemetria pendente (4.520): a casa cujo lote ou custo o `ledger.sh export` ainda
+    # não levou para o destino commitável não é removida. Uma consulta só, antes do laço.
+    # EXP_ST: ok (EXP_PEND vale) · off (desligada na ficha: guarda não se aplica) · falha
+    LEDGER="$(cd "$(dirname "$0")" && pwd)/ledger.sh"
+    EXP_PEND=""; EXP_ST="falha"
+    liga="$(bash "$FICHA" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
+    if [ "$liga" = "false" ]; then
+      EXP_ST="off"
+    elif [ -f "$LEDGER" ] && EXP_PEND="$(bash "$LEDGER" "$ROOT" export --pendentes 2>/dev/null)"; then
+      EXP_ST="ok"
+    fi
     achou=0
     for d in "$SESSIONS"/*; do
       [ -d "$d" ] || continue
@@ -470,8 +488,24 @@ case "$ACTION" in
         printf 'mantida: %s · %s há %s dia(s) (limiar %s)\n' "$d" "$quando" "$idade" "$DAYS"
         continue
       fi
-      achou=1
       chave="$(basename "$d")"
+      if [ "$EXP_ST" = "ok" ]; then
+        npend="$(printf '%s\n' "$EXP_PEND" | awk -F'\t' -v c="$chave" '($1 == "lote" || $1 == "custo") && $2 == c { n++ } END { print n + 0 }')"
+        if [ "$npend" -gt 0 ]; then
+          printf 'mantida: %s · telemetria não exportada (%s pendente(s) — ledger.sh <raiz> export --all)\n' "$d" "$npend"
+          continue
+        fi
+      elif [ "$EXP_ST" = "falha" ]; then
+        tem_lote=0
+        for l in "$d/ledger"/reported-*/; do
+          [ -d "$l" ] && { tem_lote=1; break; }
+        done
+        if [ "$tem_lote" = 1 ]; then
+          printf 'mantida: %s · telemetria não checável (ledger.sh export --pendentes falhou)\n' "$d"
+          continue
+        fi
+      fi
+      achou=1
       if [ "$APPLY" -eq 1 ]; then
         rm -rf "$d" && printf 'removida: %s · %s há %s dia(s)\n' "$d" "$quando" "$idade"
       else

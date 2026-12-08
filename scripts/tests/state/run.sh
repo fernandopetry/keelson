@@ -165,7 +165,7 @@ fi
 # ---------- telemetria (4.518): lotes exportados pelo ledger.sh export ----------
 LG="$HERE/../../ledger.sh"
 R3="$TMP/proj3"; mkdir -p "$R3/docs/alfa/specs"
-tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0},"lotes":[]},'
+tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[]},'
 lg3() { limpo bash "$LG" "$R3" "$@" >/dev/null 2>&1; }
 printf 'gate 9 ok\n'   | lg3 append gate qa alfa --ts "2026-09-01T10:00:00-0300" --gate 9 --veredito aprovado
 printf 'gate 1-7\n'    | lg3 append gate code-reviewer alfa --ts "2026-09-01T10:05:00-0300" --gate 1-7 --veredito reprovado --tentativa 1
@@ -173,14 +173,47 @@ printf 'sem campo\n'   | lg3 append gate qa beta --ts "2026-09-01T10:06:00-0300"
 printf 'largada\n'     | lg3 append marco tech-lead alfa --ts "2026-09-01T09:00:00-0300" --marco largada
 lg3 archive --ts "2026-09-01T11:00:00-0300"
 printf 'depois\n'      | lg3 append decisao tech-lead alfa --ts "2026-09-01T12:00:00-0300"
-tem "telemetria: pendência antes do export (1 lote, 1 sessão aberta)" "$(st "$R3" --json --docs-root docs)" '"pendente":{"lotes":1,"eventos_em_lotes":4,"sessoes_abertas":1,"eventos_abertos":1}'
+LOTE3="$(find "$R3/thoughts" -type d -name 'reported-*' | sed -n 1p)"
+: > "$LOTE3/window.log"
+tem "telemetria: lote com log de janela e sem arquivo de custo é pendência" "$(st "$R3" --json --docs-root docs)" '"eventos_abertos":1,"custos":1}'
+rm -f "$LOTE3/window.log"
+tem "telemetria: pendência antes do export (1 lote, 1 sessão aberta)" "$(st "$R3" --json --docs-root docs)" '"pendente":{"lotes":1,"eventos_em_lotes":4,"sessoes_abertas":1,"eventos_abertos":1,"custos":0}'
 nao_tem "telemetria: medir a pendência não escreve" "$(ls "$R3/docs")" '_meta'
 lg3 export --out "$R3/docs/_meta/telemetry" --ativos
 outt="$(st "$R3" --json --docs-root docs)"
-tem "telemetria: lote exportado sai da pendência; sessão aberta fica" "$outt" '"pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":1,"eventos_abertos":1}'
-tem "telemetria: lote arquivado com contagens" "$outt" '{"arquivo":"legado--reported-20260901-110000.tsv","provisorio":false,"eventos":4,"primeiro":"2026-09-01T09:00:00-0300","ultimo":"2026-09-01T10:06:00-0300","por_tipo":{"gate":3,"decisao":0,"intervencao":0,"fora_de_escopo":0,"pendencia":0,"tracker":0,"marco":1,"wave_sequencial":0,"outro":0},"gates":{"aprovado":1,"reprovado":1,"parcial":0,"pendente":0,"sem_veredito":1}}'
-tem "telemetria: arquivo de ativos é provisório" "$outt" '{"arquivo":"legado--ativos.tsv","provisorio":true,"eventos":1,'
-tem "telemetria: --slug restringe os eventos" "$(st "$R3" --json --docs-root docs --slug alfa)" '"provisorio":false,"eventos":3,'
+tem "telemetria: lote exportado sai da pendência; sessão aberta fica" "$outt" '"pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":1,"eventos_abertos":1,"custos":0}'
+tem "telemetria: lote arquivado com contagens" "$outt" '{"arquivo":"legado--reported-20260901-110000.tsv","provisorio":false,"abandonada":false,"eventos":4,"primeiro":"2026-09-01T09:00:00-0300","ultimo":"2026-09-01T10:06:00-0300","por_tipo":{"gate":3,"decisao":0,"intervencao":0,"fora_de_escopo":0,"pendencia":0,"tracker":0,"marco":1,"wave_sequencial":0,"outro":0},"gates":{"aprovado":1,"reprovado":1,"parcial":0,"pendente":0,"sem_veredito":1}}'
+tem "telemetria: arquivo de ativos é provisório" "$outt" '{"arquivo":"legado--ativos.tsv","provisorio":true,"abandonada":false,"eventos":1,'
+tem "telemetria: --slug restringe os eventos" "$(st "$R3" --json --docs-root docs --slug alfa)" '"provisorio":false,"abandonada":false,"eventos":3,'
+# custo por papel e foto de casa abandonada (4.520)
+printf '# keelson-telemetry-custo\t1\nfato\tpapel\ttokens\tspawns\tsegundos\tchamadas\npico\t-\t623400\t-\t-\t-\npapel\tkeelson:developer\t451600\t2\t3132\t48\npapel\tkeelson:qa\t9000\t1\t0\t-\n' > "$R3/docs/_meta/telemetry/legado--reported-20260901-110000.custo.tsv"
+cp "$R3/docs/_meta/telemetry/legado--ativos.tsv" "$R3/docs/_meta/telemetry/20260801-090000-abcd1234--abandonada.tsv"
+outc="$(st "$R3" --json --docs-root docs)"
+tem "custo: arquivo de custo vira item de custos, com não medido nulo" "$outc" '{"arquivo":"legado--reported-20260901-110000.custo.tsv","pico_tokens":623400,"papeis":[{"papel":"keelson:developer","tokens":451600,"spawns":2,"segundos":3132,"chamadas":48},{"papel":"keelson:qa","tokens":9000,"spawns":1,"segundos":0,"chamadas":null}]}'
+nao_tem "custo: arquivo de custo não vira lote de eventos nem degrada" "$outc" 'formato desconhecido'
+tem "foto de casa abandonada é marcada" "$outc" '{"arquivo":"20260801-090000-abcd1234--abandonada.tsv","provisorio":false,"abandonada":true,"eventos":1,'
+rm -f "$R3/docs/_meta/telemetry/20260801-090000-abcd1234--abandonada.tsv"
+
+# estimativa e calibração (4.520): fatos do estimate-facts.sh
+tem "estimativa: sem bloco nem calibração, listas vazias" "$outc" '"estimativa":{"previstas":[],"calibracao":[],"ilegiveis":0},'
+mkdir -p "$R3/docs/alfa/briefs" "$R3/guidelines/project"
+printf '# BRIEF-001: x\n\n**Slug**: alfa\n**Status**: Emitido\n\n## Estimativa\n\n- **Dimens\303\243o**: ~5\342\200\2236 waves \302\267 ~17 tasks (~7 small \302\267 ~10 medium)\n- **Total**: 5,5\342\200\22312h (horas de ciclo)\n- **Confian\303\247a**: m\303\251dia \342\200\224 escopo fechado\n' > "$R3/docs/alfa/briefs/BRIEF-001-x.md"
+printf -- '- 2026-10-09 \302\267 alfa \342\200\224 x \302\267 previsto: ~2 waves/~5 tasks \302\267 3\342\200\2236h \302\267 realizado: 2 waves/5 tasks \302\267 4h10min \302\267 desvio: no teto\n- 2026-10-10 sem rotulo algum previsto:\n' > "$R3/guidelines/project/estimates.md"
+oute="$(st "$R3" --json --docs-root docs)"
+tem "estimativa: bloco do BRIEF em faixa" "$oute" '{"slug":"alfa","arquivo":"briefs/BRIEF-001-x.md","waves":[5,6],"tasks":[17,17],"total_h":[5.5,12],"confianca":"media"}'
+tem "estimativa: linha ilegível é contada" "$oute" '"ilegiveis":1}'
+printf '# BRIEF-002: y\n\n**Slug**: alfa\n**Status**: Emitido\n\n## Estimativa\n\nN\303\243o estim\303\241vel \342\200\224 falta escopo.\n' > "$R3/docs/alfa/briefs/BRIEF-002-y.md"
+tem "estimativa: não estimável" "$(st "$R3" --json --docs-root docs)" '{"slug":"alfa","arquivo":"briefs/BRIEF-002-y.md","nao_estimavel":true}'
+rm -f "$R3/docs/alfa/briefs/BRIEF-002-y.md"
+tem "estimativa: linha de calibração" "$oute" '{"data":"2026-10-09","slug":"alfa","previsto":{"waves":[2,2],"tasks":[5,5],"total_h":[3,6]},"realizado":{"waves":2,"tasks":5},"intervencoes":null,"desvio":"no teto"}'
+SEMEST="$TMP/scripts-sem-estimate"; mkdir -p "$SEMEST"; cp "$HERE"/../../*.sh "$SEMEST/"; rm -f "$SEMEST/estimate-facts.sh"
+outd="$(limpo bash "$SEMEST/state.sh" "$R3" --json --docs-root docs)"
+tem "estimativa: script ausente degrada o campo" "$outd" '"estimativa":null,'
+tem "estimativa: degradação declarada" "$outd" '"fonte":"estimativa"'
+if command -v python3 >/dev/null 2>&1; then
+  printf '%s' "$oute" | python3 -I -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null && ok "estimativa e custo: JSON válido" || bad "estimativa e custo: JSON válido"
+fi
+
 printf 'outra coisa\n' > "$R3/docs/_meta/telemetry/estranho.tsv"
 outt="$(st "$R3" --json --docs-root docs)"
 tem "telemetria: formato desconhecido degrada declarando" "$outt" '{"fonte":"telemetria","motivo":"formato desconhecido: estranho.tsv"}'

@@ -256,6 +256,12 @@ pré-ciclo). Tudo aqui é aditivo — BRIEFs existentes continuam válidos sem a
   `aguardando-produto` (perguntas Q-ID pendentes fora do time) → `pronto` (nenhuma
   `[bloqueia-núcleo]` aberta). Na largada, o `/keelson:auto` promove `pronto → Emitido`;
   daí em diante vale o ciclo atual (`Emitido → Aceito | Vetado`).
+- **O `Status` do BRIEF é vocabulário fechado por sabor (decisão 4.519)** — pareado:
+  `rascunho`, `aguardando-produto`, `pronto`, `Emitido`, `Aceito`, `Vetado`,
+  `decomposto` (seguido do caminho do épico); épico: `Emitido`, `em execução`,
+  `concluído`; avulso: `Aberto`, `Concluído`. Qualificador ("falta X", "aguardando Y")
+  vai ao Histórico recente do INDEX ou ao ledger, nunca ao campo — o
+  `artifact-lint.sh` acusa (`brief-status-enum`).
 - **Numeração**: o par BRIEF↔SPEC pode se separar no tempo — a forja aloca o NNN pelo
   **alocador único** (o arquivo em disco já reserva o número no max+1) e a SPEC pareada
   **herda** o NNN do BRIEF.
@@ -310,6 +316,7 @@ Todo escritor do INDEX (`/keelson:specify`, `/keelson:plan`, `/keelson:tasks`, `
 | PLAN-MMM | SPEC-NNN | <resumo curto> | X/Y M | <Status> |
 ```
 
+- **Coluna `Status` da tabela "SPECs" (decisão 4.520)** = o Status do cabeçalho da SPEC, verbatim (`Draft | Review | Approved | Done`), com o mesmo sufixo único: `Done (sugerido)`, escrito pelo `/keelson:implement` quando todo PLAN que cobre a SPEC está `Done` ou `Done (sugerido)`. Promover o cabeçalho a `Done` é ato do Diretor, como no PLAN.
 - **Header**: as 5 colunas acima, nesta ordem. O `/keelson:specify` já cria a seção "## PLANs" com o header (tabela vazia); quem adiciona a primeira linha **não** inventa header.
 - **Célula `Tasks`** = `X/Y M`: `X` tasks Done, `Y` total (`?` até o `/keelson:tasks` rodar), `M` marcador — `⏸` (nenhuma Done), `🟡` (parcial), `✅` (todas Done). Progressão: `0/? ⏸` (plan) → `0/N ⏸` (tasks) → `X/N 🟡` (implement, closure por task) → `N/N ✅` (última closure).
 - **Coluna `Status`** = o Status do cabeçalho do arquivo PLAN, **verbatim** (`Draft | Review | Approved | Done`), com um único sufixo permitido: `Done (sugerido)`, escrito pelo `/keelson:implement` quando a DoD está satisfeita mas a promoção humana ainda não aconteceu. O "status efetivo" que o `/keelson:rebuild-index` calcula serve **só** para posicionar a capacidade na seção "Capacidades" — nunca entra nesta coluna.

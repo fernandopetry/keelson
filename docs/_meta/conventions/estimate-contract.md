@@ -97,12 +97,20 @@ disciplina de proposta + default da escalação — cada lacuna vem com a pergun
   plugin):
 
   ```markdown
-  - <YYYY-MM-DD> · <slug — demanda> · previsto: ~N waves/~N tasks · <min–max>h · realizado: N waves/N tasks · <duração medida> · desvio: <meia linha>
+  - <YYYY-MM-DD> · <slug — demanda> · previsto: ~N waves/~N tasks · <min–max>h · realizado: N waves/N tasks · <duração medida> · intervenções: N · desvio: <meia linha>
   ```
 
   A `<duração medida>` transcreve as duas grandezas do `cycle-clock` rotuladas
   (`parede <H>h<MM>min · trabalho <H>h<MM>min`); grandeza omitida na saída → a
   completude no lugar (`N de M TASKs com marca`).
+
+  `intervenções: N` conta os eventos `intervencao` do ledger do ciclo (decisão 4.520);
+  ledger ilegível → o campo é omitido, nunca escrito `0`.
+
+  Os rótulos `previsto:`, `realizado:`, `intervenções:` e `desvio:` são a interface de
+  máquina da linha: o `scripts/estimate-facts.sh` a lê por eles e a entrega ao
+  `state.sh` (`state-contract.md` §3.8). Na Entrega do `/keelson:auto` a linha viaja no
+  commit da telemetria; fecho que não commita a declara à espera de commit.
 
   O `estimator` **lê este arquivo antes de estimar** e usa os desvios como corretor;
   com **menos de 3 demandas fechadas**, declara `sem base histórica` na linha `Base` e

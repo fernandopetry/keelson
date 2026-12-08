@@ -3,7 +3,7 @@
 # SPEC-NNN: <Nome>
 
 **Slug**: <slug>
-**Status**: Draft | Review | Approved
+**Status**: Draft | Review | Approved | Done
 **Versão**: 0.1
 **Autor**: <preencher>
 **Data**: <YYYY-MM-DD>

@@ -17,6 +17,7 @@
 # Uso: context-cost.sh <raiz-do-projeto> [--compose] [--teams]
 #      context-cost.sh <raiz-do-projeto> --janelas <papel> [--since <ts>] [--until <ts>]
 #                      [--redacao <N>] [-- <arquivo>…]
+#      context-cost.sh <raiz-do-projeto> --facts [--log <arquivo>]
 #
 #   (sem flag)  linhas cruas agregadas: `pico <tokens>` · `papel <tipo> <tokens> <spawns>
 #               [<segundos> <chamadas>]` (as duas colunas extras só quando o hook mediu
@@ -49,6 +50,17 @@
 #               `wc -l` dos arquivos após `--`. Nenhum spawn no recorte → saída
 #               vazia (o campo não existe).
 #
+#   --facts     modo de MÁQUINA (4.520): os mesmos fatos em TSV estável, uma linha por fato —
+#               `pico<TAB><tokens>` (só com janela medida)
+#               `papel<TAB><tipo><TAB><tokens><TAB><spawns><TAB><segundos|-><TAB><chamadas|->`
+#                 — um por tipo de agent, ordenado por tipo (LC_ALL=C); `segundos` e
+#                 `chamadas` somam só os spawns que o hook mediu
+#               `espera<TAB><segundos><TAB><intervalos>10min><TAB><pares>` (só com par medido)
+#               Valor NÃO medido sai `-`, nunca `0`: `0` é zero medido (`dur=0s`).
+#   --log       (só com --facts) lê o log DESTE caminho em vez da casa corrente + legado —
+#               é como o `ledger.sh export` lê o `window.log` arquivado num `reported-<ts>/`.
+#               Arquivo inexistente ou sem linha no formato → saída vazia, exit 0.
+#
 # Linha do log que não casa os formatos `<ts> janela=<N>[ inicio=<ts>]` /
 # `<ts> agente=<tipo> tokens=<N>[ dur=<S>s][ tools=<N>]` é ignorada (4.156: parser
 # casa o formato e degrada, nunca inventa); campo extra malformado é ignorado sem
@@ -62,7 +74,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-USO="uso: context-cost.sh <raiz-do-projeto> [--compose] [--teams] | --janelas <papel> [--since <ts>] [--until <ts>] [--redacao <N>] [-- <arquivo>…]"
+USO="uso: context-cost.sh <raiz-do-projeto> [--compose] [--teams] | --janelas <papel> [--since <ts>] [--until <ts>] [--redacao <N>] [-- <arquivo>…] | --facts [--log <arquivo>]"
 
 [ $# -ge 1 ] || die2 "$USO"
 raiz="$1"
@@ -73,10 +85,14 @@ janelas=""
 since=""
 until_=""
 redacao=1
+facts=0
+logarq=""
 while [ $# -ge 1 ]; do
   case "$1" in
     --compose) compose=1 ;;
     --teams)   teams=1 ;;
+    --facts)   facts=1 ;;
+    --log)     shift; [ $# -ge 1 ] || die2 "--log exige o caminho do log"; logarq="$1"; [ -n "$logarq" ] || die2 "--log exige o caminho do log" ;;
     --janelas) shift; [ $# -ge 1 ] || die2 "--janelas exige o papel (substring do agentType)"; janelas="$1" ;;
     --since)   shift; [ $# -ge 1 ] || die2 "--since exige uma marca ISO"; since="$1" ;;
     --until)   shift; [ $# -ge 1 ] || die2 "--until exige uma marca ISO"; until_="$1" ;;
@@ -91,6 +107,12 @@ if [ "$teams" -eq 1 ] && [ "$compose" -eq 0 ]; then
 fi
 if [ -n "$janelas" ] && { [ "$compose" -eq 1 ] || [ "$teams" -eq 1 ]; }; then
   die2 "--janelas não combina com --compose/--teams"
+fi
+if [ "$facts" -eq 1 ] && { [ "$compose" -eq 1 ] || [ "$teams" -eq 1 ] || [ -n "$janelas" ]; }; then
+  die2 "--facts não combina com --compose/--teams/--janelas"
+fi
+if [ -n "$logarq" ] && [ "$facts" -eq 0 ]; then
+  die2 "--log só vale com --facts"
 fi
 if [ -z "$janelas" ] && { [ -n "$since" ] || [ -n "$until_" ] || [ $# -gt 0 ] || [ "$redacao" != "1" ]; }; then
   die2 "--since/--until/--redacao/arquivos só valem com --janelas"
@@ -119,21 +141,29 @@ if [ -n "$janelas" ] && [ $# -gt 0 ]; then
   done
 fi
 
-# casa da sessão (4.314) + caminho legado — awk agrega o que existir
-SDS="$(cd "$(dirname "$0")" && pwd)/session-dir.sh"
-log_leg="$raiz/thoughts/local/session-window.log"
-log_new=""
-if [ -f "$SDS" ]; then
-  log_new="$(bash "$SDS" "$raiz" window-log 2>/dev/null)" || log_new=""
-fi
-[ "$log_new" = "$log_leg" ] && log_new=""
+# fonte: `--log <arquivo>` (4.520 — log arquivado, sem resolver casa) OU a casa da sessão
+# (4.314) + caminho legado — o awk agrega o que existir
 set --
-[ -n "$log_new" ] && [ -f "$log_new" ] && set -- "$@" "$log_new"
-[ -f "$log_leg" ] && set -- "$@" "$log_leg"
+if [ -n "$logarq" ]; then
+  [ -f "$logarq" ] && set -- "$logarq"
+else
+  SDS="$(cd "$(dirname "$0")" && pwd)/session-dir.sh"
+  log_leg="$raiz/thoughts/local/session-window.log"
+  log_new=""
+  if [ -f "$SDS" ]; then
+    log_new="$(bash "$SDS" "$raiz" window-log 2>/dev/null)" || log_new=""
+  fi
+  [ "$log_new" = "$log_leg" ] && log_new=""
+  [ -n "$log_new" ] && [ -f "$log_new" ] && set -- "$@" "$log_new"
+  [ -f "$log_leg" ] && set -- "$@" "$log_leg"
+fi
 [ $# -gt 0 ] || exit 0
 
+# agrega <log>… — parser ÚNICO do log de janela; os modos (cru, --compose, --janelas,
+# --facts) são só ramos de saída do mesmo END
+agrega() {
 awk -v compose="$compose" -v teams="$teams" -v papel="$janelas" -v since="$since" -v until_="$until_" \
-    -v redacao="$redacao" -v linhas="$linhas" '
+    -v redacao="$redacao" -v linhas="$linhas" -v facts="$facts" '
   # --- marcas ISO → segundos (mesmo idioma do cycle-clock.sh: awk POSIX, sem date) ---
   function d2(s, i) { return substr(s, i, 2) + 0 }
   function norma(ts) { if (length(ts) == 25 && substr(ts, 23, 1) == ":") ts = substr(ts, 1, 22) substr(ts, 24, 2); return ts }
@@ -259,6 +289,23 @@ awk -v compose="$compose" -v teams="$teams" -v papel="$janelas" -v since="$since
       livre = gap - coberto
       if (livre > 600) { esp += livre; kesp++ }
     }
+    if (facts) {
+      # --- modo --facts (4.520): TSV de máquina; não medido sai "-", nunca 0 ---
+      if (pico > 0) printf "pico\t%d\n", pico
+      # papéis por tipo, bytewise (comparação forçada de string)
+      for (i = 2; i <= n; i++) {
+        v = nome[i]; j = i - 1
+        while (j >= 1 && (nome[j] "") > (v "")) { nome[j + 1] = nome[j]; j-- }
+        nome[j + 1] = v
+      }
+      for (i = 1; i <= n; i++) {
+        a = nome[i]
+        printf "papel\t%s\t%d\t%d\t%s\t%s\n", a, soma[a], cnt[a], \
+          (nd[a] > 0 ? sprintf("%d", dur[a]) : "-"), (nc[a] > 0 ? sprintf("%d", tl[a]) : "-")
+      }
+      if (pares > 0) printf "espera\t%d\t%d\t%d\n", esp, kesp, pares
+      exit 0
+    }
     if (compose) {
       if (pico > 0) printf "pico: ~%dk tokens\n", int((pico + 500) / 1000)
       for (i = 1; i <= n; i++) {
@@ -287,5 +334,7 @@ awk -v compose="$compose" -v teams="$teams" -v papel="$janelas" -v since="$since
     }
   }
 ' "$@"
+}
+agrega "$@"
 
 exit 0

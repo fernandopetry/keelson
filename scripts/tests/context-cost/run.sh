@@ -202,6 +202,59 @@ for args in "--janelas scribe --compose" "--since 2026-08-20T10:00:00-0300" "--j
   fi
 done
 
+# --- modo de máquina (4.520): --facts [--log <arquivo>] --------------------------
+TAB="$(printf '\t')"
+# log dado por caminho: TSV estável, papéis por tipo (LC_ALL=C), não medido sai "-"
+out="$(cc "" "$R3" --facts --log "$R6/thoughts/local/session-window.log")"
+want="pico${TAB}623400
+papel${TAB}keelson:code-reviewer${TAB}210000${TAB}1${TAB}-${TAB}-
+papel${TAB}keelson:developer${TAB}451600${TAB}2${TAB}3132${TAB}48
+espera${TAB}2640${TAB}1${TAB}3"
+if [ "$out" = "$want" ]; then ok facts-log-medido; else falha "facts-log-medido: [$out]"; fi
+# "-" é NÃO medido; 0 é zero MEDIDO (dur=0s / tools=0) — só-dur não inventa chamadas, só-tools não inventa segundos
+F1="$TMP/facts-zero.log"
+cat > "$F1" <<'EOF'
+2026-08-20T10:06:00-0300 agente=zeta tokens=300 dur=0s
+2026-08-20T10:07:00-0300 agente=alfa:b tokens=200
+2026-08-20T10:08:00-0300 agente=Beta tokens=10 tools=0
+2026-08-20T10:09:00-0300 agente=zeta tokens=5
+EOF
+out="$(cc "" "$R3" --facts --log "$F1")"
+want="papel${TAB}Beta${TAB}10${TAB}1${TAB}-${TAB}0
+papel${TAB}alfa:b${TAB}200${TAB}1${TAB}-${TAB}-
+papel${TAB}zeta${TAB}305${TAB}2${TAB}0${TAB}-"
+if [ "$out" = "$want" ]; then ok facts-nao-medido-nunca-zero; else falha "facts-nao-medido-nunca-zero: [$out]"; fi
+# o modo cru do MESMO log segue como era (0 no lugar do não medido — contrato antigo intocado)
+mkdir -p "$TMP/repo-cru/thoughts/local"; cp "$F1" "$TMP/repo-cru/thoughts/local/session-window.log"
+out="$(cc "" "$TMP/repo-cru")"
+want="papel zeta 305 2 0 0
+papel alfa:b 200 1
+papel Beta 10 1 0 0"
+if [ "$out" = "$want" ]; then ok facts-nao-altera-cru; else falha "facts-nao-altera-cru: [$out]"; fi
+# toda linha papel tem 6 colunas
+out="$(cc "" "$R3" --facts --log "$R7/thoughts/local/session-window.log" | awk -F'\t' '$1 != "papel" || NF != 6' | wc -l | tr -d ' ')"
+if [ "$out" = "0" ]; then ok facts-papel-seis-colunas; else falha "facts-papel-seis-colunas: [$out]"; fi
+# --log ignora a casa corrente e o legado da raiz (lê só o arquivo dado)
+out="$(cc "sessao-c-11112222" "$R5" --facts --log "$R2/thoughts/local/session-window.log")"
+if [ "$out" = "pico${TAB}88000" ]; then ok facts-log-ignora-casa; else falha "facts-log-ignora-casa: [$out]"; fi
+# sem --log: mesma fonte dos outros modos (casa + legado)
+out="$(cc "sessao-c-11112222" "$R5" --facts)"
+want="pico${TAB}310000
+papel${TAB}keelson:qa${TAB}50000${TAB}1${TAB}-${TAB}-"
+if [ "$out" = "$want" ]; then ok facts-sem-log-le-casa; else falha "facts-sem-log-le-casa: [$out]"; fi
+# log inexistente · vazio · só linhas malformadas → sem linhas, exit 0
+printf 'nada no formato\n2026-08-20T10:09:30-0300 agente=x tokens=abc\n' > "$TMP/facts-torto.log"
+for alvo in "$TMP/nao-existe.log" "$R4/thoughts/local/session-window.log" "$TMP/facts-torto.log"; do
+  out="$(cc "" "$R3" --facts --log "$alvo")"; rc=$?
+  if [ "$rc" -eq 0 ] && [ -z "$out" ]; then ok "facts-sem-fato [$(basename "$alvo")]"; else falha "facts-sem-fato [$alvo]: rc=$rc [$out]"; fi
+done
+# bordas de uso: --log sem --facts · --facts com outro modo · --log sem caminho → exit 2
+for args in "--log x.log" "--compose --log x.log" "--facts --compose" "--facts --janelas scribe" "--facts --log"; do
+  # shellcheck disable=SC2086
+  cc "" "$R7" $args >/dev/null 2>&1; rc=$?
+  if [ "$rc" -eq 2 ]; then ok "uso-facts [$args]"; else falha "uso-facts [$args]: exit $rc"; fi
+done
+
 if [ "$fail" -gt 0 ]; then
   echo "suite context-cost: $fail falha(s)" >&2
   exit 1

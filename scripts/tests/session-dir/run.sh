@@ -405,6 +405,90 @@ got="$(sd "" "$R8" gc --ts "$HOJE" 2>/dev/null)"
 echo "$got" | grep -q "aviso: ficha ilegível — espelho do screen-verify não varrido" \
   && ok gc-espelho-ficha-quebrada-avisa || falha "gc-espelho-ficha-quebrada-avisa: [$got]"
 
+# ---------- gc × telemetria pendente (4.520) ----------
+LGS="$HERE/../../ledger.sh"
+lgx() { env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$LGS" "$@"; }
+R9="$TMP/repo-gc-tel"; S9="$R9/thoughts/local/sessions"; mkdir -p "$S9"
+casa_tel() { # raiz-das-casas nome sessao — casa reportada há 29 dias, com um reported-*/ vazio
+  mkdir -p "$1/$2/ledger/reported-20260801-100000"
+  printf 'sessao: %s\niniciada: 2026-07-01T09:00:00-0300\nestado: reportada\nslugs: gama\nreportada_em: 2026-08-01T10:00:00-0300\n' "$3" > "$1/$2/session.meta"
+}
+ev_tel() { printf 'ts: 2026-08-01T09:30:00-0300 · tipo: gate · origem: qa · slug: gama\ngate 9 ok\n' > "$1/ledger/reported-20260801-100000/20260801-093000-gate-qa.md"; }
+wl_tel() { printf '2026-08-01T09:40:00-0300 agente=keelson:qa tokens=7000 dur=30s tools=2\n' > "$1/ledger/reported-20260801-100000/window.log"; }
+casa_tel "$S9" 20260801-090000-tlote111 sessao-tl-1; ev_tel "$S9/20260801-090000-tlote111"      # lote de eventos não exportado
+casa_tel "$S9" 20260801-090000-tcusto11 sessao-tc-1; wl_tel "$S9/20260801-090000-tcusto11"      # só log de janela arquivado
+casa_tel "$S9" 20260801-090000-tambos11 sessao-ta-1                                              # lote + custo
+ev_tel "$S9/20260801-090000-tambos11"; wl_tel "$S9/20260801-090000-tambos11"
+casa_tel "$S9" 20260801-090000-tlimpa11 sessao-tp-1                                              # reported-*/ vazio → nada a exportar
+
+# pendência de exportação segura a casa (lote, custo, ou os dois); casa sem pendência segue elegível
+total=$((total + 1))
+got="$(sd "sessao-gc-tel" "$R9" gc --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -qF "mantida: $S9/20260801-090000-tlote111 · telemetria não exportada (1 pendente(s) — ledger.sh <raiz> export --all)" \
+  && echo "$got" | grep -qF "mantida: $S9/20260801-090000-tcusto11 · telemetria não exportada (1 pendente(s) — ledger.sh <raiz> export --all)" \
+  && echo "$got" | grep -qF "mantida: $S9/20260801-090000-tambos11 · telemetria não exportada (2 pendente(s) — ledger.sh <raiz> export --all)" \
+  && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tlimpa11 · reportada há 29 dia(s)" \
+  && [ "$(echo "$got" | grep -c '^elegivel:')" = "1" ] \
+  && ok gc-telemetria-pendente-mantem || falha "gc-telemetria-pendente-mantem: [$got]"
+# casa jovem com lote pendente: o motivo continua sendo a idade (a guarda só entra em quem seria elegível)
+total=$((total + 1))
+got="$(sd "sessao-gc-tel" "$R9" gc --days 40 --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -q "mantida: $S9/20260801-090000-tlote111 · reportada há 29 dia(s) (limiar 40)" \
+  && ok gc-telemetria-idade-antes || falha "gc-telemetria-idade-antes: [$got]"
+# --apply não remove casa com pendência de exportação
+total=$((total + 1))
+sd "sessao-gc-tel" "$R9" gc --apply --ts "$HOJE" >/dev/null 2>&1
+[ -d "$S9/20260801-090000-tlote111" ] && [ -d "$S9/20260801-090000-tcusto11" ] && [ -d "$S9/20260801-090000-tambos11" ] \
+  && [ ! -d "$S9/20260801-090000-tlimpa11" ] && ok gc-telemetria-apply-preserva || falha gc-telemetria-apply-preserva
+# custo já exportado, lote de eventos ainda não: continua mantida (cada pendência conta sozinha)
+total=$((total + 1))
+mkdir -p "$R9/docs/_meta/telemetry"
+printf '# keelson-telemetry-custo\t1\nfato\tpapel\ttokens\tspawns\tsegundos\tchamadas\n' > "$R9/docs/_meta/telemetry/20260801-090000-tambos11--reported-20260801-100000.custo.tsv"
+got="$(sd "sessao-gc-tel" "$R9" gc --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -qF "mantida: $S9/20260801-090000-tambos11 · telemetria não exportada (1 pendente(s)" \
+  && ok gc-telemetria-parcial-mantem || falha "gc-telemetria-parcial-mantem: [$got]"
+rm -rf "$R9/docs"
+# exportou (destino default, sem ficha) → as casas voltam a ser elegíveis e o --apply as remove
+total=$((total + 1))
+lgx "$R9" export --all >/dev/null 2>&1
+got="$(sd "sessao-gc-tel" "$R9" gc --ts "$HOJE" 2>/dev/null)"
+[ -f "$R9/docs/_meta/telemetry/20260801-090000-tcusto11--reported-20260801-100000.custo.tsv" ] \
+  && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tlote111 · reportada há 29 dia(s)" \
+  && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tcusto11 · reportada há 29 dia(s)" \
+  && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tambos11 · reportada há 29 dia(s)" \
+  && ! echo "$got" | grep -q "telemetria" \
+  && ok gc-telemetria-exportada-libera || falha "gc-telemetria-exportada-libera: [$got]"
+total=$((total + 1))
+sd "sessao-gc-tel" "$R9" gc --apply --ts "$HOJE" >/dev/null 2>&1
+[ ! -d "$S9/20260801-090000-tlote111" ] && [ ! -d "$S9/20260801-090000-tcusto11" ] && [ ! -d "$S9/20260801-090000-tambos11" ] \
+  && [ -f "$R9/docs/_meta/telemetry/20260801-090000-tlote111--reported-20260801-100000.tsv" ] \
+  && ok gc-telemetria-apply-apos-export || falha gc-telemetria-apply-apos-export
+
+# exportação desligada na ficha → régua antiga: casa com lote e custo não exportados é elegível
+if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
+  total=$((total + 1))
+  R10="$TMP/repo-gc-tel-off"; S10="$R10/thoughts/local/sessions"
+  casa_tel "$S10" 20260801-090000-toff1111 sessao-to-1
+  ev_tel "$S10/20260801-090000-toff1111"; wl_tel "$S10/20260801-090000-toff1111"
+  printf '{"telemetry": {"export": false}}\n' > "$R10/keelson.config.json"
+  got="$(sd "sessao-gc-tel" "$R10" gc --ts "$HOJE" 2>/dev/null)"
+  echo "$got" | grep -q "elegivel: $S10/20260801-090000-toff1111 · reportada há 29 dia(s)" && ! echo "$got" | grep -q "telemetria" \
+    && ok gc-telemetria-desligada-na-ficha || falha "gc-telemetria-desligada-na-ficha: [$got]"
+else
+  echo "skip gc-telemetria-desligada-na-ficha (sem python3 nem jq)"
+fi
+
+# consulta falha (ledger.sh indisponível) → conservador: casa com lote arquivado é mantida; sem lote segue a régua
+total=$((total + 1))
+SOLO="$TMP/solo"; mkdir -p "$SOLO"; cp "$SD" "$SOLO/session-dir.sh"
+R11="$TMP/repo-gc-tel-falha"; S11="$R11/thoughts/local/sessions"
+casa_tel "$S11" 20260801-090000-tfalha11 sessao-tf-1; wl_tel "$S11/20260801-090000-tfalha11"
+casa_tel "$S11" 20260801-090000-tfalha22 sessao-tf-2; rm -rf "$S11/20260801-090000-tfalha22/ledger"
+got="$(env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="sessao-gc-tel" bash "$SOLO/session-dir.sh" "$R11" gc --apply --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -qF "mantida: $S11/20260801-090000-tfalha11 · telemetria não checável (ledger.sh export --pendentes falhou)" \
+  && [ -d "$S11/20260801-090000-tfalha11" ] && [ ! -d "$S11/20260801-090000-tfalha22" ] \
+  && ok gc-telemetria-consulta-falha-mantem || falha "gc-telemetria-consulta-falha-mantem: [$got]"
+
 # erros de uso
 total=$((total + 1))
 sd "x" "$R" latest-for >/dev/null 2>&1

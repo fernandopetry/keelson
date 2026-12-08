@@ -552,6 +552,133 @@ done
 total=$((total + 1)); if [ "$achou" = "sim" ]; then ok export-nome-com-casa; else falha "export-nome-com-casa: $(find "$TMP/out3" -type f 2>/dev/null)"; fi
 total=$((total + 1)); lg "" "$RG" export --all --casa "$RG" >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok export-casa-e-all-recusa; else falha export-casa-e-all-recusa; fi
 
+# --- export do custo por papel (4.520): <casa>--reported-<ts>.custo.tsv ao lado do TSV ---
+total=$((total + 1)); if [ -z "$(find "$OUTD" "$TMP/out2" "$TMP/out3" -name '*.custo.tsv' 2>/dev/null)" ]; then ok custo-lote-sem-log-nao-gera; else falha "custo-lote-sem-log-nao-gera: $(find "$OUTD" "$TMP/out2" "$TMP/out3" -name '*.custo.tsv')"; fi
+RH="$TMP/repo-custo"; mkdir -p "$RH/thoughts/local"; OC="$TMP/out-custo"
+printf 'gate 9 ok\n' | lg "" "$RH" append gate qa s1 --ts "2026-09-03T10:00:00-0300" --gate 9 --veredito aprovado --tentativa 1 >/dev/null 2>&1
+cat > "$RH/thoughts/local/session-window.log" <<'EOF'
+2026-09-03T10:00:00-0300 janela=120000
+2026-09-03T10:05:00-0300 janela=623400 inicio=2026-09-03T10:01:00-0300
+2026-09-03T10:06:00-0300 agente=keelson:developer tokens=300000 dur=3132s tools=41
+2026-09-03T10:07:00-0300 agente=keelson:code-reviewer tokens=210000
+2026-09-03T10:08:00-0300 agente=keelson:developer tokens=151600 tools=7
+2026-09-03T10:09:00-0300 agente=keelson:qa tokens=9000 dur=0s
+2026-09-03T11:10:00-0300 janela=410000 inicio=2026-09-03T10:50:00-0300
+EOF
+lg "" "$RH" archive --ts "2026-09-03T12:00:00-0300" >/dev/null 2>&1
+caso custo-pendentes-lista-lote-e-custo "$(lg "" "$RH" export --pendentes --out "$OC" 2>&1)" "lote	legado	reported-20260903-120000	1
+custo	legado	reported-20260903-120000"
+total=$((total + 1)); if [ ! -d "$OC" ]; then ok custo-pendentes-nao-escreve; else falha custo-pendentes-nao-escreve; fi
+out="$(lg "" "$RH" export --out "$OC" 2>&1)"
+E1="$OC/legado--reported-20260903-120000.tsv"; C1="$OC/legado--reported-20260903-120000.custo.tsv"
+total=$((total + 1)); if [ -f "$E1" ] && [ -f "$C1" ] && printf '%s' "$out" | grep -q '2 arquivo(s) novo(s) · 0 já exportado(s)' \
+  && printf '%s' "$out" | grep -qF "exportado $C1 (5 fato(s))"; then ok custo-conta-como-arquivo-novo; else falha "custo-conta-como-arquivo-novo: [$out]"; fi
+caso custo-conteudo "$(cat "$C1")" "# keelson-telemetry-custo	1
+fato	papel	tokens	spawns	segundos	chamadas
+pico	-	623400	-	-	-
+papel	keelson:code-reviewer	210000	1	-	-
+papel	keelson:developer	451600	2	3132	48
+papel	keelson:qa	9000	1	0	-
+espera	-	-	1	2640	2"
+caso custo-seis-colunas "$(awk -F'\t' 'NR > 1 && NF != 6' "$C1" | wc -l | tr -d ' ')" "0"
+caso custo-sem-coluna-vazia "$(awk -F'\t' 'NR > 1 { for (i = 1; i <= NF; i++) if ($i == "") v++ } END { print v + 0 }' "$C1")" "0"
+caso custo-nao-muda-tsv-de-eventos "$(sed -n '1,2p' "$E1"; awk -F'\t' 'NR > 2 && NF != 10' "$E1" | wc -l | tr -d ' ')" "# keelson-telemetry	1
+ts	tipo	origem	slug	gate	veredito	tentativa	task	marco	texto
+0"
+total=$((total + 1)); if [ -z "$(find "$OC" -name '*.tmp.*')" ]; then ok custo-sem-sobra-de-tmp; else falha custo-sem-sobra-de-tmp; fi
+# arquivo de custo existente nunca é reescrito — nem com o log do lote alterado depois
+antes_c="$(cksum < "$C1")"; antes_e="$(cksum < "$E1")"
+printf '2026-09-03T11:20:00-0300 agente=keelson:po tokens=1 dur=1s tools=1\n' >> "$RH/thoughts/local/session-ledger/reported-20260903-120000/window.log"
+out="$(lg "" "$RH" export --out "$OC" 2>&1)"
+total=$((total + 1)); if [ "$(cksum < "$C1")" = "$antes_c" ] && printf '%s' "$out" | grep -q '0 arquivo(s) novo(s) · 2 já exportado(s)'; then ok custo-nunca-reescrito; else falha "custo-nunca-reescrito: [$out]"; fi
+caso custo-pendentes-zerado "$(lg "" "$RH" export --pendentes --out "$OC" 2>&1)" ""
+# idempotência PRÓPRIA: lote com TSV de eventos já exportado e sem custo ganha só o custo
+rm -f "$C1"
+caso custo-pendentes-so-custo "$(lg "" "$RH" export --pendentes --out "$OC" 2>&1)" "custo	legado	reported-20260903-120000"
+out="$(lg "" "$RH" export --out "$OC" 2>&1)"
+total=$((total + 1)); if [ -f "$C1" ] && [ "$(cksum < "$E1")" = "$antes_e" ] && printf '%s' "$out" | grep -q '1 arquivo(s) novo(s) · 1 já exportado(s)' \
+  && grep -q '^papel	keelson:po	1	1	1	1$' "$C1"; then ok custo-lote-ja-exportado-ganha-custo; else falha "custo-lote-ja-exportado-ganha-custo: [$out]"; fi
+# lote só com log de janela (sem evento): gera o custo, nunca um TSV de eventos vazio
+printf '2026-09-03T13:00:00-0300 janela=77000\n' > "$RH/thoughts/local/session-window.log"
+lg "" "$RH" archive --ts "2026-09-03T14:00:00-0300" >/dev/null 2>&1
+caso custo-pendentes-lote-so-log "$(lg "" "$RH" export --pendentes --out "$OC" 2>&1)" "custo	legado	reported-20260903-140000"
+out="$(lg "" "$RH" export --out "$OC" 2>&1)"
+C2="$OC/legado--reported-20260903-140000.custo.tsv"
+total=$((total + 1)); if [ ! -f "$OC/legado--reported-20260903-140000.tsv" ] && printf '%s' "$out" | grep -q '1 arquivo(s) novo(s) · 2 já exportado(s)'; then ok custo-lote-so-log-sem-tsv-de-eventos; else falha "custo-lote-so-log-sem-tsv-de-eventos: [$out]"; fi
+caso custo-lote-so-log-conteudo "$(cat "$C2" 2>/dev/null)" "# keelson-telemetry-custo	1
+fato	papel	tokens	spawns	segundos	chamadas
+pico	-	77000	-	-	-"
+# log sem linha no formato: só as 2 linhas de cabeçalho, e o lote deixa de ser pendente
+printf 'linha fora do formato\n' > "$RH/thoughts/local/session-window.log"
+lg "" "$RH" archive --ts "2026-09-03T15:00:00-0300" >/dev/null 2>&1
+lg "" "$RH" export --out "$OC" >/dev/null 2>&1
+caso custo-log-sem-fato-so-cabecalho "$(cat "$OC/legado--reported-20260903-150000.custo.tsv" 2>/dev/null)" "# keelson-telemetry-custo	1
+fato	papel	tokens	spawns	segundos	chamadas"
+caso custo-log-sem-fato-resolvido "$(lg "" "$RH" export --pendentes --out "$OC" 2>&1)" ""
+# --ativos não gera custo: log de janela ainda não arquivado fica fora
+printf 'ativo\n' | lg "" "$RH" append decisao tech-lead s1 --ts "2026-09-03T16:00:00-0300" >/dev/null 2>&1
+printf '2026-09-03T16:01:00-0300 janela=5000\n' > "$RH/thoughts/local/session-window.log"
+n_antes="$(find "$OC" -name '*.custo.tsv' | wc -l | tr -d ' ')"
+lg "" "$RH" export --out "$OC" --ativos >/dev/null 2>&1
+total=$((total + 1)); if [ -f "$OC/legado--ativos.tsv" ] && [ ! -f "$OC/legado--ativos.custo.tsv" ] && [ "$(find "$OC" -name '*.custo.tsv' | wc -l | tr -d ' ')" = "$n_antes" ]; then ok custo-ativos-nao-gera; else falha "custo-ativos-nao-gera: $(ls "$OC")"; fi
+caso custo-pendentes-ativos-sem-custo "$(lg "" "$RH" export --pendentes --out "$OC" 2>&1)" "ativos	legado	1"
+# casa de sessão: o nome do arquivo de custo carrega a casa
+RI="$TMP/repo-custo-casa"; mkdir -p "$RI"
+printf 'x\n' | lg sessao-cst "$RI" append marco tech-lead s2 --ts "2026-09-04T09:00:00-0300" --marco wave >/dev/null 2>&1
+CASAI="$(dirname "$(env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=sessao-cst bash "$HERE/../../session-dir.sh" "$RI" ledger-dir)")"
+NI="$(basename "$CASAI")"
+printf '2026-09-04T09:05:00-0300 agente=keelson:scribe tokens=4200 dur=60s tools=3\n' > "$CASAI/window.log"
+lg sessao-cst "$RI" archive --ts "2026-09-04T10:00:00-0300" >/dev/null 2>&1
+caso custo-pendentes-casa "$(lg "" "$RI" export --pendentes --out "$TMP/out-ci" 2>&1)" "lote	$NI	reported-20260904-100000	1
+custo	$NI	reported-20260904-100000"
+lg "" "$RI" export --all --out "$TMP/out-ci" >/dev/null 2>&1
+caso custo-nome-com-casa "$(sed -n '3,$p' "$TMP/out-ci/$NI--reported-20260904-100000.custo.tsv" 2>/dev/null)" "papel	keelson:scribe	4200	1	60	3"
+# context-cost.sh indisponível: nada escrito (nunca arquivo vazio falso), aviso, lote segue pendente
+SOLO="$TMP/solo"; mkdir -p "$SOLO"; cp "$LG" "$SOLO/ledger.sh"; cp "$HERE/../../session-dir.sh" "$SOLO/session-dir.sh"
+lgs() { env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$SOLO/ledger.sh" "$@"; }
+out="$(lgs "$RI" export --all --out "$TMP/out-solo" 2>&1)"
+total=$((total + 1)); if [ -f "$TMP/out-solo/$NI--reported-20260904-100000.tsv" ] && [ -z "$(find "$TMP/out-solo" -name '*.custo.tsv')" ] \
+  && printf '%s' "$out" | grep -q 'AVISO — context-cost.sh ausente ou falhou' && printf '%s' "$out" | grep -q '1 arquivo(s) novo(s)' \
+  && [ "$(lgs "$RI" export --pendentes --out "$TMP/out-solo" 2>&1)" = "custo	$NI	reported-20260904-100000" ]; then ok custo-sem-compositor-segue-pendente; else falha "custo-sem-compositor-segue-pendente: [$out]"; fi
+
+# --- foto de casa abandonada (4.520): só com --all, casa de OUTRA sessão, parada ---
+RH="$TMP/repo-foto"; mkdir -p "$RH"; OF="$TMP/out-foto"
+printf 'ficou para tras\n' | lg sessao-velha "$RH" append decisao tech-lead s9 --ts "2026-08-01T09:00:00-0300" >/dev/null 2>&1
+CV=""; for c in "$RH"/thoughts/local/sessions/*/; do CV="${c%/}"; done
+NV="$(basename "$CV")"
+lg sessao-nova "$RH" export --all --out "$OF" >/dev/null 2>&1
+total=$((total + 1)); if [ ! -f "$OF/$NV--abandonada.tsv" ]; then ok foto-casa-recente-nao-fotografa; else falha foto-casa-recente-nao-fotografa; fi
+envelhece() { find "$1" -exec touch -t 202001010000 {} + ; }
+envelhece "$CV"
+lg sessao-velha "$RH" export --all --out "$OF" >/dev/null 2>&1
+total=$((total + 1)); if [ ! -f "$OF/$NV--abandonada.tsv" ]; then ok foto-nunca-da-propria-sessao; else falha foto-nunca-da-propria-sessao; fi
+envelhece "$CV"
+lg sessao-nova "$RH" export --out "$OF" >/dev/null 2>&1
+total=$((total + 1)); if [ ! -f "$OF/$NV--abandonada.tsv" ]; then ok foto-so-com-all; else falha foto-so-com-all; fi
+printf 'status: em_andamento\n' > "$CV/run-state-s9.md"; envelhece "$CV"
+lg sessao-nova "$RH" export --all --out "$OF" >/dev/null 2>&1
+total=$((total + 1)); if [ -f "$OF/$NV--abandonada.tsv" ]; then ok foto-casa-que-morreu-no-meio-do-run; else falha foto-casa-que-morreu-no-meio-do-run; fi
+: > "$CV/warroom.meta"; envelhece "$CV"
+out="$(lg sessao-velha "$RH" export --all --out "$OF" 2>&1)"
+total=$((total + 1)); if [ ! -f "$OF/$NV--abandonada.tsv" ] && printf '%s' "$out" | grep -q 'a sessão retomou'; then ok foto-some-quando-a-propria-sessao-volta; else falha "foto-some-quando-a-propria-sessao-volta: $out"; fi
+envelhece "$CV"
+lg sessao-nova "$RH" export --all --out "$OF" >/dev/null 2>&1
+total=$((total + 1)); if [ -f "$OF/$NV--abandonada.tsv" ]; then ok foto-casa-parada-em-warroom; else falha foto-casa-parada-em-warroom; fi
+rm -f "$CV/run-state-s9.md" "$CV/warroom.meta" "$OF/$NV--abandonada.tsv"; envelhece "$CV"
+caso foto-pendente-antes "$(lg sessao-nova "$RH" export --pendentes --out "$OF" 2>&1)" "ativos	$NV	1"
+antes_casa="$(cd "$CV" && find . -type f -exec cksum {} + | sort)"
+out="$(lg sessao-nova "$RH" export --all --out "$OF" 2>&1)"
+total=$((total + 1)); if grep -q 'ficou para tras' "$OF/$NV--abandonada.tsv" 2>/dev/null && printf '%s' "$out" | grep -q 'foto de casa abandonada'; then ok foto-casa-parada-fotografada; else falha "foto-casa-parada-fotografada: [$out]"; fi
+caso foto-nao-arquiva-nem-marca-a-casa "$(cd "$CV" && find . -type f -exec cksum {} + | sort)" "$antes_casa"
+caso foto-tira-a-casa-da-pendencia "$(lg sessao-nova "$RH" export --pendentes --out "$OF" 2>&1)" ""
+ck="$(cksum < "$OF/$NV--abandonada.tsv")"
+out="$(lg sessao-nova "$RH" export --all --out "$OF" 2>&1)"
+total=$((total + 1)); if [ "$(cksum < "$OF/$NV--abandonada.tsv")" = "$ck" ] && printf '%s' "$out" | grep -q '0 arquivo(s) novo(s)'; then ok foto-igual-nao-regrava; else falha "foto-igual-nao-regrava: [$out]"; fi
+lg sessao-velha "$RH" archive --ts "2026-08-02T09:00:00-0300" >/dev/null 2>&1; envelhece "$CV"
+lg sessao-nova "$RH" export --all --out "$OF" >/dev/null 2>&1
+total=$((total + 1)); if [ ! -f "$OF/$NV--abandonada.tsv" ] && [ -f "$OF/$NV--reported-20260802-090000.tsv" ]; then ok foto-some-quando-a-casa-e-reportada; else falha "foto-some-quando-a-casa-e-reportada: $(find "$OF" -type f)"; fi
+total=$((total + 1)); lg sessao-nova "$RH" export --all --abandonada-dias 0 >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok foto-dias-invalido-recusa; else falha foto-dias-invalido-recusa; fi
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "ledger: $fail de $total casos falharam"

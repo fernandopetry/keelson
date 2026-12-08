@@ -25,6 +25,27 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.236.0] — 2026-12-07
+
+Re-init: none
+
+Decisions 4.519, 4.520 (minor) — the `Status` of a BRIEF is checked against the closed vocabulary of its flavor; estimates, cost per role and stalled sessions reach the external reader as data.
+
+### Added
+
+- `scripts/estimate-facts.sh`: the `## Estimativa` block of each BRIEF and the calibration lines of `guidelines/project/estimates.md` as TSV. `state.sh --json` exposes them in the new top-level `estimativa` field (additive, schema `1`).
+- Cost per role is persisted: `ledger.sh export` writes `<lot>.custo.tsv` next to each lot that had a window log (peak context, tokens/spawns/time per agent type, wait between turns). `state.sh --json` lists them in `telemetria.custos`; `telemetria.pendente.custos` counts the ones still to write.
+- Snapshot of a stalled session: `ledger.sh export --all` writes `<session>--abandonada.tsv` for a session other than the current one that has unreported events and no write for a day or more (`--abandonada-dias N`) — a run it left open does not hold it back. The session is left untouched; if it resumes, its next export removes the snapshot, and its report produces the regular lot. Lots in `state.sh --json` carry `abandonada`.
+- The SPEC template lists `Done`. When every PLAN of a SPEC is `Done`, the close of `/keelson:implement` writes `Done (sugerido)` in the INDEX; promoting it stays with you. Amending a `Done` SPEC reopens it to `Approved` first.
+- `artifact-lint.sh` reads `briefs/` in directory mode and accepts a `BRIEF-*.md` path. New check `brief-status-enum` (warning): the header `Status` must be one of the values of the brief's flavor — paired, epic or standalone. A qualifier written into the field ("Aceito (waiting for X)") is reported; it belongs in the INDEX recent history or the ledger. Warnings do not change the exit code.
+
+### Changed
+
+- `index-contract.md` states the closed `Status` vocabulary of each BRIEF flavor in one place; `lint-contract.md` lists the new check.
+- The calibration line gains `intervenções: N` and is committed with the telemetry at the end of `/keelson:auto` — it used to be appended after the push and stay out of git.
+- `session-dir.sh gc` keeps a session folder while it still has a lot or a cost file to export.
+- A reader that walks `_meta/telemetry/*.tsv` must tell `.custo.tsv` files apart (different first line): `state-contract.md` §6.
+
 ## [0.235.0] — 2026-12-07
 
 Re-init: none

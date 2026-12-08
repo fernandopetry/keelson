@@ -292,6 +292,8 @@ Se todas condições verdadeiras (tasks Done com closure, DoD satisfeita, aderê
 
 > "Todas as condições para Status do PLAN = Done estão satisfeitas. A promoção a Done é decisão sua, na entrega: atualize o cabeçalho do PLAN-MMM-*.md para `Status: Done` ao concluir o merge."
 
+**SPEC inteira entregue (decisão 4.520)**: se, com este PLAN, **todo** PLAN que cobre a SPEC (coluna `Cobre` da tabela "PLANs") está `Done` ou `Done (sugerido)`, grave `Done (sugerido)` na coluna Status da SPEC na tabela "SPECs" do INDEX e acrescente à sugestão: "a SPEC-NNN também pode ir a `Done` — a promoção é sua". O cabeçalho da SPEC não é alterado.
+
 E sugira `/keelson:integrate {docsRoot}/<slug>/plans/PLAN-MMM-<nome>.md` — com o **caminho**, não o ID nu (4.124) — para preparar a entrega (não execute; merge e deploy permanecem humanos).
 
 ## Etapa 5: output final ao usuário

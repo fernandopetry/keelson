@@ -80,7 +80,9 @@ slug, o comando para e lista os candidatos em vez de escolher um.
 ### Quem promove um artefato para `Approved` ou `Done`?
 
 Nunca o validator (ele só bloqueia errors). No ciclo com brief, quem promove é o PO pelo
-veredito registrado; no fluxo avulso e no `/keelson:guided`, é você.
+veredito registrado; no fluxo avulso e no `/keelson:guided`, é você. O passo final para
+`Done` é sempre seu: quando um PLAN termina — ou todos os PLANs de uma SPEC — o INDEX
+passa a mostrar `Done (sugerido)` e você promove o cabeçalho ao concluir o merge.
 
 ### A estimativa disse que é pequena. Posso pular o ciclo?
 
@@ -397,6 +399,13 @@ gravar. Se o repositório é público ou você prefere não versionar isso, desl
 
 Você não precisa lembrar de nada: cada fecho leva junto o que sessões anteriores
 deixaram sem exportar.
+
+Na mesma pasta aparecem mais dois tipos de arquivo. O que termina em `.custo.tsv` guarda
+quanto contexto cada papel do time consumiu naquele ciclo. O que termina em
+`--abandonada.tsv` é a foto de uma sessão que parou há um dia ou mais sem gerar
+relatório: o trabalho dela entra no histórico mesmo assim. A sessão continua lá — se
+você rodar `/keelson:report` nela depois, o relatório sai normalmente e a foto é
+substituída pelo arquivo definitivo.
 
 Usou `/keelson:report` em vez do ciclo automático? Ele gera o arquivo mas não commita —
 ao terminar, avisa quais arquivos estão esperando o seu commit.

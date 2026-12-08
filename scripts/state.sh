@@ -164,11 +164,27 @@ emit_telemetria() {
     printf '%s\n' "$pend" | awk -F'\t' '
       $1 == "lote"   { l++; le += $4 }
       $1 == "ativos" { a++; ae += $3 }
-      END { printf "telpend\t%d\t%d\t%d\t%d\n", l, le, a, ae }'
+      $1 == "custo"  { c++ }
+      END { printf "telpend\t%d\t%d\t%d\t%d\t%d\n", l, le, a, ae, c }'
   fi
   [ -d "$tdir" ] || return 0
+  for f in "$tdir"/*.custo.tsv; do
+    [ -f "$f" ] || continue
+    awk -F'\t' -v arq="$(basename "$f")" '
+      NR == 1 { if ($1 != "# keelson-telemetry-custo" || $2 != "1") { ruim = 1; exit } next }
+      NR == 2 { next }
+      NF != 6 { torto++; next }
+      $1 == "pico"  { pico = $3 }
+      $1 == "papel" { printf "telcp\t%s\t%s\t%s\t%s\t%s\t%s\n", arq, $2, $3, $4, $5, $6 }
+      END {
+        if (ruim || NR == 0) { printf "gdegr\ttelemetria\tformato desconhecido: %s\n", arq; exit }
+        if (torto) printf "gdegr\ttelemetria\t%d linha(s) fora do formato em %s\n", torto, arq
+        printf "telcusto\t%s\t%s\n", arq, (pico == "" ? "-" : pico)
+      }' "$f" 2>/dev/null || printf 'gdegr\ttelemetria\t%s\n' "leitura falhou: $(basename "$f")"
+  done
   for f in "$tdir"/*.tsv; do
     [ -f "$f" ] || continue
+    case "$f" in *.custo.tsv) continue ;; esac
     awk -F'\t' -v arq="$(basename "$f")" -v only="$ONLY" '
       NR == 1 { if ($1 != "# keelson-telemetry" || $2 != "1") { ruim = 1; exit } next }
       NR == 2 { next }
@@ -185,11 +201,23 @@ emit_telemetria() {
         if (ruim || NR == 0) { printf "gdegr\ttelemetria\tformato desconhecido: %s\n", arq; exit }
         if (torto) printf "gdegr\ttelemetria\t%d linha(s) fora do formato em %s\n", torto, arq
         if (only != "" && n == 0) exit
-        printf "tel\t%s\t%d\t%d\t%s\t%s", arq, (arq ~ /--ativos\.tsv$/), n, pri, ult
+        printf "tel\t%s\t%d\t%d\t%s\t%s", arq, (arq ~ /--ativos\.tsv$/) + 2 * (arq ~ /--abandonada\.tsv$/), n, pri, ult
         printf "\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d", t["gate"], t["decisao"], t["intervencao"], t["fora_de_escopo"], t["pendencia"], t["tracker"], t["marco"], t["wave_sequencial"], t["outro"]
         printf "\t%d\t%d\t%d\t%d\t%d\n", g["aprovado"], g["reprovado"], g["parcial"], g["pendente"], g["sem"]
       }' "$f" 2>/dev/null || printf 'gdegr\ttelemetria\t%s\n' "leitura falhou: $(basename "$f")"
   done
+}
+
+# estimativa e calibração (estimate-contract.md): fatos do estimate-facts.sh
+emit_estimativa() {
+  est="$(bash "$HERE/estimate-facts.sh" "$ROOT" --docs-root "$DOCS" ${ONLY:+--slug "$ONLY"} 2>/dev/null)"; rc=$?
+  if [ "$rc" -ne 0 ]; then printf 'gdegr\testimativa\t%s\n' "estimate-facts.sh saiu $rc"; return 0; fi
+  printf 'estok\n'
+  [ -z "$est" ] || printf '%s\n' "$est" | awk -F'\t' -v OFS='\t' '
+    $1 == "estimativa" && NF == 10 { $1 = "est"; print; next }
+    $1 == "nao-estimavel"          { print "estne", $2, $3; next }
+    $1 == "calibracao" && NF == 13 { $1 = "cal"; print; next }
+    { print "estparse" }'
 }
 
 emit_all() {
@@ -222,6 +250,7 @@ emit_all() {
   fi
 
   [ ! -d "$DOCS_ABS" ] || emit_telemetria
+  emit_estimativa
 
   runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -245,6 +274,7 @@ emit_all | awk -F'\t' '
     return r
   }
   function q(s) { return "\"" esc(s) "\"" }
+  function num(s) { return (s ~ /^[0-9]+(\.[0-9]+)?$/) ? s : "null" }
   function add(list, item) { return list == "" ? item : list ",\n" item }
   function contagem(a, b, c, d, e, f) {
     return "{\"total\":" (a+0) ",\"todo\":" (b+0) ",\"in_progress\":" (c+0) ",\"done\":" (d+0) ",\"blocked\":" (e+0) ",\"outro\":" (f+0) "}"
@@ -284,9 +314,16 @@ emit_all | awk -F'\t' '
     runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) "}"); next }
   $1 == "teldir" { teldir = $2; next }
   $1 == "telexp" { telexp = $2; next }
-  $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) "}"; next }
+  $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) ",\"custos\":" ($6+0) "}"; next }
+  $1 == "telcp" { cp[$2] = cp[$2] (cp[$2] == "" ? "" : ",") "{\"papel\":" q($3) ",\"tokens\":" num($4) ",\"spawns\":" num($5) ",\"segundos\":" num($6) ",\"chamadas\":" num($7) "}"; next }
+  $1 == "telcusto" { custos = add(custos, "      {\"arquivo\":" q($2) ",\"pico_tokens\":" num($3) ",\"papeis\":[" cp[$2] "]}"); next }
+  $1 == "estok" { estok = 1; next }
+  $1 == "est"   { ests = add(ests, "      {\"slug\":" q($2) ",\"arquivo\":" q($3) ",\"waves\":[" num($4) "," num($5) "],\"tasks\":[" num($6) "," num($7) "],\"total_h\":[" num($8) "," num($9) "],\"confianca\":" ($10 == "-" ? "null" : q($10)) "}"); next }
+  $1 == "estne" { ests = add(ests, "      {\"slug\":" q($2) ",\"arquivo\":" q($3) ",\"nao_estimavel\":true}"); next }
+  $1 == "cal"   { cals = add(cals, "      {\"data\":" q($2) ",\"slug\":" ($3 == "-" ? "null" : q($3)) ",\"previsto\":{\"waves\":[" num($4) "," num($5) "],\"tasks\":[" num($6) "," num($7) "],\"total_h\":[" num($8) "," num($9) "]},\"realizado\":{\"waves\":" num($10) ",\"tasks\":" num($11) "},\"intervencoes\":" num($12) ",\"desvio\":" ($13 == "-" ? "null" : q($13)) "}"); next }
+  $1 == "estparse" { estparse++; next }
   $1 == "tel"   {
-    item = "      {\"arquivo\":" q($2) ",\"provisorio\":" ($3+0 ? "true" : "false") ",\"eventos\":" ($4+0) ",\"primeiro\":" ($5 == "" ? "null" : q($5)) ",\"ultimo\":" ($6 == "" ? "null" : q($6))
+    item = "      {\"arquivo\":" q($2) ",\"provisorio\":" (($3+0) % 2 ? "true" : "false") ",\"abandonada\":" ($3+0 >= 2 ? "true" : "false") ",\"eventos\":" ($4+0) ",\"primeiro\":" ($5 == "" ? "null" : q($5)) ",\"ultimo\":" ($6 == "" ? "null" : q($6))
     item = item ",\"por_tipo\":{\"gate\":" ($7+0) ",\"decisao\":" ($8+0) ",\"intervencao\":" ($9+0) ",\"fora_de_escopo\":" ($10+0) ",\"pendencia\":" ($11+0) ",\"tracker\":" ($12+0) ",\"marco\":" ($13+0) ",\"wave_sequencial\":" ($14+0) ",\"outro\":" ($15+0) "}"
     item = item ",\"gates\":{\"aprovado\":" ($16+0) ",\"reprovado\":" ($17+0) ",\"parcial\":" ($18+0) ",\"pendente\":" ($19+0) ",\"sem_veredito\":" ($20+0) "}}"
     tels = add(tels, item); next }
@@ -299,7 +336,8 @@ emit_all | awk -F'\t' '
     print "  \"ref\":\"working-tree\","
     print "  \"slugs\":[" (slugs == "" ? "" : "\n" slugs "\n  ") "],"
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
-    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "]}") ","
+    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]}") ","
+    print "  \"estimativa\":" (estok ? "{\"previstas\":[" (ests == "" ? "" : "\n" ests "\n    ") "],\"calibracao\":[" (cals == "" ? "" : "\n" cals "\n    ") "],\"ilegiveis\":" (estparse+0) "}" : "null") ","
     print "  \"degradacoes\":[" gdegr "]"
     print "}"
   }'

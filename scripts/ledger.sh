@@ -97,13 +97,38 @@
 #            (é o que o fecho usa: lote de sessão anterior entra junto). --pendentes só
 #            lista, sem escrever, o que falta: `lote<TAB>casa<TAB>reported-<ts><TAB>N`
 #            por lote arquivado sem TSV e `ativos<TAB>casa<TAB>N` por casa com evento
-#            ainda não arquivado (fonte do `state.sh`). --ativos exporta também os
+#            ainda não arquivado (fonte do `state.sh`), mais `custo<TAB>casa<TAB>reported-<ts>`
+#            por lote com log de janela sem arquivo de custo. Com --all, casa de OUTRA
+#            sessão parada há 1+ dia (--abandonada-dias N), com ou sem run que ela
+#            deixou aberto, tem os eventos ativos fotografados em `<casa>--abandonada.tsv`
+#            (4.520): a casa não é arquivada nem marcada, a foto só é regravada se o
+#            conteúdo mudou e some quando a casa deixa de ter evento ativo; casa já
+#            fotografada sai do `ativos` do --pendentes. --ativos exporta também os
 #            eventos ainda não arquivados em `<casa>--ativos.tsv`, PROVISÓRIO (reescrito a
 #            cada chamada; só para inspeção, nunca para commit). Formato do TSV:
 #            docs/_meta/conventions/state-contract.md (§6). Valor com forma de credencial
 #            no texto sai como `[redigido]`. `telemetry.export: false` na ficha desliga
 #            (sem --out). Só lê o ledger; escreve apenas no diretório de saída.
 #            Não commita: quem commita é o fecho que o chamou.
+#            CUSTO POR PAPEL (4.520): lote que traz o log de janela arquivado
+#            (`reported-<ts>/window.log`, 4.491) ganha ao lado `<casa>--reported-<ts>.custo.tsv`
+#            — os fatos de `context-cost.sh --facts --log`. Idempotência PRÓPRIA do arquivo
+#            de custo: lote cujo TSV de eventos já existe ganha só o custo; lote só com log
+#            (sem evento) ganha só o custo; arquivo existente nunca é reescrito; lote sem
+#            log não gera nada; --ativos não gera custo. Conta em "arquivo(s) novo(s)".
+#            Formato — linha 1 `# keelson-telemetry-custo<TAB>1`, linha 2 o cabeçalho
+#            `fato<TAB>papel<TAB>tokens<TAB>spawns<TAB>segundos<TAB>chamadas`, depois um fato
+#            por linha, SEMPRE 6 colunas, `-` = não medido ou não se aplica (nunca vazio,
+#            nunca `0` no lugar de "não medido"):
+#              pico    -       <tokens>  -             -           -
+#              papel   <tipo>  <tokens>  <spawns>      <segundos>  <chamadas>   (ordenado por tipo)
+#              espera  -       -         <intervalos>  <segundos>  <pares>
+#            `pico` = maior janela do lote; `papel` soma os spawns do tipo (`segundos` e
+#            `chamadas` só dos spawns medidos); `espera` = espera por humano entre turnos:
+#            `spawns` leva os intervalos > 10 min, `segundos` a soma deles e `chamadas` os
+#            pares de turno medidos. Log sem linha no formato → só as 2 linhas de cabeçalho
+#            (o lote fica resolvido). `context-cost.sh` ausente ou falhando → nada escrito,
+#            aviso em stderr, o lote segue pendente.
 #
 # Leitura dupla (carência 4.314): list/count/archive agregam a casa da sessão E a
 # legada quando distintas (legado primeiro — é o trecho mais antigo da sessão que
@@ -530,7 +555,7 @@ case "$ACTION" in
     exit 0 ;;
 
   export)
-    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0
+    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0; DIAS=1
     while [ $# -gt 0 ]; do
       case "$1" in
         --out)  shift; [ $# -gt 0 ] || die2 "--out exige um diretório."; OUT="$1" ;;
@@ -538,6 +563,7 @@ case "$ACTION" in
         --all)  ALL=1 ;;
         --ativos) ATIVOS=1 ;;
         --pendentes) PEND=1; ALL=1 ;;
+        --abandonada-dias) shift; case "${1:-}" in ''|*[!0-9]*|0) die2 "--abandonada-dias exige inteiro >= 1." ;; esac; DIAS="$1" ;;
         *) die2 "opção desconhecida: $1" ;;
       esac
       shift
@@ -598,28 +624,83 @@ case "$ACTION" in
       done | sort
     }
     novos=0; ja=0; vazio=0
+    CCS="$(cd "$(dirname "$0")" && pwd)/context-cost.sh"
+    # custo por papel do lote (4.520): idempotência própria — independe do TSV de eventos
+    custo_lote() { # $1 = pasta do lote · $2 = nome da casa · $3 = reported-<ts>
+      [ -f "$1/window.log" ] || return 0
+      calvo="$OUT/$2--$3.custo.tsv"
+      if [ -f "$calvo" ]; then ja=$((ja + 1)); return 0; fi
+      if [ "$PEND" -eq 1 ]; then printf 'custo\t%s\t%s\n' "$2" "$3"; return 0; fi
+      if [ ! -f "$CCS" ] || ! cfatos="$(bash "$CCS" "$ROOT" --facts --log "$1/window.log" 2>/dev/null)"; then
+        echo "telemetria: AVISO — context-cost.sh ausente ou falhou; custo de $2--$3 não exportado (segue pendente)." >&2
+        return 0
+      fi
+      mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+      {
+        printf '# keelson-telemetry-custo\t1\n'
+        printf 'fato\tpapel\ttokens\tspawns\tsegundos\tchamadas\n'
+        [ -z "$cfatos" ] || printf '%s\n' "$cfatos" | awk -F'\t' -v OFS='\t' '
+          $1 == "pico"   && NF == 2 { print "pico", "-", $2, "-", "-", "-" }
+          $1 == "papel"  && NF == 6 { print "papel", $2, $3, $4, $5, $6 }
+          $1 == "espera" && NF == 4 { print "espera", "-", "-", $3, $2, $4 }'
+      } > "$calvo.tmp.$$" && mv "$calvo.tmp.$$" "$calvo" || { rm -f "$calvo.tmp.$$"; die2 "não consegui escrever $calvo"; }
+      novos=$((novos + 1))
+      printf 'telemetria: exportado %s (%d fato(s))\n' "$calvo" "$(($(wc -l < "$calvo") - 2))"
+      return 0
+    }
+    # foto da casa abandonada (4.520): eventos ativos de casa parada há DIAS+ dias — run
+    # ou warroom que ela deixou aberto não a segura. Não arquiva nem marca a casa: o relatório
+    # dela continua possível. Regravada só se mudou; removida sem ativo ou quando ela volta.
+    foto_casa() { # $1 = ledger da casa · $2 = nome
+      fcasa="$(dirname "$1")"; falvo="$OUT/$2--abandonada.tsv"
+      ftem=0; for ef in "$1"/*.md; do [ -f "$ef" ] && { ftem=1; break; }; done
+      if [ "$ftem" != 1 ]; then
+        if [ -f "$falvo" ]; then rm -f "$falvo"; printf 'telemetria: foto removida %s (a casa não tem mais evento ativo)\n' "$falvo"; fi
+        return 0
+      fi
+      [ -z "$(find "$fcasa" -type f -mtime "-$DIAS" 2>/dev/null | sed -n 1p)" ] || return 0
+      mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+      consolida "$1" > "$falvo.tmp.$$" || { rm -f "$falvo.tmp.$$"; die2 "não consegui escrever $falvo"; }
+      if [ -f "$falvo" ] && cmp -s "$falvo.tmp.$$" "$falvo"; then rm -f "$falvo.tmp.$$"; ja=$((ja + 1)); return 0; fi
+      mv "$falvo.tmp.$$" "$falvo" || { rm -f "$falvo.tmp.$$"; die2 "não consegui escrever $falvo"; }
+      novos=$((novos + 1))
+      printf 'telemetria: foto de casa abandonada %s (%d evento(s))\n' "$falvo" "$(($(wc -l < "$falvo") - 2))"
+      return 0
+    }
     exporta_ledger() { # $1 = diretório ledger de uma casa
       [ -d "$1" ] || return 0
       if [ "$1" = "$ROOT/thoughts/local/session-ledger" ]; then nome="legado"; else nome="$(basename "$(dirname "$1")")"; fi
       for lote in "$1"/reported-*/; do
         lote="${lote%/}"; [ -d "$lote" ] || continue
+        blote="$(basename "$lote")"
         tem=0; for ef in "$lote"/*.md; do [ -f "$ef" ] && { tem=1; break; }; done
-        [ "$tem" = 1 ] || { vazio=$((vazio + 1)); continue; }
-        alvo="$OUT/$nome--$(basename "$lote").tsv"
-        if [ -f "$alvo" ]; then ja=$((ja + 1)); continue; fi
-        if [ "$PEND" -eq 1 ]; then
+        alvo="$OUT/$nome--$blote.tsv"
+        if [ "$tem" != 1 ]; then
+          vazio=$((vazio + 1))   # sem evento: nenhum TSV de eventos (o custo, abaixo, é independente)
+        elif [ -f "$alvo" ]; then
+          ja=$((ja + 1))
+        elif [ "$PEND" -eq 1 ]; then
           n=0; for ef in "$lote"/*.md; do [ -f "$ef" ] && n=$((n + 1)); done
-          printf 'lote\t%s\t%s\t%d\n' "$nome" "$(basename "$lote")" "$n"; continue
+          printf 'lote\t%s\t%s\t%d\n' "$nome" "$blote" "$n"
+        else
+          mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+          consolida "$lote" > "$alvo.tmp.$$" && mv "$alvo.tmp.$$" "$alvo" || { rm -f "$alvo.tmp.$$"; die2 "não consegui escrever $alvo"; }
+          novos=$((novos + 1))
+          printf 'telemetria: exportado %s (%d evento(s))\n' "$alvo" "$(($(wc -l < "$alvo") - 2))"
         fi
-        mkdir -p "$OUT" || die2 "não consegui criar $OUT"
-        consolida "$lote" > "$alvo.tmp.$$" && mv "$alvo.tmp.$$" "$alvo" || { rm -f "$alvo.tmp.$$"; die2 "não consegui escrever $alvo"; }
-        novos=$((novos + 1))
-        printf 'telemetria: exportado %s (%d evento(s))\n' "$alvo" "$(($(wc -l < "$alvo") - 2))"
+        custo_lote "$lote" "$nome" "$blote"
       done
       if [ "$PEND" -eq 1 ]; then
         n=0; for ef in "$1"/*.md; do [ -f "$ef" ] && n=$((n + 1)); done
-        [ "$n" -eq 0 ] || printf 'ativos\t%s\t%d\n' "$nome" "$n"
+        fn=-1; [ ! -f "$OUT/$nome--abandonada.tsv" ] || fn="$(($(wc -l < "$OUT/$nome--abandonada.tsv") - 2))"
+        [ "$n" -eq 0 ] || [ "$n" -eq "$fn" ] || printf 'ativos\t%s\t%d\n' "$nome" "$n"
         return 0
+      fi
+      if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ]; then
+        if [ "$1" != "$LDIR" ]; then foto_casa "$1" "$nome"
+        elif [ -f "$OUT/$nome--abandonada.tsv" ]; then # a casa voltou a trabalhar: não é mais foto de parada
+          rm -f "$OUT/$nome--abandonada.tsv"; printf 'telemetria: foto removida %s (a sessão retomou)\n' "$OUT/$nome--abandonada.tsv"
+        fi
       fi
       if [ "$ATIVOS" -eq 1 ]; then
         tem=0; for ef in "$1"/*.md; do [ -f "$ef" ] && { tem=1; break; }; done

@@ -6,8 +6,9 @@
 # graph-contract.md); a calibração final continua deles.
 #
 # Uso: artifact-lint.sh [--fix] <caminho> [<caminho>…]
-#   <caminho>  arquivo SPEC-*.md, PLAN-*.md ou TASK-*.md (tipo inferido do caminho),
-#              ou diretório de slug ({docsRoot}/<slug>) — linta todos os artefatos
+#   <caminho>  arquivo SPEC-*.md, PLAN-*.md, TASK-*.md ou BRIEF-*.md (tipo inferido do
+#              caminho), ou diretório de slug ({docsRoot}/<slug>) — linta todos os artefatos
+#              (dos BRIEFs em `briefs/`, só o Status: decisão 4.519)
 #              e acrescenta os checks cross-arquivo (overlap de FR, colisao de
 #              arquivo, consumidora paralela a criadora na mesma wave e simbolo
 #              compartilhado sem dona unica).
@@ -38,7 +39,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
 
 [ $# -gt 0 ] || { usage >&2; exit 2; }
 case "$1" in -h|--help) usage; exit 0 ;; esac
@@ -816,6 +817,26 @@ TECH='PHP|Python|Java|JavaScript|TypeScript|Ruby|Go|Rust|Node.js|.NET|Vue|React|
 # (tecnica) eram 5 de 8 disparos e nenhum era demanda de seguranca — fora da lista.
 SENS="login|senha|autoriz|permiss|sess(a|ã)o|upload|pagamento|cart(a|ã)o|dados pessoais|cpf|lgpd|criptograf|chave de api|redirecion"
 
+# ---------- awk: BRIEF (decisão 4.519) ----------
+# Só o campo Status do cabeçalho, contra o vocabulário do sabor (dono: index-contract.md).
+# WARNING por desenho: o campo é escrito em prosa e o legado de campo carrega qualificador.
+cat > "$TMP/brief.awk" <<'AWK'
+function emit(sev, chk, det) { printf "%s\t%s\t%s (%s)\n", sev, chk, det, FILE }
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+{ line = $0; sub(/\r$/, "", line) }
+line ~ /^## / { exit }
+!visto && line ~ /^\*\*Status\*\*[ \t]*:/ {
+  visto = 1
+  v = line; sub(/^[^:]*:/, "", v)
+  p = index(v, " \302\267 **"); if (p > 0) v = substr(v, 1, p - 1)   # cabeçalho em linha única
+  v = trim(v); l = tolower(v)
+  if (SABOR == "avulso")      { ok = (l == "aberto" || l == "conclu\303\255do"); vocab = "Aberto, Conclu\303\255do" }
+  else if (SABOR == "epico")  { ok = (l == "emitido" || l == "em execu\303\247\303\243o" || l == "conclu\303\255do"); vocab = "Emitido, em execu\303\247\303\243o, conclu\303\255do" }
+  else { ok = (l ~ /^(rascunho|aguardando-produto|pronto|emitido|aceito|vetado)$/ || l ~ /^decomposto([ \t]|$)/); vocab = "rascunho, aguardando-produto, pronto, Emitido, Aceito, Vetado, decomposto" }
+  if (!ok) emit("WARNING", "brief-status-enum", "Status \"" v "\" fora de {" vocab "} \342\200\224 qualificador vai ao Hist\303\263rico recente do INDEX ou ao ledger, nunca ao campo")
+}
+AWK
+
 lint_file() { # $1 = caminho
   f="$1"
   b="$(basename "$f")"
@@ -829,8 +850,11 @@ lint_file() { # $1 = caminho
     TASK-*-INDEX.md) : ;;
     TASK-*.md)
       awk -v FILE="$b" -f "$TMP/task.awk" "$f" >> "$OUT" ;;
+    BRIEF-*.md)
+      case "$b" in *-avulso.md) sabor="avulso" ;; *-epic.md) sabor="epico" ;; *) sabor="formal" ;; esac
+      awk -v FILE="$b" -v SABOR="$sabor" -f "$TMP/brief.awk" "$f" >> "$OUT" ;;
     *)
-      die2 "não reconheço o tipo de artefato: $f (esperado SPEC-*.md, PLAN-*.md ou TASK-*.md)" ;;
+      die2 "não reconheço o tipo de artefato: $f (esperado SPEC-*.md, PLAN-*.md, TASK-*.md ou BRIEF-*.md)" ;;
   esac
 }
 
@@ -1175,6 +1199,10 @@ for arg in "$@"; do
       lint_file "$f"
     done
     [ "$found" = 1 ] || die2 "nenhum artefato SDD em: $arg"
+    for f in "$arg"/briefs/BRIEF-*.md; do
+      [ -f "$f" ] || continue
+      lint_file "$f"
+    done
     lint_dir_cross "$arg"
   elif [ -f "$arg" ]; then
     [ "$FIX" = 1 ] && fix_task "$arg"

@@ -5,6 +5,9 @@
 # Fixtures são slugs sintéticos em fixtures/; as saídas esperadas vivem em expected/.
 # Regra da suíte: fixture válida sai limpa (zero achado espúrio) e todo defeito
 # plantado é acusado pelo check esperado. Check novo no catálogo → fixture nova.
+# `briefs/` de "valido" e "defeitos" provam o brief-status-enum (4.519): os três sabores,
+# os pré-estados da forja, `decomposto` com caminho e o cabeçalho em linha única saem
+# limpos; qualificador no campo e vocabulário de outro sabor são acusados.
 # "legado" prova o rebaixamento ERROR → WARNING [legacy] em artefato Done.
 # "defeitos-b" (4.384) planta, um por artefato, os checks do catálogo que nenhuma
 # fixture exigia (spec-fr-sem-rfc, spec-nfr-sem-numero, spec-sem-premissa,
