@@ -166,7 +166,7 @@ Ele classifica a demanda e diz qual comando usar — **não executa nada sem con
 ## Recebeu um documento da área de produto?
 
 ```
-/keelson:brief docs/<slug>/origin/PRD-exemplo.md
+/keelson:brief ~/Downloads/PRD-exemplo.pdf
 ```
 
 A **forja do BRIEF** é o estágio profundo antes do ciclo: inventaria o documento contra
@@ -178,6 +178,15 @@ usará como padrão de comparação). No fim, ou o BRIEF sai `pronto` (com o com
 handoff para rodar `/keelson:auto` numa sessão limpa), ou fica `aguardando-produto` e
 você retoma **em qualquer sessão nova** com `/keelson:brief <slug>` quando as respostas
 chegarem. Documento pequeno ou pedido claro não precisa da forja — vá direto ao `auto`.
+
+**Você não precisa mover o documento para dentro do projeto.** Aponte o arquivo onde ele
+estiver (ou cole o texto) e a forja guarda uma cópia em `docs/<slug>/origin/`, sempre como
+texto: um `.md` é copiado como está; um PDF ou DOCX vira uma transcrição em `.md`, e o
+arquivo original não entra no repositório. Antes de gravar ela avisa o que vai guardar —
+se o documento for confidencial, responda "só referenciar" e nada é copiado. Prints e
+anexos que você mostrar durante a conversa são lidos, mas não são guardados: o que
+importa deles vira texto no BRIEF. Transcrição pode perder tabelas e imagens; o topo do
+arquivo guardado diz o que ficou de fora.
 
 ## Três coisas que evitam retrabalho
 

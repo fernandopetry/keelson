@@ -25,6 +25,31 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.239.0] — 2026-12-08
+
+Re-init: none
+
+Decision 4.524 (minor) — the BRIEF forge keeps the source document in `origin/`, always as text.
+
+### Added
+- `/keelson:brief` now saves the product document it was given under
+  `<docsRoot>/<slug>/origin/` instead of only recording where it was. Text that came from
+  outside the repository, or was pasted into the conversation, is saved as is; a PDF, DOCX
+  or other binary is saved as a Markdown transcription and the binary itself never enters
+  the repository. Every saved file starts with a provenance header (original name, date,
+  `sha256`, whether it is a copy or a transcription, and what was left out).
+- The forge tells you what it is about to save before saving; answering "reference only"
+  keeps the previous behavior for that document.
+
+### Changed
+- Only the source document is kept. Screenshots, images and attachments pointed at during
+  the conversation are read and distilled into the BRIEF and are never copied; a document
+  already versioned in the repository, a URL or an e-mail is referenced, not copied.
+- The cycle's `docs(<slug>)` commit that carries the BRIEF also carries the `origin/`
+  files the BRIEF cites.
+- A new version of the document gets a new file in `origin/`; the earlier one stays, so
+  the reopening diff always has both sides.
+
 ## [0.238.1] — 2026-12-08
 
 Re-init: none

@@ -34,6 +34,8 @@ documento de produto
 
 O comando inventaria o documento, pergunta ao **código** o que o código responde, e a
 você **uma pergunta por vez** — só o que documento e código não cobriram.
+O documento fica guardado em `docs/<slug>/origin/`, como texto (detalhes em
+[Primeiros passos](Primeiros-passos)).
 
 - **Sabe a resposta?** Responda na conversa.
 - **Não sabe (é pergunta para a área de produto)?** Diga isso — a pergunta vira uma

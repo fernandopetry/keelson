@@ -187,7 +187,7 @@ Detalhe completo (flags, fluxo, regras): `commands/report.md`.
 
 ### 3.19 `/keelson:brief` — forjar documento de produto em BRIEF (opt-in, pré-ciclo)
 
-O estágio profundo pré-ciclo (humano-only — é uma conversa com você): recebe o documento da área de produto, inventaria contra as seções que a SPEC vai exigir, responde pelo código o que o código responde (`code-scout`), pergunta uma coisa por vez só o que faltou e formaliza como **Q-ID** o que só produto responde. Sai por 3 portas: BRIEF `pronto` (+ handoff para o `/keelson:auto`) · continuar a conversa · `aguardando-produto`. Ideia crua e leve é o `/keelson:refine`; documento de produto e profundidade é aqui.
+O estágio profundo pré-ciclo (humano-only — é uma conversa com você): recebe o documento da área de produto, inventaria contra as seções que a SPEC vai exigir, responde pelo código o que o código responde (`code-scout`), pergunta uma coisa por vez só o que faltou e formaliza como **Q-ID** o que só produto responde. O documento recebido fica guardado em `origin/` do slug, sempre como texto (binário vira transcrição `.md`; você pode responder "só referenciar"). Sai por 3 portas: BRIEF `pronto` (+ handoff para o `/keelson:auto`) · continuar a conversa · `aguardando-produto`. Ideia crua e leve é o `/keelson:refine`; documento de produto e profundidade é aqui.
 
 Detalhe completo (flags, fluxo, regras): `commands/brief.md`.
 

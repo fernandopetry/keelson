@@ -11,6 +11,7 @@
     ├── INDEX.md               # estado atual (GERADO — não editar)
     ├── briefs/BRIEF-NNN.md    # intenção do Diretor + interpretação do PO (contrato abaixo; vazio na maioria dos slugs)
     │       └── BRIEF-MMM-*-avulso.md  # 3º sabor: mudança avulsa, sem SPEC/PLAN (decisão 4.86)
+    ├── origin/                # documento de produto guardado pela forja, só texto (decisão 4.524; vazio na maioria dos slugs)
     ├── specs/SPEC-NNN-*.md
     ├── plans/PLAN-MMM-*.md
     ├── tasks/
@@ -287,10 +288,32 @@ pré-ciclo). Tudo aqui é aditivo — BRIEFs existentes continuam válidos sem a
   **alocador único** (o arquivo em disco já reserva o número no max+1) e a SPEC pareada
   **herda** o NNN do BRIEF.
 - **Origem**: além de `Diretor` e key do tracker, `**Origem**:` aceita o **documento de
-  produto** — path no repo (sugestão: `<docsRoot>/<slug>/origin/`, irmã de `briefs/`,
-  **em inglês como as pastas irmãs da árvore**; **só-leitura**: a forja nunca o edita)
-  ou referência externa (URL, e-mail); a forja nunca exige cópia (4.72 — o literal fica
-  com o dono).
+  produto** — path no repo ou referência externa (URL, e-mail, com data/versão), seguido
+  do arquivo guardado em `origin/` quando houver.
+- **Pasta `origin/`** (decisão 4.524): `<docsRoot>/<slug>/origin/`, irmã de `briefs/`,
+  **em inglês como as pastas irmãs da árvore**. Guarda **só texto** — a cópia do documento
+  textual que veio de fora do repo ou a transcrição `.md` de um binário; quando gravar,
+  transcrever ou só referenciar é procedimento do `/keelson:brief` (Etapa 0.3). Arquivo
+  gravado é **só-leitura**.
+  - **Nome**: `<nome-do-documento>-<aaaa-mm-dd>.md`, kebab-case, sem os prefixos
+    `SPEC-`/`PLAN-`/`TASK-`/`BRIEF-`. Versão nova do documento ganha arquivo novo; a
+    anterior permanece. Nome já ocupado → sufixo `-2`, `-3`.
+  - **Cabeçalho de proveniência** — primeiras linhas do arquivo, antes do conteúdo:
+
+    ```
+    <!-- keelson:origin
+    original: <nome do arquivo recebido | texto colado>
+    guardado-em: <aaaa-mm-dd>
+    sha256: <hash do original | indisponível>
+    forma: <cópia | transcrição (<conversor usado> | leitura direta)>
+    omitido: <o que não foi transcrito — imagens, tabelas simplificadas, comentários | nada>
+    -->
+    ```
+
+    O `sha256` é do arquivo recebido (do texto, quando colado); sem ferramenta de hash o
+    campo fica `indisponível`. Imagem referenciada pelo documento nunca é copiada — entra
+    em `omitido`.
+  - **Commit**: regra em `sdd-conventions.md`, "Commits do ciclo".
 - **Seções aditivas do BRIEF forjado** (opcionais; nenhum validator as exige — check
   futuro nasceria WARNING `[legacy]`):
 
