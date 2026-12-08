@@ -89,6 +89,29 @@ SH
 chmod +x "$BIN/claude"
 export FAKE_LOG="$TMP/fake.log"
 
+# ---------- mv vigia (4.523) ----------
+# Toda troca de status.tsv passa por aqui: a foto que vai entrar no lugar tem de estar
+# INTEIRA — estado novo já com os campos dele. Leitor concorrente (watch, status) lê o
+# arquivo a qualquer instante; estado `parado` sem motivo ou `rodando` com o log de outra
+# fatia é a leitura rasgada que a suíte acusa sem depender de tempo.
+cat > "$BIN/mv" <<'SH'
+#!/usr/bin/env bash
+for a in "$@"; do dst="$a"; done
+case "$dst" in
+  */status.tsv)
+    src=""; for a in "$@"; do [ "$a" = "$dst" ] || src="$a"; done
+    printf 'troca\n' >> "$MV_LOG"
+    awk -F'\t' '{ v[$1] = $2 }
+      END {
+        if (v["estado"] == "parado" && (v["motivo"] == "" || v["fim"] == "")) print "RASGADA parado sem motivo/fim"
+        if (v["estado"] == "rodando" && v["log"] != "fatia-" v["fatia"] ".stream.jsonl") print "RASGADA rodando fatia=[" v["fatia"] "] log=[" v["log"] "]"
+      }' "$src" >> "$MV_LOG" 2>/dev/null ;;
+esac
+exec /bin/mv "$@"
+SH
+chmod +x "$BIN/mv"
+export MV_LOG="$TMP/mv.log"; : > "$MV_LOG"
+
 # ---------- repositório sintético ----------
 mkrepo() { # nome [estrategia] → ecoa raiz; fila com 3 fatias pendentes
   r="$TMP/$1"; mkdir -p "$r/docs/anc/briefs"
@@ -368,6 +391,10 @@ perl -0pi -e 's/\| 1 \| Login \|/| 1 | Login (SSO | senha) |/' "$R3/$BRIEF_REL"
 out="$(PATH="$BIN:$PATH" bash "$ER" "$R3" launch "$BRIEF_REL" --dry-run)"; st=$?
 [ "$st" -eq 3 ] && ok "aviso/pipe-cru exit 3" || bad "aviso/pipe-cru exit $st" "$out"
 contem "aviso/pipe-cru transcrito" "$out" "fatia 1: linha com 5 colunas e header com 4"
+
+# ---------- status.tsv nunca rasgado (4.523) ----------
+n="$(grep -c '^troca$' "$MV_LOG")"; [ "$n" -gt 10 ] && ok "status/vigia viu as trocas ($n)" || bad "status/vigia não viu trocas ($n)"
+r="$(grep '^RASGADA' "$MV_LOG" | sort | uniq -c)"; [ -z "$r" ] && ok "status/nenhuma troca rasgada" || bad "status/troca rasgada" "$r"
 
 if [ "$fail" -gt 0 ]; then echo "epic-run: $fail/$total asserções falharam"; exit 1; fi
 echo "epic-run: $total asserções ok"

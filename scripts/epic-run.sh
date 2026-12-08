@@ -197,10 +197,17 @@ run_state_vivo() { # <slug> → ecoa o run em_andamento (qualquer casa) ou falha
   return 1
 }
 
-st_set() { # chave valor → regrava a chave em status.tsv
+st_set() { # chave valor [chave valor …] → regrava as chaves em status.tsv numa só troca
+  # todas as chaves da chamada entram no MESMO mv: quem lê status.tsv (watch, status) nunca
+  # vê um estado novo com os campos do estado anterior (4.523)
   f="$DIR/status.tsv"; [ -f "$f" ] || : > "$f"
-  awk -F'\t' -v k="$1" '$1 != k' "$f" > "$f.$$" 2>/dev/null
-  printf '%s\t%s\n' "$1" "$2" >> "$f.$$"
+  cat "$f" > "$f.$$" 2>/dev/null
+  while [ $# -ge 2 ]; do
+    awk -F'\t' -v k="$1" '$1 != k' "$f.$$" > "$f.$$.n" 2>/dev/null
+    printf '%s\t%s\n' "$1" "$2" >> "$f.$$.n"
+    mv -f "$f.$$.n" "$f.$$"
+    shift 2
+  done
   mv -f "$f.$$" "$f"
 }
 st_get() { awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$DIR/status.tsv" 2>/dev/null; }
@@ -211,7 +218,7 @@ finalizar() { # <motivo>
   # ele (watch, suíte, Diretor) já encontra a notificação entregue (4.489)
   notificar "keelson · ${SLUG:-épico}" "revezamento parado — $1"
   printf '%s\t%s\n' "$ts" "$1" > "$DIR/fim.txt"
-  st_set estado parado; st_set motivo "$1"; st_set fim "$ts"
+  st_set estado parado motivo "$1" fim "$ts"
   rm -f "$DIR/driver.pid"
   echo "[$ts] parado — $1" >> "$DIR/launch.log"
 }
@@ -364,8 +371,8 @@ launch|_loop)
       if [ "$MAX" -gt 0 ] && [ "$n" -gt "$MAX" ]; then finalizar "teto de fatias ($MAX) atingido — próxima: $ES_ATUAL"; break; fi
     fi
     ts="$(agora)"
-    st_set estado rodando; st_set fatia "$ES_ATUAL"; st_set titulo "$ES_ATUAL_TITULO"; st_set modo "$ES_ATUAL_MODO"
-    st_set slug_destino "$ES_ATUAL_SLUG"; st_set iniciada "$ts"; st_set log "fatia-$ES_ATUAL.stream.jsonl"; st_set tentativa "$((tent + 1))"
+    st_set estado rodando fatia "$ES_ATUAL" titulo "$ES_ATUAL_TITULO" modo "$ES_ATUAL_MODO" \
+      slug_destino "$ES_ATUAL_SLUG" iniciada "$ts" log "fatia-$ES_ATUAL.stream.jsonl" tentativa "$((tent + 1))"
     echo "[$ts] fatia $ES_ATUAL ($ES_ATUAL_TITULO → $ES_ATUAL_SLUG · $ES_ATUAL_MODO · tentativa $((tent + 1))) — lançando claude -p" >> "$DIR/launch.log"
     prompt="/keelson:continue $SLUG
 Esta sessão não tem humano interativo: é a fatia $ES_ATUAL do revezamento do /keelson:auto-epic (regra da sessão sem humano: sdd-conventions.md, \"Sessão sem humano\"). Confirme a proposta como default e execute a rota nesta sessão até a Entrega. Não abra PR, não mergeie."
@@ -441,7 +448,7 @@ PY
       if [ "$tent" -lt "$RETRY" ]; then
         tent=$((tent + 1))
         echo "[$(agora)] fatia $antes — falha de infraestrutura (exit $rc); nova tentativa $((tent + 1))/$((RETRY + 1)) em ${RWAIT}s" >> "$DIR/launch.log"
-        st_set estado aguardando_retry; st_set proxima_tentativa_em "${RWAIT}s"
+        st_set estado aguardando_retry proxima_tentativa_em "${RWAIT}s"
         w=0; while [ "$w" -lt "$RWAIT" ]; do [ -f "$DIR/STOP" ] && break; sleep 5; w=$((w + 5)); done
         continue
       fi

@@ -25,6 +25,18 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.238.1] — 2026-12-08
+
+Re-init: none
+
+Decision 4.523 (patch) — the relay status changes in a single swap.
+
+### Fixed
+- `epic-run.sh watch` could report the end of a relay with an empty reason
+  (`= revezamento parado - `), and could announce a slice with the previous slice's title
+  or log. The relay driver now writes every field of a state change to `status.tsv` in a
+  single swap, so `watch` and `status` never read a new state with the old state's fields.
+
 ## [0.238.0] — 2026-12-08
 
 Re-init: none
