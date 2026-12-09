@@ -385,37 +385,56 @@ eventos acontecem — não de memória no fim. Gate sem evento registrado **não
 
 ### O histórico do que o time fez fica guardado em algum lugar?
 
-Fica. O ledger em si é rascunho de sessão e mora em `thoughts/`, fora do git. Mas, ao
-fechar cada entrega, o keelson grava um resumo dele em `<docsRoot>/_meta/telemetry/` —
-um arquivo de texto pequeno por relatório, uma linha por evento — e o commita junto, num
-commit separado (`chore(keelson): telemetry`). É esse histórico que alimenta um painel:
-quantos gates reprovaram, quantas vezes você precisou intervir, quanto tempo levou cada
-etapa.
+Fica. O ledger em si é rascunho de sessão e mora em `thoughts/`, fora do git. Mas o
+keelson guarda um resumo dele no próprio repositório, num lugar à parte do seu código:
+uma referência git chamada `refs/keelson/telemetry`. É esse histórico que alimenta um
+painel: quantos gates reprovaram, quantas vezes você precisou intervir, quanto tempo
+levou cada etapa.
 
-O arquivo traz o texto curto de cada evento, o que pode incluir o resumo de um achado
-de revisão. Valores com cara de credencial são trocados por `[redigido]` antes de
-gravar. Se o repositório é público ou você prefere não versionar isso, desligue com
-`telemetry.export: false` na [Ficha do projeto](Ficha-do-projeto).
+Você não precisa fazer nada, nem saber como funciona. O que muda para você:
 
-Você não precisa lembrar de nada: cada fecho leva junto o que sessões anteriores
-deixaram sem exportar. E toda vez que você abre uma sessão num projeto com keelson, o
-que estiver faltando é gravado na hora, em segundo plano — inclusive logo depois de
-atualizar o plugin, e em cada um dos seus repositórios, conforme você for abrindo sessão
-neles.
+- **Nada aparece no seu projeto.** Nenhum arquivo novo na pasta de documentação, nada no
+  `git status`, nenhum commit de telemetria nas suas branches. Teste ou verificação do
+  seu projeto que varre os arquivos não encontra a telemetria.
+- **É automático.** Ao abrir uma sessão, de tempos em tempos durante o trabalho e ao
+  fechar cada entrega, o keelson grava o que falta e envia ao remoto, em segundo plano.
+  Sem rede, guarda localmente e envia na próxima vez.
+- **Sobrevive a merge, squash e rebase.** O histórico não viaja dentro das branches,
+  então nada do que você faz com elas o apaga.
+- **Não vem no `git clone` comum.** Só quem pede essa referência a recebe — é o que um
+  painel faz antes de ler.
 
-Por isso podem aparecer arquivos novos em `<docsRoot>/_meta/telemetry/` sem que você
-tenha pedido nada. Eles não são commitados sozinhos nesse momento: entram no commit de
-telemetria da próxima entrega, ou no seu próximo commit, se preferir levá-los antes.
+### O que exatamente é enviado?
 
-Na mesma pasta aparecem mais dois tipos de arquivo. O que termina em `.custo.tsv` guarda
-quanto contexto cada papel do time consumiu naquele ciclo. O que termina em
-`--abandonada.tsv` é a foto de uma sessão que parou há um dia ou mais sem gerar
-relatório: o trabalho dela entra no histórico mesmo assim. A sessão continua lá — se
-você rodar `/keelson:report` nela depois, o relatório sai normalmente e a foto é
-substituída pelo arquivo definitivo.
+Quatro coisas, todas em arquivos de texto pequenos:
 
-Usou `/keelson:report` em vez do ciclo automático? Ele gera o arquivo mas não commita —
-ao terminar, avisa quais arquivos estão esperando o seu commit.
+- **Eventos do ciclo** — cada gate e seu veredito, decisões do time, pendências, marcos
+  de tempo, com um texto curto de cada um.
+- **Custo de contexto** — quanto cada papel do time consumiu naquele ciclo.
+- **Seus contatos com a sessão** — cada vez que você escreveu ou respondeu a uma
+  pergunta: data e hora, quanto tempo o agente esperou, o fim do que ele tinha dito e o
+  começo do que você respondeu. É isso que permite ver quando e por que o time precisou
+  de você, e melhorar o processo para precisar menos.
+- **A mudança da chave de telemetria** — quem desligou ou religou, e quando.
+
+Os textos são cortados em tamanho curto, e valores com cara de credencial são trocados
+por `[redigido]` antes de gravar — é uma varredura por padrão, não uma garantia. Quem
+tem acesso de leitura ao repositório remoto consegue buscar essa referência. Se isso não
+serve para o seu projeto, desligue com `telemetry.export: false` na
+[Ficha do projeto](Ficha-do-projeto): a coleta e o envio param, e fica registrado só o
+ato de desligar.
+
+Uma sessão que parou há um dia ou mais sem gerar relatório também entra: o keelson
+guarda uma foto dos eventos dela. Se você rodar `/keelson:report` nela depois, o
+relatório sai normalmente e a foto dá lugar ao registro definitivo.
+
+### Meu projeto ainda tem a pasta `_meta/telemetry` dentro da documentação. E agora?
+
+Versões anteriores gravavam a telemetria nessa pasta e a commitavam. O conteúdo dela é
+copiado sozinho para a referência; os arquivos que suas branches ainda carregam saem no
+fecho da próxima entrega, num commit pequeno `chore(keelson): telemetry` que só remove.
+Tem pressa? Veja
+[Solução de problemas](Solucao-de-problemas#um-teste-do-meu-projeto-falha-por-causa-de-um-arquivo-em-_metatelemetry).
 
 ### Um checklist de segurança pede OWASP, NIST, MITRE, PTES… O keelson cobre?
 

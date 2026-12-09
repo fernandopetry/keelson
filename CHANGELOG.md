@@ -25,6 +25,66 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.241.0] — 2026-12-09
+
+Re-init: none
+
+Decision 4.526 (minor) — telemetry moves out of your working tree into a git ref, and human
+contact is recorded automatically.
+
+### Changed
+- **Telemetry no longer lives in `<docsRoot>/_meta/telemetry/`.** It is stored in a dedicated
+  git ref of your repository, `refs/keelson/telemetry`, and pushed to `origin` by the plugin
+  itself. Nothing is added to your working tree, your index or your branches, so a lint,
+  sweep or test of your own that walks the documentation folder no longer sees telemetry
+  files, and merges, squashes and rebases cannot lose them.
+- The cycle no longer makes a `chore(keelson): telemetry` commit for new telemetry.
+  `ledger.sh <root> export --all` now writes the ref and pushes it; the delivery report
+  quotes the one-line result. `--out <dir>` still writes plain files to a folder.
+- The push sends only that ref, does not run your project's `pre-push` hooks (it carries no
+  code), never prompts for credentials and has a time limit. When the push cannot happen
+  (offline, no remote, server refuses the ref) the data stays in the local ref and the next
+  run sends it.
+- Besides session start, the sync also runs at the end of a turn, at most once every
+  30 minutes.
+- An ordinary `git clone` or `git fetch` does not bring the ref. A reader on another clone
+  runs `telemetry-ref.sh <root> busca` first; `state.sh --json` and
+  `telemetry-ref.sh <root> materializa --out <dir>` then read it without touching the tree.
+- `state.sh --json`: the `telemetria` block reads the ref and gains `ref`, `enviado`,
+  `legado`, `contatos` and `chave`. Additive — the schema stays `1`.
+- The calibration line appended to `guidelines/project/estimates.md` at delivery is now
+  committed on its own, as `chore(keelson): calibration`.
+- `session-dir.sh gc` keeps a session folder while its telemetry is written but not yet
+  pushed.
+- Migration is automatic: on the next session start, telemetry files that any branch still carries are
+  copied into the ref, and untracked ones are removed from disk after being copied.
+- Files your branches still **track** stay there until removed. The next delivery does it
+  (`telemetry-ref.sh <root> retira` plus a small removal commit); to do it now, run that
+  command and commit. Until then a project guard that reads the folder keeps seeing them.
+- A dashboard that reads `<docsRoot>/_meta/telemetry/` must switch to the ref.
+- `ledger.sh export --ineditos` is accepted and ignored.
+
+### Added
+- **Human contact log.** Every message you send and every answer you give to a structured
+  question is recorded by hooks — timestamp, how long the agent waited, the tail of what the
+  agent had said and the start of your reply — and exported as `<session>.contato.tsv`.
+  Texts are truncated and go through the same credential redaction as event texts. This
+  text is pushed with the rest of the telemetry; see the FAQ page of the wiki.
+- `ledger.sh append intervencao … --natureza <veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro>`
+  and an 11th column, `natureza`, in the event files. Older files have ten columns; read by
+  header.
+- **Who switched telemetry off.** `telemetry.export` still defaults to `true`. When the key
+  changes, one small file is written to the ref with the new state, the author and date of
+  the commit that changed the ficha (or the local git identity when it is uncommitted). It
+  is the only thing written while the key is `false`.
+- `scripts/telemetry-ref.sh` (`sync`, `busca`, `materializa`, `estado`, `retira`) and the
+  hooks `contact-marker`, `contact-stop-marker`, `contact-ask-marker` and
+  `telemetry-export-stop`.
+
+### Fixed
+- A guard of your own project that scans the documentation folder no longer fails because
+  an event text quoted a forbidden term.
+
 ## [0.240.0] — 2026-12-09
 
 Re-init: none

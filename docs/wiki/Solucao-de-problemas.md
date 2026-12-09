@@ -843,6 +843,52 @@ Isso é bug, não sucesso. O estado-alvo ao fim do ciclo é: sub-tasks concluíd
 coluna de "pronto para QA" esperando você, Epic intocado. Concluir a Story é **ato seu**
 (`/keelson:jira-sync <slug> --phase finish-dev`, ou na mão).
 
+### Um teste do meu projeto falha por causa de um arquivo em `_meta/telemetry`
+
+**Sintoma:** uma verificação do seu projeto que varre a pasta de documentação — busca por
+nome proibido, lint de texto, checagem de links — acusa um arquivo `.tsv` dentro de
+`<docsRoot>/_meta/telemetry/`.
+
+**Causa:** versões anteriores do keelson gravavam ali o histórico do ciclo, com o texto
+curto de cada evento. A versão atual guarda esse histórico fora das branches, mas os
+arquivos que a sua branch já carregava continuam nela até serem removidos.
+
+**O que fazer:**
+
+1. Atualize o plugin e abra uma sessão no projeto — o conteúdo da pasta é copiado para
+   o lugar novo sozinho.
+2. Remova a pasta da branch:
+
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-ref.sh" . retira
+   git commit -m "chore(keelson): telemetry" -- <docsRoot>/_meta/telemetry
+   ```
+
+   O comando só retira o que já está guardado no lugar novo; o que ainda não foi
+   copiado fica, e ele avisa. Não quer rodar à mão? O fecho da próxima entrega faz o
+   mesmo.
+3. Repita em cada branch viva que ainda carregue a pasta — ou deixe o merge da
+   principal levar a remoção até elas.
+
+### O painel não mostra a telemetria de um projeto
+
+**Sintoma:** o painel abre o projeto e o histórico está vazio ou parado numa data antiga.
+
+**Como diagnosticar:** na raiz do projeto, rode
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-ref.sh" . estado` e leia a linha `enviado`:
+
+| Valor | O que significa | O que fazer |
+|---|---|---|
+| `sem-ref` | este clone nunca buscou a referência — `git clone` e `git fetch` comuns não a trazem | `telemetry-ref.sh . busca` (é o que o painel deve rodar antes de ler) |
+| `nao` | há histórico gravado nesta máquina que ainda não subiu — sem rede, sem permissão de escrita, ou o servidor recusou | `ledger.sh . export --all` e leia a linha `telemetria:` que ele imprime |
+| `sem-remoto` | o repositório não tem `origin` | o histórico fica só nesta máquina até existir um remoto |
+| `sem-git` | o projeto não é um repositório git | sem git não há onde guardar; os eventos ficam no ledger local |
+| `sim` | está tudo enviado | o painel precisa buscar de novo |
+
+Servidor git com regra que só aceita `refs/heads/*` e `refs/tags/*` recusa o envio: a
+linha `telemetria:` mostra `pendente de envio` em toda execução. Nesse caso libere
+`refs/keelson/*` no servidor, ou desligue com `telemetry.export: false`.
+
 ### A telemetria está ativa e o worklog não apareceu no card
 
 Cheque nesta ordem:

@@ -158,11 +158,15 @@ total=$((total + 1))
 g="$(GC --ts "2026-10-30T00:00:00-0300")"
 if printf '%s' "$g" | grep -q "^mantida: $HOME_DIR · ledger com evento ativo"; then ok gc-pendencia-ativa-segura-casa; else falha "gc-pendencia-ativa-segura-casa: $g"; fi
 S "$SC/ledger.sh" "$R" archive --ts "2026-09-07T12:00:00-0300" >/dev/null 2>&1
-S "$SC/ledger.sh" "$R" export --all >/dev/null 2>&1
-# telemetria exportada e ainda não commitada segura a casa (4.525); o commit dela a libera
+# telemetria gravada na referência e ainda não enviada segura a casa (4.526); o envio a libera
+git init -q --bare "$TMP/remoto.git" 2>/dev/null; ( cd "$R" && git remote add origin "$TMP/remoto.git" )
+arvore_antes="$(cd "$R" && git status --porcelain)"
+S "$SC/telemetry-ref.sh" "$R" sync --sem-rede >/dev/null 2>&1
 total=$((total + 1))
-if GC --ts "2026-10-30T00:00:00-0300" | grep -q "^mantida: $HOME_DIR · telemetria exportada e ainda não commitada"; then ok gc-telemetria-nao-commitada-segura-casa; else falha "gc-telemetria-nao-commitada-segura-casa: $(GC --ts 2026-10-30T00:00:00-0300)"; fi
-( cd "$R" && git add -- docs/_meta/telemetry && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -q -m "chore(keelson): telemetry" )
+if GC --ts "2026-10-30T00:00:00-0300" | grep -q "^mantida: $HOME_DIR · telemetria gravada e ainda não enviada ao remoto"; then ok gc-telemetria-nao-enviada-segura-casa; else falha "gc-telemetria-nao-enviada-segura-casa: $(GC --ts 2026-10-30T00:00:00-0300)"; fi
+S "$SC/ledger.sh" "$R" export --all >/dev/null 2>&1
+total=$((total + 1))
+if [ -n "$(git --git-dir="$TMP/remoto.git" for-each-ref refs/keelson/telemetry)" ] && [ "$(cd "$R" && git status --porcelain)" = "$arvore_antes" ]; then ok export-do-fecho-envia-sem-tocar-a-arvore; else falha "export-do-fecho-envia-sem-tocar-a-arvore: $(cd "$R" && git status --porcelain)"; fi
 total=$((total + 1))
 if GC --ts "2026-10-30T00:00:00-0300" | grep -q "^elegivel: $HOME_DIR · reportada há"; then ok gc-velha-e-limpa-elegivel; else falha "gc-velha-e-limpa-elegivel: $(GC --ts 2026-10-30T00:00:00-0300)"; fi
 total=$((total + 1))

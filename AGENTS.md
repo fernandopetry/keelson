@@ -154,7 +154,7 @@ Claude Code ignorar este arquivo em silêncio, por isso o pre-commit e o CI recu
   (especificidades do modo teams — decisão 4.292), `warroom-contract.md` (janela sem
   gate bloqueante + contrato do `DEBT.md` — decisão 4.372) e `state-contract.md` (JSON
   do estado do projeto para leitor externo, emitido pelo `scripts/state.sh` — decisão
-  4.517 — e o formato da telemetria commitada do ledger, §6 — decisão 4.518). O **esqueleto** de cada
+  4.517 — e a referência git e os formatos da telemetria do ledger, §6 — decisões 4.518 e 4.526). O **esqueleto** de cada
   artefato SDD (SPEC, PLAN, TASK, TASK-INDEX) mora em `templates/artifacts/*.md`
   (decisão 4.405): o comando gerador é dono dos *princípios*, o template é dono da
   *forma*, e `scripts/check-templates.sh` (pre-commit + CI) prova que nenhum comando

@@ -49,6 +49,7 @@
 #              --gate <id>       ex.: 1-7 · 8 · 9 · 10 · 11 · spec · plan · tasks · po · convergencia
 #              --task <id>       repetível — as TASKs que o veredito cobre
 #              --marco largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro  (só `marco`)
+#              --natureza veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro  (só `intervencao`, 4.526)
 #            `gate` sem --veredito → aviso em stderr, exit 0 (nunca é gate). Linha com uma
 #            dessas chaves vinda pelo stdin é descartada, como `ts:` e `diff_id:`.
 #   mark     grava a marca do despacho: mede AGORA a identidade do escopo do guard da
@@ -89,10 +90,12 @@
 #            sobrescreve o log de um report anterior; `.window-offset.*` fica no lugar
 #            (ponteiro de leitura do transcript, 4.239). Log presente sem evento ativo
 #            também arquiva (o pico da próxima rodada não herda o desta).
-#   export   consolida os lotes JÁ ARQUIVADOS (reported-<ts>/) em TSV versionável (4.518) —
-#            um arquivo por lote, `<casa>--reported-<ts>.tsv` (casa legada: `legado--…`), em
-#            <docsRoot>/_meta/telemetry/ (--out substitui). Lote já exportado não é
-#            reescrito: o arquivo nasce uma vez e é byte-idêntico em qualquer branch.
+#   export   consolida os lotes JÁ ARQUIVADOS (reported-<ts>/) em TSV (4.518) — um arquivo
+#            por lote, `<casa>--reported-<ts>.tsv` (casa legada: `legado--…`). SEM --out
+#            (4.526) o destino é a referência git da telemetria: a chamada vira
+#            `telemetry-ref.sh <raiz> sync`, que exporta, grava o commit na referência e
+#            a envia — nada entra na árvore do projeto (--casa exige --out). COM --out
+#            escreve na pasta dada. Lote já exportado não é reescrito.
 #            Alvo: a casa corrente e o legado; --casa mira outra; --all varre todas
 #            (é o que o fecho usa: lote de sessão anterior entra junto). --pendentes só
 #            lista, sem escrever, o que falta: `lote<TAB>casa<TAB>reported-<ts><TAB>N`
@@ -114,11 +117,10 @@
 #            docs/_meta/conventions/state-contract.md (§6). Valor com forma de credencial
 #            no texto sai como `[redigido]`. `telemetry.export: false` na ficha desliga
 #            (sem --out). Só lê o ledger; escreve apenas no diretório de saída.
-#            Não commita: quem commita é o fecho que o chamou; chamado pelo hook
-#            telemetry-export (abertura da sessão, 4.525), os arquivos esperam o próximo commit.
-#            --ineditos (é o que o hook usa): não cria, regrava nem remove arquivo cujo
-#            nome algum ref do git já carrega (branch local ou remota) — untracked com o
-#            caminho de um arquivo commitado em outra branch trava merge, pull e checkout.
+#            --pendentes sem --out mede contra a referência git. --ineditos é aceito e
+#            ignorado (compatibilidade com chamador de versão anterior).
+#            CONTATOS (4.526): a casa com `contact.log` (hooks contact-marker) ganha
+#            `<casa>.contato.tsv`, regravado só quando o conteúdo muda.
 #            CUSTO POR PAPEL (4.520): lote que traz o log de janela arquivado
 #            (`reported-<ts>/window.log`, 4.491) ganha ao lado `<casa>--reported-<ts>.custo.tsv`
 #            — os fatos de `context-cost.sh --facts --log`. Idempotência PRÓPRIA do arquivo
@@ -221,7 +223,7 @@ case "$ACTION" in
     esac
     case "$ORIGEM" in */*|*" "*) die2 "origem inválida (sem espaço/barra): $ORIGEM" ;; esac
     REF=""; TS=""; DIFFID=""; DIFFID_SET=0
-    VERED=""; TENT=""; GATEID=""; TASKS=""; MARCO=""
+    VERED=""; TENT=""; GATEID=""; TASKS=""; MARCO=""; NATUR=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --veredito) shift; [ $# -gt 0 ] || die2 "--veredito exige um valor."
@@ -237,6 +239,9 @@ case "$ACTION" in
         --marco) shift; [ $# -gt 0 ] || die2 "--marco exige um valor."
                     case "$1" in largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro) MARCO="$1" ;;
                       *) die2 "--marco fora do enum (largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro): $1" ;; esac ;;
+        --natureza) shift; [ $# -gt 0 ] || die2 "--natureza exige um valor."
+                    case "$1" in veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro) NATUR="$1" ;;
+                      *) die2 "--natureza fora do enum (veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro): $1" ;; esac ;;
         --ref) shift; [ $# -gt 0 ] || die2 "--ref exige um caminho."; REF="$1" ;;
         --ts)  shift; [ $# -gt 0 ] || die2 "--ts exige um ISO 8601."; TS="$1" ;;
         --diff-id) shift; [ $# -gt 0 ] || die2 "--diff-id exige um hash (ou none)."; DIFFID="$1"; DIFFID_SET=1 ;;
@@ -246,6 +251,7 @@ case "$ACTION" in
     done
     if [ "$TIPO" != "gate" ] && [ -n "$VERED$TENT$GATEID$TASKS" ]; then die2 "--veredito/--tentativa/--gate/--task só valem para o tipo gate."; fi
     if [ "$TIPO" != "marco" ] && [ -n "$MARCO" ]; then die2 "--marco só vale para o tipo marco."; fi
+    if [ "$TIPO" != "intervencao" ] && [ -n "$NATUR" ]; then die2 "--natureza só vale para o tipo intervencao."; fi
     if [ "$TIPO" = "gate" ] && [ -z "$VERED" ]; then
       echo "ledger: gate sem --veredito (aprovado|reprovado|parcial|pendente) — o evento entra, mas fica fora da contagem da telemetria; --tentativa, --gate e --task completam (4.518)." >&2
     fi
@@ -303,7 +309,7 @@ case "$ACTION" in
       "ts: "*|"ts:"*) corpo="$(printf '%s\n' "$corpo" | sed 1d)" ;;
     esac
     # campos fixos (4.518) também são do script: chave vinda pelo stdin sai
-    corpo="$(printf '%s\n' "$corpo" | sed -e '/^diff_id:/d' -e '/^veredito: /d' -e '/^tentativa: /d' -e '/^gate: /d' -e '/^task: /d' -e '/^marco: /d')"
+    corpo="$(printf '%s\n' "$corpo" | sed -e '/^diff_id:/d' -e '/^veredito: /d' -e '/^tentativa: /d' -e '/^gate: /d' -e '/^task: /d' -e '/^marco: /d' -e '/^natureza: /d')"
     {
       printf 'ts: %s · tipo: %s · origem: %s · slug: %s\n' "$iso" "$TIPO" "$ORIGEM" "$SLUG"
       if [ -n "$corpo" ]; then printf '%s\n' "$corpo"; fi
@@ -312,6 +318,7 @@ case "$ACTION" in
       if [ -n "$TENT" ]; then printf 'tentativa: %s\n' "$TENT"; fi
       if [ -n "$TASKS" ]; then printf 'task: %s\n' "$TASKS"; fi
       if [ -n "$MARCO" ]; then printf 'marco: %s\n' "$MARCO"; fi
+      if [ -n "$NATUR" ]; then printf 'natureza: %s\n' "$NATUR"; fi
       if [ -n "$DIFFID" ] && [ -n "$NOTA" ]; then printf '%s\n' "$NOTA"; fi
       if [ -n "$REF" ]; then printf 'ref: %s\n' "$REF"; fi
       if [ -n "$DIFFID" ]; then printf 'diff_id: %s\n' "$DIFFID"; fi
@@ -564,7 +571,7 @@ case "$ACTION" in
     exit 0 ;;
 
   export)
-    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0; DIAS=1; INED=0; OUTREL=""
+    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0; DIAS=1
     while [ $# -gt 0 ]; do
       case "$1" in
         --out)  shift; [ $# -gt 0 ] || die2 "--out exige um diretório."; OUT="$1" ;;
@@ -572,7 +579,7 @@ case "$ACTION" in
         --all)  ALL=1 ;;
         --ativos) ATIVOS=1 ;;
         --pendentes) PEND=1; ALL=1 ;;
-        --ineditos) INED=1 ;;
+        --ineditos) ;;   # aceita e ignora: flag de quando o destino era a árvore do projeto
         --abandonada-dias) shift; case "${1:-}" in ''|*[!0-9]*|0) die2 "--abandonada-dias exige inteiro >= 1." ;; esac; DIAS="$1" ;;
         *) die2 "opção desconhecida: $1" ;;
       esac
@@ -580,33 +587,27 @@ case "$ACTION" in
     done
     [ "$ALL" -eq 0 ] || [ -z "$CASA" ] || die2 "use --casa ou --all, não os dois."
     FICHA="$(cd "$(dirname "$0")" && pwd)/ficha.sh"
+    TREF="$(cd "$(dirname "$0")" && pwd)/telemetry-ref.sh"
+    # sem --out o destino é a referência git da telemetria (4.526): quem a grava, une e
+    # envia é o telemetry-ref.sh, que chama este export de volta com --out
+    if [ -z "$OUT" ] && [ "$PEND" -eq 0 ]; then
+      [ -z "$CASA" ] || die2 "--casa exige --out <dir>: a referência recebe todas as sessões de uma vez."
+      [ -f "$TREF" ] || die2 "telemetry-ref.sh ausente — use --out <dir>."
+      exec bash "$TREF" "$ROOT" sync
+    fi
     if [ -z "$OUT" ]; then
       liga="$(bash "$FICHA" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
       if [ "$liga" = "false" ]; then echo "telemetria: desligada na ficha (telemetry.export: false) — nada exportado."; exit 0; fi
-      droot="$(bash "$FICHA" "$ROOT" --get docsRoot --default docs 2>/dev/null)" || droot=""
-      [ -n "$droot" ] || droot="docs"
-      case "$droot" in /*) OUT="$droot/_meta/telemetry"; OUTREL="$OUT" ;; *) OUT="$ROOT/$droot/_meta/telemetry"; OUTREL="$droot/_meta/telemetry" ;; esac
-    else
-      case "$OUT" in /*) OUTREL="$OUT" ;; esac
-    fi
-    # --ineditos (4.525): nomes de arquivo de telemetria que algum ref do git já carrega.
-    # Arquivo untracked com o mesmo caminho de um commitado em outra branch faz o git
-    # recusar merge, pull e checkout — quem exporta fora de um fecho não o recria.
-    CONH=""
-    if [ "$INED" -eq 1 ] && [ -n "$OUTREL" ]; then
-      CONH="$(git -C "$ROOT" log --all --format= --name-only -- "$OUTREL" 2>/dev/null | sed '/^$/d; s|.*/||' | sort -u)" || CONH=""
+      # --pendentes mede contra o que a referência já carrega (local ou buscada)
+      PTMP="$(mktemp -d "${TMPDIR:-/tmp}/keelson-tel.XXXXXX")" || die2 "não consegui criar pasta temporária."
+      trap 'rm -rf "$PTMP"' EXIT
+      OUT="$PTMP"
+      if [ -f "$TREF" ]; then o="$(bash "$TREF" "$ROOT" materializa --out "$PTMP" 2>/dev/null)" && [ -n "$o" ] && [ -d "$o" ] && OUT="$o"; fi
     fi
     # resto de export interrompido: temporário parado há um dia ou mais não é de ninguém
     [ "$PEND" -eq 1 ] || [ ! -d "$OUT" ] || find "$OUT" -maxdepth 1 -type f -name '*.tsv.tmp.*' -mtime +0 -exec rm -f {} + 2>/dev/null || true
-    conhecido() { [ -n "$CONH" ] && printf '%s\n' "$CONH" | grep -Fxq -- "$1"; }
-    nogit=0
-    # consolida os .md de um diretório em TSV no stdout (cabeçalho de formato + colunas)
-    consolida() {
-      printf '# keelson-telemetry\t1\n'
-      printf 'ts\ttipo\torigem\tslug\tgate\tveredito\ttentativa\ttask\tmarco\ttexto\n'
-      for ef in "$1"/*.md; do
-        [ -f "$ef" ] || continue
-        awk '
+    # troca por `[redigido]` o valor com forma de credencial — uma função para eventos e contatos
+    AWK_REDIGE='
           function redige(t,   l, out, pre) {
             out = ""
             while (1) {
@@ -629,7 +630,14 @@ case "$ACTION" in
             p = index(h, k ": "); if (p == 0) return ""
             r = substr(h, p + length(k) + 2); q = index(r, SEP); if (q > 0) r = substr(r, 1, q - 1)
             return r
-          }
+          }'
+    # consolida os .md de um diretório em TSV no stdout (cabeçalho de formato + colunas)
+    consolida() {
+      printf '# keelson-telemetry\t1\n'
+      printf 'ts\ttipo\torigem\tslug\tgate\tveredito\ttentativa\ttask\tmarco\ttexto\tnatureza\n'
+      for ef in "$1"/*.md; do
+        [ -f "$ef" ] || continue
+        awk "$AWK_REDIGE"'
           BEGIN { SEP = " \302\267 " }
           { sub(/\r$/, "") }
           NR == 1 { ts = campo($0, "ts"); tipo = campo($0, "tipo"); origem = campo($0, "origem"); slug = campo($0, "slug"); next }
@@ -639,10 +647,11 @@ case "$ACTION" in
           /^tentativa: / { tent = substr($0, 12); next }
           /^task: /      { task = substr($0, 7); next }
           /^marco: /     { marco = substr($0, 8); next }
+          /^natureza: /  { natur = substr($0, 11); next }
           { gsub(/\t/, " "); sub(/^[ ]+/, ""); sub(/[ ]+$/, ""); if ($0 != "") txt = txt (txt == "" ? "" : " ") $0 }
           END {
             if (ts == "" || tipo == "") exit
-            printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, tipo, origem, slug, gate, ver, tent, task, marco, redige(txt)
+            printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, tipo, origem, slug, gate, ver, tent, task, marco, redige(txt), natur
           }' "$ef"
       done | sort
     }
@@ -654,7 +663,6 @@ case "$ACTION" in
       calvo="$OUT/$2--$3.custo.tsv"
       if [ -f "$calvo" ]; then ja=$((ja + 1)); return 0; fi
       if [ "$PEND" -eq 1 ]; then printf 'custo\t%s\t%s\n' "$2" "$3"; return 0; fi
-      if conhecido "$2--$3.custo.tsv"; then nogit=$((nogit + 1)); return 0; fi
       if [ ! -f "$CCS" ] || ! cfatos="$(bash "$CCS" "$ROOT" --facts --log "$1/window.log" 2>/dev/null)"; then
         echo "telemetria: AVISO — context-cost.sh ausente ou falhou; custo de $2--$3 não exportado (segue pendente)." >&2
         return 0
@@ -686,9 +694,44 @@ case "$ACTION" in
       printf 'telemetria: foto de casa abandonada %s (%d evento(s))\n' "$falvo" "$(($(wc -l < "$falvo") - 2))"
       return 0
     }
+    # contatos humanos da casa (4.526): o log que os hooks de contato escrevem vira
+    # `<casa>.contato.tsv`, regravado só quando muda. O slug é o do último evento do
+    # ledger da casa até aquele instante.
+    contato_casa() { # $1 = pasta da casa · $2 = nome
+      [ -s "$1/contact.log" ] || return 0
+      cal="$OUT/$2.contato.tsv"
+      mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+      {
+        printf '# keelson-telemetry-contato\t1\n'
+        printf 'ts\tts_pergunta\tespera_s\tvia\tslug\tpergunta\tresposta\n'
+        {
+          for ef in "$1"/ledger/*.md "$1"/ledger/reported-*/*.md; do
+            [ -f "$ef" ] || continue
+            sed -n 1p "$ef" | sed 's/^/E	/'
+          done | sort
+          sed 's/^/C	/' "$1/contact.log"
+        } | awk -F'\t' "$AWK_REDIGE"'
+          function slug_em(t,   i, r) { r = ""; for (i = 1; i <= ne; i++) if (ets[i] <= t) r = esl[i]; return r }
+          BEGIN { SEP = " \302\267 "; OFS = "\t" }
+          $1 == "E" { t = campo($2, "ts"); g = campo($2, "slug"); if (t != "" && g != "") { ne++; ets[ne] = t; esl[ne] = g } next }
+          $1 == "C" && $4 == "fim"      { fe = $2; fi = $3; ft = $5; next }
+          $1 == "C" && $4 == "humano"   {
+            esp = "-"; if (fe != "" && $2 + 0 >= fe + 0) esp = $2 - fe
+            print $3, fi, esp, "mensagem", slug_em($3), redige(ft), redige($5)
+            fe = ""; fi = ""; ft = ""; next
+          }
+          $1 == "C" && $4 == "pergunta" { print $3, "", ($7 == "" ? "-" : $7), "pergunta", slug_em($3), redige($5), redige($6); next }'
+      } > "$cal.tmp.$$" || { rm -f "$cal.tmp.$$"; die2 "não consegui escrever $cal"; }
+      if [ "$(wc -l < "$cal.tmp.$$")" -le 2 ]; then rm -f "$cal.tmp.$$"; return 0; fi
+      if [ -f "$cal" ] && cmp -s "$cal.tmp.$$" "$cal"; then rm -f "$cal.tmp.$$"; return 0; fi
+      mv "$cal.tmp.$$" "$cal" || { rm -f "$cal.tmp.$$"; die2 "não consegui escrever $cal"; }
+      printf 'telemetria: contatos humanos %s (%d)\n' "$cal" "$(($(wc -l < "$cal") - 2))"
+      return 0
+    }
     exporta_ledger() { # $1 = diretório ledger de uma casa
-      [ -d "$1" ] || return 0
       if [ "$1" = "$ROOT/thoughts/local/session-ledger" ]; then nome="legado"; else nome="$(basename "$(dirname "$1")")"; fi
+      [ "$PEND" -eq 1 ] || [ "$nome" = "legado" ] || contato_casa "$(dirname "$1")" "$nome"
+      [ -d "$1" ] || return 0
       for lote in "$1"/reported-*/; do
         lote="${lote%/}"; [ -d "$lote" ] || continue
         blote="$(basename "$lote")"
@@ -701,8 +744,6 @@ case "$ACTION" in
         elif [ "$PEND" -eq 1 ]; then
           n=0; for ef in "$lote"/*.md; do [ -f "$ef" ] && n=$((n + 1)); done
           printf 'lote\t%s\t%s\t%d\n' "$nome" "$blote" "$n"
-        elif conhecido "$nome--$blote.tsv"; then
-          nogit=$((nogit + 1))
         else
           mkdir -p "$OUT" || die2 "não consegui criar $OUT"
           consolida "$lote" > "$alvo.tmp.$$" && mv "$alvo.tmp.$$" "$alvo" || { rm -f "$alvo.tmp.$$"; die2 "não consegui escrever $alvo"; }
@@ -724,9 +765,7 @@ case "$ACTION" in
       parada=0
       if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ] && [ "$tem" = 1 ] && [ "$1" != "$LDIR" ] \
         && [ -z "$(find "$(dirname "$1")" -type f -mtime "-$DIAS" 2>/dev/null | sed -n 1p)" ]; then parada=1; fi
-      if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ] && conhecido "$nome--abandonada.tsv"; then
-        nogit=$((nogit + 1))   # foto que o git já carrega: escrever ou remover é do fecho
-      elif [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ]; then
+      if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ]; then
         falvo="$OUT/$nome--abandonada.tsv"
         if [ "$parada" = 1 ]; then foto_casa "$1" "$nome"
         elif [ -f "$falvo" ]; then
@@ -758,14 +797,7 @@ case "$ACTION" in
       em_cada_casa exporta_ledger
     fi
     [ "$PEND" -eq 0 ] || exit 0
-    if [ "$INED" -eq 1 ]; then
-      printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · %d já no git em outra branch · destino %s\n' "$novos" "$ja" "$nogit" "$OUT"
-    else
-      printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · destino %s\n' "$novos" "$ja" "$OUT"
-    fi
-    if [ "$novos" -gt 0 ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 && git -C "$ROOT" check-ignore -q "$OUT" 2>/dev/null; then
-      echo "telemetria: AVISO — $OUT está coberto pelo .gitignore; os arquivos não entram no commit." >&2
-    fi
+    printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · destino %s\n' "$novos" "$ja" "$OUT"
     exit 0 ;;
 
   *) die2 "ação desconhecida: $ACTION (use append, mark, mark-read, last, list, count, archive ou export)" ;;

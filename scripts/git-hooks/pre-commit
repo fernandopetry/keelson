@@ -412,6 +412,7 @@ run_suite() {
 for par in "ficha:ficha diff-facts jira-preview state telemetry-export" "jira-preview:jira-preview" "next-id:next-id" "index-check:index close-task state" "close-task:close-task" "scope-scan:scope-scan" \
            "diff-facts:diff-facts review-guard security-guard ledger" "artifact-lint:artifact-lint" \
            "run-state:run-state session-cycle state" "ledger:ledger review-guard security-guard session-cycle session-dir state telemetry-export warroom" \
+           "telemetry-ref:telemetry-export ledger session-dir session-cycle state" \
            "init-selfcheck:init-selfcheck update" "probe-env:probe-env" \
            "epic-state:epic-state state" "handoff-scan:handoff-scan" \
            "legacy-move:legacy-move" "postmortem-facts:postmortem-facts" \
@@ -440,7 +441,8 @@ for par in "window-marker:window-marker" "subagent-window-marker:window-marker" 
            "warroom-guard:warroom" "noverify-guard:noverify" "stash-guard:stash-guard" \
            "worktree-guard:worktree-guard" "doc-guard:doc-guard" \
            "desc-guard:desc-guard" "jira-guard:jira-guard" "largada-guard:largada-guard" \
-           "telemetry-export:telemetry-export"; do
+           "telemetry-export:telemetry-export" "telemetry-export-stop:telemetry-export" \
+           "contact-marker:contact-marker ledger" "contact-stop-marker:contact-marker" "contact-ask-marker:contact-marker"; do
   hook="${par%%:*}"; suites="${par#*:}"
   dirs_re="$(printf '%s' "$suites" | sed 's/ /|/g')"
   if printf '%s\n' "$staged" | grep -qE "^(hooks/$hook\.sh\$|scripts/tests/($dirs_re)/)"; then

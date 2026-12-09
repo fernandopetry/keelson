@@ -409,6 +409,10 @@ echo "$got" | grep -q "aviso: ficha ilegível — espelho do screen-verify não 
 LGS="$HERE/../../ledger.sh"
 lgx() { env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$LGS" "$@"; }
 R9="$TMP/repo-gc-tel"; S9="$R9/thoughts/local/sessions"; mkdir -p "$S9"
+# a guarda de telemetria vale em projeto com git: é a referência que recebe o export (4.526)
+G9() { env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX git -C "$R9" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
+( cd "$R9" && { G9 init -q -b main 2>/dev/null || { G9 init -q; G9 checkout -qb main; }; } )
+printf 'thoughts/\n' > "$R9/.gitignore"; G9 add .gitignore; G9 commit -q -m base
 casa_tel() { # raiz-das-casas nome sessao — casa reportada há 29 dias, com um reported-*/ vazio
   mkdir -p "$1/$2/ledger/reported-20260801-100000"
   printf 'sessao: %s\niniciada: 2026-07-01T09:00:00-0300\nestado: reportada\nslugs: gama\nreportada_em: 2026-08-01T10:00:00-0300\n' "$3" > "$1/$2/session.meta"
@@ -442,17 +446,20 @@ sd "sessao-gc-tel" "$R9" gc --apply --ts "$HOJE" >/dev/null 2>&1
   && [ ! -d "$S9/20260801-090000-tlimpa11" ] && ok gc-telemetria-apply-preserva || falha gc-telemetria-apply-preserva
 # custo já exportado, lote de eventos ainda não: continua mantida (cada pendência conta sozinha)
 total=$((total + 1))
-mkdir -p "$R9/docs/_meta/telemetry"
-printf '# keelson-telemetry-custo\t1\nfato\tpapel\ttokens\tspawns\tsegundos\tchamadas\n' > "$R9/docs/_meta/telemetry/20260801-090000-tambos11--reported-20260801-100000.custo.tsv"
+printf '# keelson-telemetry-custo\t1\nfato\tpapel\ttokens\tspawns\tsegundos\tchamadas\n' > "$TMP/custo-plantado.tsv"
+blob9="$(G9 hash-object -w "$TMP/custo-plantado.tsv")"
+tree9="$(printf '100644 blob %s\t%s\n' "$blob9" "20260801-090000-tambos11--reported-20260801-100000.custo.tsv" | G9 mktree)"
+G9 update-ref refs/keelson/telemetry "$(G9 commit-tree "$tree9" -m telemetry)"
 got="$(sd "sessao-gc-tel" "$R9" gc --ts "$HOJE" 2>/dev/null)"
 echo "$got" | grep -qF "mantida: $S9/20260801-090000-tambos11 · telemetria não exportada (1 pendente(s)" \
   && ok gc-telemetria-parcial-mantem || falha "gc-telemetria-parcial-mantem: [$got]"
-rm -rf "$R9/docs"
+G9 update-ref -d refs/keelson/telemetry
 # exportou (destino default, sem ficha) → as casas voltam a ser elegíveis e o --apply as remove
 total=$((total + 1))
 lgx "$R9" export --all >/dev/null 2>&1
 got="$(sd "sessao-gc-tel" "$R9" gc --ts "$HOJE" 2>/dev/null)"
-[ -f "$R9/docs/_meta/telemetry/20260801-090000-tcusto11--reported-20260801-100000.custo.tsv" ] \
+G9 ls-tree --name-only refs/keelson/telemetry | grep -qx "20260801-090000-tcusto11--reported-20260801-100000.custo.tsv" \
+  && [ ! -d "$R9/docs" ] \
   && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tlote111 · reportada há 29 dia(s)" \
   && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tcusto11 · reportada há 29 dia(s)" \
   && echo "$got" | grep -q "elegivel: $S9/20260801-090000-tambos11 · reportada há 29 dia(s)" \
@@ -461,7 +468,7 @@ got="$(sd "sessao-gc-tel" "$R9" gc --ts "$HOJE" 2>/dev/null)"
 total=$((total + 1))
 sd "sessao-gc-tel" "$R9" gc --apply --ts "$HOJE" >/dev/null 2>&1
 [ ! -d "$S9/20260801-090000-tlote111" ] && [ ! -d "$S9/20260801-090000-tcusto11" ] && [ ! -d "$S9/20260801-090000-tambos11" ] \
-  && [ -f "$R9/docs/_meta/telemetry/20260801-090000-tlote111--reported-20260801-100000.tsv" ] \
+  && G9 ls-tree --name-only refs/keelson/telemetry | grep -qx "20260801-090000-tlote111--reported-20260801-100000.tsv" \
   && ok gc-telemetria-apply-apos-export || falha gc-telemetria-apply-apos-export
 
 # exportação desligada na ficha → régua antiga: casa com lote e custo não exportados é elegível
@@ -503,22 +510,31 @@ total=$((total + 1))
 sd "x" "$R" dir --ts "nao-e-iso" --create >/dev/null 2>&1
 [ $? -eq 2 ] && ok ts-ilegivel-exit-2 || falha ts-ilegivel-exit-2
 
-# ---------- gc × telemetria exportada e não commitada (4.525) ----------
+# ---------- gc × telemetria gravada e ainda não enviada ao remoto (4.526) ----------
 RA="$TMP/repo-gc-untr"; SA="$RA/thoughts/local/sessions"; mkdir -p "$SA"
 GA() { env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX git -C "$RA" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
 ( cd "$RA" && { GA init -q -b main 2>/dev/null || { GA init -q; GA checkout -qb main; }; } )
 printf 'thoughts/\n' > "$RA/.gitignore"; GA add .gitignore; GA commit -q -m base
+git init -q --bare "$TMP/remoto-gc.git" 2>/dev/null; GA remote add origin "$TMP/remoto-gc.git"
 casa_tel "$SA" 20260801-090000-tuntr111 sessao-tu-1; ev_tel "$SA/20260801-090000-tuntr111"
-env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$LGS" "$RA" export --all >/dev/null 2>&1
+TRS="$HERE/../../telemetry-ref.sh"
+env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$TRS" "$RA" sync --sem-rede >/dev/null 2>&1
 total=$((total + 1))
 got="$(env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="sessao-gc-untr" bash "$SD" "$RA" gc --apply --ts "$HOJE" 2>/dev/null)"
-echo "$got" | grep -qF "mantida: $SA/20260801-090000-tuntr111 · telemetria exportada e ainda não commitada (1 arquivo(s))" \
-  && [ -d "$SA/20260801-090000-tuntr111" ] && ok gc-telemetria-nao-commitada-mantem || falha "gc-telemetria-nao-commitada-mantem: [$got]"
+echo "$got" | grep -qF "mantida: $SA/20260801-090000-tuntr111 · telemetria gravada e ainda não enviada ao remoto" \
+  && [ -d "$SA/20260801-090000-tuntr111" ] && ok gc-telemetria-nao-enviada-mantem || falha "gc-telemetria-nao-enviada-mantem: [$got]"
 total=$((total + 1))
-GA add docs; GA commit -q -m telemetria
+env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$LGS" "$RA" export --all >/dev/null 2>&1
 got="$(env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="sessao-gc-untr" bash "$SD" "$RA" gc --ts "$HOJE" 2>/dev/null)"
 echo "$got" | grep -q "elegivel: $SA/20260801-090000-tuntr111 · reportada há 29 dia(s)" \
-  && ok gc-telemetria-commitada-libera || falha "gc-telemetria-commitada-libera: [$got]"
+  && ok gc-telemetria-enviada-libera || falha "gc-telemetria-enviada-libera: [$got]"
+# projeto sem git: não há referência para onde exportar — a guarda não se aplica
+total=$((total + 1))
+RB="$TMP/repo-gc-semgit"; SB="$RB/thoughts/local/sessions"; mkdir -p "$SB"
+casa_tel "$SB" 20260801-090000-tsemgit1 sessao-ts-1; ev_tel "$SB/20260801-090000-tsemgit1"
+got="$(env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="sessao-gc-untr" GIT_CEILING_DIRECTORIES="$TMP" bash "$SD" "$RB" gc --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -q "elegivel: $SB/20260801-090000-tsemgit1 · reportada há 29 dia(s)" \
+  && ok gc-telemetria-sem-git-sem-guarda || falha "gc-telemetria-sem-git-sem-guarda: [$got]"
 
 echo "---"
 if [ "$fail" -gt 0 ]; then

@@ -84,9 +84,13 @@ Stop	-	desc-guard.sh
 Stop	-	jira-guard.sh
 Stop	-	largada-guard.sh
 Stop	-	window-marker.sh
+Stop	-	contact-stop-marker.sh
+Stop	-	telemetry-export-stop.sh
 SessionStart	compact|resume	compact-anchor.sh
 SessionStart	startup|resume	telemetry-export.sh
-SubagentStop	-	subagent-window-marker.sh"
+SubagentStop	-	subagent-window-marker.sh
+UserPromptSubmit	-	contact-marker.sh
+PostToolUse	AskUserQuestion	contact-ask-marker.sh"
 got="$(printf '%s\n' "$regs" | awk -F'\t' '{ n=$4; sub(/.*\//, "", n); print $1 "\t" $2 "\t" n }')"
 total=$((total + 1))
 if [ "$got" = "$expect" ]; then ok tabela-evento-matcher-congelada

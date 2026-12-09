@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
-# telemetry-export — hook SessionStart (matcher: startup|resume) que exporta a
-# telemetria pendente do ledger ao abrir a sessão (decisão 4.525).
+# telemetry-export — hook SessionStart (matcher: startup|resume) que grava a
+# telemetria do ledger na referência git do repositório e a envia ao remoto
+# (decisões 4.525 e 4.526). O wrapper telemetry-export-stop.sh o registra também
+# no Stop, com intervalo mínimo de 30 minutos entre execuções.
 #
 # O plugin vale para todo repositório do profissional: cada projeto com ficha do
-# keelson exporta o que falta na primeira sessão aberta nele, sem depender de fecho
-# de ciclo nem de alguém lembrar. Roda `ledger.sh <raiz> export --all --ineditos` —
-# lotes já arquivados sem TSV, custo do lote e foto de sessão parada
-# (state-contract.md §6); arquivo que outra branch já commitou não é recriado.
+# keelson sincroniza na primeira sessão aberta nele, sem depender de fecho de
+# ciclo nem de alguém lembrar. Roda `telemetry-ref.sh <raiz> sync` — busca, une,
+# importa o que algum branch ainda carrega em <docsRoot>/_meta/telemetry/, exporta
+# o ledger, grava e envia `refs/keelson/telemetry` (state-contract.md §6).
 #
-# O que este hook NÃO faz: commitar, arquivar sessão, escrever no contexto. Os
-# arquivos novos ficam em <docsRoot>/_meta/telemetry/ à espera do próximo commit.
-# `telemetry.export: false` na ficha desliga; ficha ilegível também não exporta.
+# O que este hook NÃO faz: tocar a árvore de trabalho ou o índice do projeto,
+# arquivar sessão, escrever no contexto. `telemetry.export: false` na ficha não
+# exporta nada; a mudança de estado da chave é registrada uma vez.
 #
-# O export sai em segundo plano: a abertura da sessão não espera por ele.
+# A sincronização sai em segundo plano: a sessão não espera por ela.
 # `--sync` (suíte de teste) roda em primeiro plano.
 #
-# Fallback gracioso: sem python3, sem cwd, sem ficha, sem ledger → exit 0 em
-# silêncio. Bash 3.2-compatível.
+# Fallback gracioso: sem python3, sem cwd, sem ficha → exit 0 em silêncio.
+# Bash 3.2-compatível.
 
 set -u
 
@@ -28,34 +30,35 @@ command -v python3 >/dev/null 2>&1 || exit 0
 
 campo() { printf '%s' "$input" | python3 -c 'import sys,json; print(json.load(sys.stdin).get(sys.argv[1], ""))' "$1" 2>/dev/null || echo ""; }
 
-case "$(campo source)" in startup|resume) ;; *) exit 0 ;; esac
+evento="$(campo hook_event_name)"
+INTERVALO=""
+if [ "$evento" = "Stop" ]; then
+  INTERVALO="30"
+else
+  case "$(campo source)" in startup|resume) ;; *) exit 0 ;; esac
+fi
 
 cwd="$(campo cwd)"
 [ -n "$cwd" ] && [ -d "$cwd" ] || exit 0
-# projeto sem keelson, ou que nunca gravou ledger: nada a exportar
 [ -f "$cwd/keelson.config.json" ] || exit 0
-[ -d "$cwd/thoughts/local/sessions" ] || [ -d "$cwd/thoughts/local/session-ledger" ] || exit 0
 
 SCRIPTS="$(cd "$(dirname "$0")/../scripts" 2>/dev/null && pwd)"
-LEDGER="$SCRIPTS/ledger.sh"
-[ -f "$LEDGER" ] && [ -f "$SCRIPTS/ficha.sh" ] || exit 0
-# ficha ilegível não é "ligado": sem conseguir ler a chave de desligar, não exporta
-liga="$(bash "$SCRIPTS/ficha.sh" "$cwd" --get telemetry.export --default true 2>/dev/null)" || exit 0
-[ "$liga" != "false" ] || exit 0
+TREF="$SCRIPTS/telemetry-ref.sh"
+[ -f "$TREF" ] || exit 0
 
 # a identidade da sessão vai junto: a casa de quem retoma não é fotografada como parada
 sid="$(campo session_id)"
-exporta() {
+sincroniza() {
   if [ -n "$sid" ]; then
-    KEELSON_SESSAO="$sid" bash "$LEDGER" "$cwd" export --all --ineditos
+    KEELSON_SESSAO="$sid" bash "$TREF" "$cwd" sync ${INTERVALO:+--se-antigo "$INTERVALO"}
   else
-    bash "$LEDGER" "$cwd" export --all --ineditos
+    bash "$TREF" "$cwd" sync ${INTERVALO:+--se-antigo "$INTERVALO"}
   fi
 }
 
 if [ "$SYNC" -eq 1 ]; then
-  exporta >/dev/null 2>&1
+  sincroniza >/dev/null 2>&1
 else
-  exporta </dev/null >/dev/null 2>&1 &
+  sincroniza </dev/null >/dev/null 2>&1 &
 fi
 exit 0

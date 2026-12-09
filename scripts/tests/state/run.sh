@@ -196,7 +196,7 @@ fi
 # ---------- telemetria (4.518): lotes exportados pelo ledger.sh export ----------
 LG="$HERE/../../ledger.sh"
 R3="$TMP/proj3"; mkdir -p "$R3/docs/alfa/specs"
-tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[]},'
+tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[],"ref":"refs/keelson/telemetry","enviado":"sem-git","legado":0,"contatos":[],"chave":[]},'
 lg3() { limpo bash "$LG" "$R3" "$@" >/dev/null 2>&1; }
 printf 'gate 9 ok\n'   | lg3 append gate qa alfa --ts "2026-09-01T10:00:00-0300" --gate 9 --veredito aprovado
 printf 'gate 1-7\n'    | lg3 append gate code-reviewer alfa --ts "2026-09-01T10:05:00-0300" --gate 1-7 --veredito reprovado --tentativa 1

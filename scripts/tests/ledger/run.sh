@@ -507,11 +507,11 @@ out="$(lg "" "$RF" export --out "$OUTD" 2>&1)"
 T1="$OUTD/legado--reported-20260901-110000.tsv"
 total=$((total + 1)); if [ -f "$T1" ] && printf '%s' "$out" | grep -q '1 arquivo(s) novo(s) · 0 já exportado(s)'; then ok export-um-arquivo-por-lote; else falha "export-um-arquivo-por-lote: [$out]"; fi
 caso export-cabecalho "$(sed -n '1,2p' "$T1")" "# keelson-telemetry	1
-ts	tipo	origem	slug	gate	veredito	tentativa	task	marco	texto"
-caso export-linha-gate "$(grep 'code-reviewer' "$T1")" "2026-09-01T10:00:00-0300	gate	code-reviewer	s1	1-7	reprovado	1	TASK-001-002,TASK-001-003		gate 1-7 wave 2: REPROVADO (DRY)"
-caso export-linha-marco "$(grep 'Largada do ciclo' "$T1")" "2026-09-01T09:00:00-0300	marco	tech-lead	s1					largada	Largada do ciclo"
+ts	tipo	origem	slug	gate	veredito	tentativa	task	marco	texto	natureza"
+caso export-linha-gate "$(grep 'code-reviewer' "$T1")" "2026-09-01T10:00:00-0300	gate	code-reviewer	s1	1-7	reprovado	1	TASK-001-002,TASK-001-003		gate 1-7 wave 2: REPROVADO (DRY)	"
+caso export-linha-marco "$(grep 'Largada do ciclo' "$T1")" "2026-09-01T09:00:00-0300	marco	tech-lead	s1					largada	Largada do ciclo	"
 caso export-ordenado "$(sed -n '3p' "$T1" | cut -f1)" "2026-09-01T09:00:00-0300"
-caso export-dez-colunas "$(awk -F'\t' 'NR > 1 && NF != 10' "$T1" | wc -l | tr -d ' ')" "0"
+caso export-onze-colunas "$(awk -F'\t' 'NR > 1 && NF != 11' "$T1" | wc -l | tr -d ' ')" "0"
 total=$((total + 1)); if grep -q 'token=\[redigido\] no log' "$T1" && ! grep -q 'abcdef123456' "$T1"; then ok export-redige-credencial; else falha "export-redige-credencial: $(grep pendencia "$T1")"; fi
 
 antes="$(cksum < "$T1")"
@@ -526,14 +526,13 @@ led_antes="$(cd "$RF/thoughts" && find . -type f -exec cksum {} + | sort)"
 lg "" "$RF" export --out "$TMP/out2" --all --ativos >/dev/null 2>&1
 caso export-nao-toca-o-ledger "$(cd "$RF/thoughts" && find . -type f -exec cksum {} + | sort)" "$led_antes"
 
-# destino default e chave de desligar (ficha)
+# projeto sem git: sem --out não há onde gravar — degradação declarada, nada na árvore
 if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
   printf '{"docsRoot": "documentos"}\n' > "$RF/keelson.config.json"
-  lg "" "$RF" export >/dev/null 2>&1
-  total=$((total + 1)); if [ -f "$RF/documentos/_meta/telemetry/legado--reported-20260901-110000.tsv" ]; then ok export-destino-da-ficha; else falha export-destino-da-ficha; fi
-  rm -rf "$RF/documentos"
+  out="$(lg "" "$RF" export 2>&1)"; rc=$?
+  total=$((total + 1)); if [ "$rc" -eq 0 ] && [ ! -d "$RF/documentos" ] && printf '%s' "$out" | grep -q 'não é um repositório git'; then ok export-sem-git-nao-escreve-na-arvore; else falha "export-sem-git-nao-escreve-na-arvore: rc=$rc [$out]"; fi
   printf '{"docsRoot": "documentos", "telemetry": {"export": false}}\n' > "$RF/keelson.config.json"
-  out="$(lg "" "$RF" export 2>&1)"
+  out="$(lg "" "$RF" export --pendentes 2>&1)"
   total=$((total + 1)); if [ ! -d "$RF/documentos" ] && printf '%s' "$out" | grep -q 'desligada na ficha'; then ok export-desligado-na-ficha; else falha "export-desligado-na-ficha: [$out]"; fi
 else
   echo "skip export-ficha (sem python3 nem jq)"
@@ -582,8 +581,8 @@ papel	keelson:qa	9000	1	0	-
 espera	-	-	1	2640	2"
 caso custo-seis-colunas "$(awk -F'\t' 'NR > 1 && NF != 6' "$C1" | wc -l | tr -d ' ')" "0"
 caso custo-sem-coluna-vazia "$(awk -F'\t' 'NR > 1 { for (i = 1; i <= NF; i++) if ($i == "") v++ } END { print v + 0 }' "$C1")" "0"
-caso custo-nao-muda-tsv-de-eventos "$(sed -n '1,2p' "$E1"; awk -F'\t' 'NR > 2 && NF != 10' "$E1" | wc -l | tr -d ' ')" "# keelson-telemetry	1
-ts	tipo	origem	slug	gate	veredito	tentativa	task	marco	texto
+caso custo-nao-muda-tsv-de-eventos "$(sed -n '1,2p' "$E1"; awk -F'\t' 'NR > 2 && NF != 11' "$E1" | wc -l | tr -d ' ')" "# keelson-telemetry	1
+ts	tipo	origem	slug	gate	veredito	tentativa	task	marco	texto	natureza
 0"
 total=$((total + 1)); if [ -z "$(find "$OC" -name '*.tmp.*')" ]; then ok custo-sem-sobra-de-tmp; else falha custo-sem-sobra-de-tmp; fi
 # arquivo de custo existente nunca é reescrito — nem com o log do lote alterado depois
@@ -736,38 +735,62 @@ total=$((total + 1)); if [ ! -f "$FJ" ] && [ ! -f "$PJ" ] && [ -f "$OJ/$NJ--repo
   && printf '%s' "$out" | grep -qF "telemetria: foto removida $FJ (a casa não tem mais evento ativo)"; then ok dupla-casa-reportada-limpa-os-dois; else falha "dupla-casa-reportada-limpa-os-dois: [$out]"; fi
 caso dupla-pendentes-casa-reportada "$(pendj)" ""
 
-# --- --ineditos (4.525): não cria, regrava nem remove o que algum ref do git já carrega ---
+# --- destino padrão (4.526): sem --out o export grava a referência git, nunca a árvore ---
 RI="$TMP/ineditos"; mkdir -p "$RI"; printf '{"docsRoot": "docs"}\n' > "$RI/keelson.config.json"
 GI() { git -C "$RI" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
 ( cd "$RI" && { git init -q -b main 2>/dev/null || { git init -q; git checkout -qb main; }; } )
 printf 'thoughts/\n' > "$RI/.gitignore"; GI add .gitignore keelson.config.json; GI commit -q -m base
-NI="20260910-100000-eeee5555"; CI="$RI/thoughts/local/sessions/$NI"; OI="$RI/docs/_meta/telemetry"
+NI="20260910-100000-eeee5555"; CI="$RI/thoughts/local/sessions/$NI"; OI="$TMP/ineditos-out"
 mkdir -p "$CI/ledger/reported-20260910-120000"
 printf 'sessao: eeee5555-sessao-e\niniciada: 2026-09-10T10:00:00-0300\nestado: ativa\nslugs: s1\n' > "$CI/session.meta"
 printf 'ts: 2026-09-10T11:00:00-0300 · tipo: marco · origem: tech-lead · slug: s1\nLargada\nmarco: largada\n' > "$CI/ledger/reported-20260910-120000/20260910-110000-marco-tech-lead.md"
 printf 'ts: 2026-09-10T13:00:00-0300 · tipo: pendencia · origem: po · slug: s1\nficou aberto\n' > "$CI/ledger/20260910-130000-pendencia-po.md"
 envelhece "$CI"
-GI checkout -q -b entrega
-out="$(lg ffff6666-outra "$RI" export --all --ineditos 2>&1)"
-total=$((total + 1)); if [ -f "$OI/$NI--reported-20260910-120000.tsv" ] && [ -f "$OI/$NI--abandonada.tsv" ] && printf '%s' "$out" | grep -q '2 arquivo(s) novo(s) · 0 já exportado(s) · 0 já no git em outra branch'; then ok ineditos-sem-ref-exporta-normal; else falha "ineditos-sem-ref-exporta-normal: [$out]"; fi
-GI add docs; GI commit -q -m telemetria; GI checkout -q main
-out="$(lg ffff6666-outra "$RI" export --all --ineditos 2>&1)"
-total=$((total + 1)); if [ ! -d "$OI" ] && printf '%s' "$out" | grep -q '0 arquivo(s) novo(s) · 0 já exportado(s) · 2 já no git em outra branch'; then ok ineditos-nao-recria-o-que-outra-branch-tem; else falha "ineditos-nao-recria-o-que-outra-branch-tem: [$out]"; fi
-GI checkout -q entrega
-# a sessão dona da casa retoma: sem a flag a foto commitada é removida; com ela, fica para o fecho
-out="$(lg eeee5555-sessao-e "$RI" export --all --ineditos 2>&1)"
-total=$((total + 1)); if [ -f "$OI/$NI--abandonada.tsv" ] && [ -z "$(GI status --porcelain)" ]; then ok ineditos-nao-remove-foto-commitada; else falha "ineditos-nao-remove-foto-commitada: [$out] [$(GI status --porcelain)]"; fi
-out="$(lg eeee5555-sessao-e "$RI" export --all 2>&1)"
-total=$((total + 1)); if [ ! -f "$OI/$NI--abandonada.tsv" ] && printf '%s' "$out" | grep -q 'a sessão retomou' && ! printf '%s' "$out" | grep -q 'já no git'; then ok sem-ineditos-o-fecho-segue-removendo; else falha "sem-ineditos-o-fecho-segue-removendo: [$out]"; fi
-GI checkout -q -- docs; GI checkout -q main
+caso pendentes-sem-out-antes-da-referencia "$(lg ffff6666-outra "$RI" export --pendentes 2>&1 | sort)" "ativos	$NI	1
+lote	$NI	reported-20260910-120000	1"
 out="$(lg ffff6666-outra "$RI" export --all 2>&1)"
-total=$((total + 1)); if [ -f "$OI/$NI--reported-20260910-120000.tsv" ]; then ok sem-ineditos-o-fecho-segue-exportando; else falha "sem-ineditos-o-fecho-segue-exportando: [$out]"; fi
+REFI="$(GI ls-tree --name-only refs/keelson/telemetry 2>/dev/null | sort | tr '\n' ' ')"
+total=$((total + 1)); if [ "$REFI" = "$NI--abandonada.tsv $NI--reported-20260910-120000.tsv " ] && [ ! -d "$RI/docs" ] && [ -z "$(GI status --porcelain)" ] && printf '%s' "$out" | grep -q '2 arquivo(s) na referência refs/keelson/telemetry'; then ok export-sem-out-grava-a-referencia; else falha "export-sem-out-grava-a-referencia: [$out] [$REFI] [$(GI status --porcelain)]"; fi
+caso pendentes-sem-out-le-a-referencia "$(lg ffff6666-outra "$RI" export --pendentes 2>&1)" ""
+out="$(lg ffff6666-outra "$RI" export --all --ineditos 2>&1)"; rc=$?
+total=$((total + 1)); if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '0 novo(s)'; then ok ineditos-aceita-e-ignora; else falha "ineditos-aceita-e-ignora: rc=$rc [$out]"; fi
+total=$((total + 1)); lg "" "$RI" export --casa "$CI" >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok export-casa-sem-out-recusa; else falha export-casa-sem-out-recusa; fi
 
 # resto de export interrompido: temporário de um dia ou mais sai; o recente (export em curso) fica
-printf 'x\n' > "$OI/velho.tsv.tmp.111"; touch -t 202001010000 "$OI/velho.tsv.tmp.111"; printf 'x\n' > "$OI/novo.tsv.tmp.222"
-lg ffff6666-outra "$RI" export --all >/dev/null 2>&1
+mkdir -p "$OI"; printf 'x\n' > "$OI/velho.tsv.tmp.111"; touch -t 202001010000 "$OI/velho.tsv.tmp.111"; printf 'x\n' > "$OI/novo.tsv.tmp.222"
+lg ffff6666-outra "$RI" export --all --out "$OI" >/dev/null 2>&1
 total=$((total + 1)); if [ ! -f "$OI/velho.tsv.tmp.111" ] && [ -f "$OI/novo.tsv.tmp.222" ]; then ok export-limpa-temporario-orfao; else falha "export-limpa-temporario-orfao: $(ls "$OI")"; fi
 rm -f "$OI/novo.tsv.tmp.222"
+
+# --- natureza do contato humano (4.526): campo fixo de `intervencao`, 11ª coluna do TSV ---
+RN="$TMP/natureza"; mkdir -p "$RN"
+printf 'vetou o plano\n' | lg nnnn1111-nat "$RN" append intervencao diretor s1 --ts "2026-09-11T10:00:00-0300" --natureza veto >/dev/null 2>&1
+printf 'natureza: escopo\nsem flag\n' | lg nnnn1111-nat "$RN" append intervencao diretor s1 --ts "2026-09-11T10:01:00-0300" >/dev/null 2>&1
+total=$((total + 1)); printf 'x\n' | lg nnnn1111-nat "$RN" append decisao po s1 --natureza veto >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok natureza-so-em-intervencao; else falha natureza-so-em-intervencao; fi
+total=$((total + 1)); printf 'x\n' | lg nnnn1111-nat "$RN" append intervencao diretor s1 --natureza palpite >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok natureza-fora-do-enum-recusa; else falha natureza-fora-do-enum-recusa; fi
+lg nnnn1111-nat "$RN" export --ativos --out "$TMP/natureza-out" >/dev/null 2>&1
+caso natureza-vira-coluna "$(cut -f1,2,10,11 "$TMP/natureza-out"/*--ativos.tsv | sed -n '2,$p')" "ts	tipo	texto	natureza
+2026-09-11T10:00:00-0300	intervencao	vetou o plano	veto
+2026-09-11T10:01:00-0300	intervencao	sem flag	"
+
+# --- contatos humanos (4.526): o log da casa vira <casa>.contato.tsv ---
+CN="$(find "$RN/thoughts/local/sessions" -mindepth 1 -maxdepth 1 -type d | sed -n 1p)"; NN="$(basename "$CN")"
+{
+  printf '1000\t2026-09-11T09:59:00-0300\thumano\t/keelson:auto tela de login\n'
+  printf '1100\t2026-09-11T10:00:30-0300\tfim\tUso OAuth ou senha local?\n'
+  printf '1160\t2026-09-11T10:01:30-0300\thumano\tsenha local, password=segredo12345\n'
+  printf '1300\t2026-09-11T10:05:00-0300\tpergunta\tQual banco?\tPostgres\t42\n'
+} > "$CN/contact.log"
+out="$(lg nnnn1111-nat "$RN" export --ativos --out "$TMP/natureza-out" 2>&1)"
+caso contato-arquivo "$(cat "$TMP/natureza-out/$NN.contato.tsv" 2>/dev/null)" "# keelson-telemetry-contato	1
+ts	ts_pergunta	espera_s	via	slug	pergunta	resposta
+2026-09-11T09:59:00-0300		-	mensagem			/keelson:auto tela de login
+2026-09-11T10:01:30-0300	2026-09-11T10:00:30-0300	60	mensagem	s1	Uso OAuth ou senha local?	senha local, password=[redigido]
+2026-09-11T10:05:00-0300		42	pergunta	s1	Qual banco?	Postgres"
+antes="$(cksum < "$TMP/natureza-out/$NN.contato.tsv")"
+out="$(lg nnnn1111-nat "$RN" export --ativos --out "$TMP/natureza-out" 2>&1)"
+total=$((total + 1)); if [ "$(cksum < "$TMP/natureza-out/$NN.contato.tsv")" = "$antes" ] && ! printf '%s' "$out" | grep -q 'contatos humanos'; then ok contato-sem-mudanca-nao-regrava; else falha "contato-sem-mudanca-nao-regrava: [$out]"; fi
+total=$((total + 1)); if ! lg nnnn1111-nat "$RN" export --pendentes --out "$TMP/natureza-pend" 2>&1 | grep -q contato && [ ! -f "$TMP/natureza-pend/$NN.contato.tsv" ]; then ok contato-pendentes-nao-escreve; else falha contato-pendentes-nao-escreve; fi
 
 echo "---"
 if [ "$fail" -gt 0 ]; then

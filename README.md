@@ -410,14 +410,14 @@ keelson/
 ├── commands/          # /keelson:* slash commands (the cycle)
 ├── agents/            # subagents (the team): po, pm, developer, code-reviewer, qa, security-engineer, performance-engineer, product-designer… + tools (not roles): code-scout, scribe, tracker-sync, estimator
 ├── skills/            # spec / plan / task validators + status + screen-verify
-├── hooks/             # doc-guard, security-guard, review-guard, stale-background-guard, wave-guard, desc-guard, worktree-guard, agent-guard, jira-guard, noverify-guard, stash-guard, warroom-guard, largada-guard (4.391), compact-anchor, telemetry-export (4.525), window-marker
+├── hooks/             # doc-guard, security-guard, review-guard, stale-background-guard, wave-guard, desc-guard, worktree-guard, agent-guard, jira-guard, noverify-guard, stash-guard, warroom-guard, largada-guard (4.391), compact-anchor, telemetry-export (4.525), contact-marker (4.526), window-marker
 ├── guidelines/
 │   ├── _meta/         # QUALITY-CHARTER.md · PROFILE-OUTLINE.md
 │   ├── core/          # language-agnostic doctrine (always active)
 │   ├── backend/       # php.md (8.5 exemplar) · php-{5.6,7.0,7.4,8.0}.md (legacy ladder) · none.md · _review/ (human-review backlogs)
 │   └── frontend/      # none.md (others generated on install)
 ├── templates/         # keelson.config.example.json · keelson.local.example.json · CLAUDE block
-├── scripts/           # update.sh · version.sh · pause.sh (pause/resume marks, 4.382) · publish-wiki.sh · graph.sh (SDD graph facts, 4.82) · state.sh (project state as JSON for external readers, 4.517) · ledger.sh (session ledger; `export` writes the committable telemetry, 4.518) · estimate-facts.sh (estimate and calibration facts, 4.520) · suite-filter-check.sh (suite-filter membership facts, 4.429) · check-release.sh · tests/graph/ (regression suite) · git-hooks/ (main guard + quality guard, 4.83)
+├── scripts/           # update.sh · version.sh · pause.sh (pause/resume marks, 4.382) · publish-wiki.sh · graph.sh (SDD graph facts, 4.82) · state.sh (project state as JSON for external readers, 4.517) · ledger.sh (session ledger; `export` writes the telemetry, 4.518) · telemetry-ref.sh (the git ref that carries the telemetry, 4.526) · estimate-facts.sh (estimate and calibration facts, 4.520) · suite-filter-check.sh (suite-filter membership facts, 4.429) · check-release.sh · tests/graph/ (regression suite) · git-hooks/ (main guard + quality guard, 4.83)
 ├── docs/_meta/        # method guide · conventions/ (runtime contracts: SDD, INDEX, handoff, teams, commits, graph) · decisions · learning log
 └── docs/wiki/         # source of the user wiki (generated output: scripts/publish-wiki.sh)
 ```
@@ -430,7 +430,7 @@ republishes it. Edit the repository, never the wiki UI (decision 4.81).
 
 ## Status
 
-`0.240.0` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
+`0.241.0` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
 are the stable core; the legacy PHP ladder (5.6/7.0/7.4/8.0) ships as reviewed-pending
 drafts, and the profile generator and non-PHP profiles are evolving.
 

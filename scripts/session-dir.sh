@@ -70,8 +70,9 @@
 #               que falha → mantida (se a casa tem `reported-*/`). Exportação
 #               desligada na ficha (`telemetry.export: false`) → régua sem essa
 #               guarda. Os `reported-*/` do ledger LEGADO não têm a guarda.
-#               TSV de lote exportado e ainda untracked no git (4.525) também
-#               mantém a casa: o commit da telemetria a libera.
+#               Lote gravado na referência git e ainda não enviado ao remoto
+#               (4.526) também mantém a casa: o envio a libera. Projeto sem git
+#               não tem a guarda.
 #
 #   --create    cria a pasta (e o session.meta, se nascendo agora) antes de ecoar.
 #               Idempotente: pasta existente é resolvida, nunca duplicada.
@@ -441,26 +442,21 @@ case "$ACTION" in
       return 0
     }
     # telemetria pendente (4.520): a casa cujo lote ou custo o `ledger.sh export` ainda
-    # não levou para o destino commitável não é removida. Uma consulta só, antes do laço.
-    # EXP_ST: ok (EXP_PEND vale) · off (desligada na ficha: guarda não se aplica) · falha
+    # não levou para a referência git da telemetria não é removida. Uma consulta só, antes
+    # do laço. EXP_ST: ok (EXP_PEND vale) · off (desligada na ficha, ou projeto sem git:
+    # guarda não se aplica) · falha
     LEDGER="$(cd "$(dirname "$0")" && pwd)/ledger.sh"
+    TREF="$(cd "$(dirname "$0")" && pwd)/telemetry-ref.sh"
     EXP_PEND=""; EXP_ST="falha"
+    # gravada na referência e ainda não enviada ao remoto (4.526): a cópia local do git é
+    # a única fora da casa — com remoto configurado, a casa espera o envio
+    TEL_ENV=""
+    [ ! -f "$TREF" ] || TEL_ENV="$(bash "$TREF" "$ROOT" estado 2>/dev/null | awk -F'\t' '$1 == "enviado" { print $2 }')" || TEL_ENV=""
     liga="$(bash "$FICHA" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
-    if [ "$liga" = "false" ]; then
+    if [ "$liga" = "false" ] || [ "$TEL_ENV" = "sem-git" ]; then
       EXP_ST="off"
     elif [ -f "$LEDGER" ] && EXP_PEND="$(bash "$LEDGER" "$ROOT" export --pendentes 2>/dev/null)"; then
       EXP_ST="ok"
-    fi
-    # telemetria exportada e ainda não commitada (4.525): o TSV untracked é a única cópia
-    # fora da casa — removê-la deixa o dado a um descarte de se perder. Uma consulta só.
-    TEL_UNTR=""
-    if [ "$EXP_ST" = "ok" ]; then
-      droot="$(bash "$FICHA" "$ROOT" --get docsRoot --default docs 2>/dev/null)" || droot=""
-      [ -n "$droot" ] || droot="docs"
-      case "$droot" in
-        /*) ;;
-        *) TEL_UNTR="$(git -C "$ROOT" ls-files --others --exclude-standard -- "$droot/_meta/telemetry" 2>/dev/null | sed 's|.*/||')" || TEL_UNTR="" ;;
-      esac
     fi
     achou=0
     for d in "$SESSIONS"/*; do
@@ -508,10 +504,15 @@ case "$ACTION" in
           printf 'mantida: %s · telemetria não exportada (%s pendente(s) — ledger.sh <raiz> export --all)\n' "$d" "$npend"
           continue
         fi
-        nuntr="$(printf '%s\n' "$TEL_UNTR" | awk -v c="$chave--reported-" 'index($0, c) == 1 { n++ } END { print n + 0 }')"
-        if [ "$nuntr" -gt 0 ]; then
-          printf 'mantida: %s · telemetria exportada e ainda não commitada (%s arquivo(s))\n' "$d" "$nuntr"
-          continue
+        if [ "$TEL_ENV" = "nao" ]; then
+          tem_lote=0
+          for l in "$d/ledger"/reported-*/; do
+            [ -d "$l" ] && { tem_lote=1; break; }
+          done
+          if [ "$tem_lote" = 1 ]; then
+            printf 'mantida: %s · telemetria gravada e ainda não enviada ao remoto (ledger.sh <raiz> export --all)\n' "$d"
+            continue
+          fi
         fi
       elif [ "$EXP_ST" = "falha" ]; then
         tem_lote=0

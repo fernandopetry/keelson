@@ -1,8 +1,8 @@
 # Contrato do estado para máquina — `state.sh --json`
 
 > Dono único (decisão 4.517) do JSON que descreve o estado de um projeto keelson para um
-> **leitor externo** (painel, script, integração), e do formato da telemetria commitada
-> que esse leitor consome (§6, decisão 4.518). Mecânica:
+> **leitor externo** (painel, script, integração), e da telemetria que esse leitor
+> consome — a referência git e os formatos (§6, decisões 4.518 e 4.526). Mecânica:
 > `${CLAUDE_PLUGIN_ROOT}/scripts/state.sh`. Nenhum comando, agent ou skill do ciclo o lê —
 > a síntese para o Diretor continua sendo da skill `status`. Quem lê o projeto por fora
 > lê este JSON, nunca o markdown dos artefatos: a forma do markdown muda entre versões, a
@@ -129,13 +129,25 @@ os campos que dependiam dela vazios ou `null`; os demais continuam valendo.
 
 ### §3.7. Telemetria
 
-`{dir, formato, exportacao, pendente, lotes, custos}` — `dir` é a pasta lida (relativa à
-raiz), `formato` a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da
+`{dir, formato, exportacao, pendente, lotes, custos, ref, enviado, legado, contatos, chave}`
+— `formato` é a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da
 ficha), `lotes` traz um objeto por arquivo de eventos e `custos` um por arquivo de custo,
-os dois na ordem do nome.
+os dois na ordem do nome. A fonte é a referência git da telemetria (§6) na cópia que este
+clone tem — a local, ou a buscada do remoto quando o clone nunca gravou —, somada à pasta
+`dir` quando o projeto ainda a carrega na árvore; no arquivo que existe nas duas, vale o
+da referência.
 
-`pendente` mede o que existe no ledger desta máquina e ainda não está em `dir` — `null`
-quando a medida degradou:
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `ref` | string | nome da referência git lida (`refs/keelson/telemetry`) |
+| `enviado` | string | `sim` (a cópia local é a do remoto) · `nao` (há commit local ainda não enviado) · `sem-remoto` · `sem-ref` (este clone não tem a referência: falta `telemetry-ref.sh <raiz> busca`) · `sem-git` |
+| `legado` | inteiro | arquivos de telemetria que a branch corrente ainda rastreia em `dir`; saem com `telemetry-ref.sh <raiz> retira` |
+| `dir` | string | pasta da árvore onde a telemetria morava (relativa à raiz) — lida só enquanto `legado` > 0 ou há arquivo solto nela |
+| `contatos` | lista | um objeto por arquivo de contatos humanos (§6): `{arquivo, contatos, perguntas, primeiro, ultimo}` — `contatos` conta as linhas, `perguntas` as que respondem a uma pergunta do agente |
+| `chave` | lista | um objeto por mudança registrada da chave `telemetry.export` (§6): `{ts, estado, quem, origem, commit}`, na ordem do `ts` |
+
+`pendente` mede o que existe no ledger desta máquina e ainda não está na referência —
+`null` quando a medida degradou:
 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
@@ -147,7 +159,7 @@ Objeto de cada item de `lotes`:
 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
-| `arquivo` | string | nome do TSV dentro de `dir` |
+| `arquivo` | string | nome do TSV na referência |
 | `provisorio` | booleano | `true` no arquivo de eventos ainda não reportados (`--ativos`) |
 | `abandonada` | booleano | `true` na foto de sessão parada sem relatório (`--abandonada`, §6) — os eventos dela ainda podem reaparecer num lote |
 | `eventos` | inteiro | linhas de evento do arquivo |
@@ -159,7 +171,7 @@ Objeto de cada item de `custos` — número não medido sai `null`, nunca `0`:
 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
-| `arquivo` | string | nome do arquivo de custo dentro de `dir`; o prefixo antes de `.custo.tsv` é o lote de eventos correspondente |
+| `arquivo` | string | nome do arquivo de custo na referência; o prefixo antes de `.custo.tsv` é o lote de eventos correspondente |
 | `lote` | string ou `null` | arquivo de eventos do mesmo lote; `null` quando o lote só tinha log de janela |
 | `slugs` | lista | `{slug, eventos}` — os slugs dos eventos desse lote, na ordem do nome. Um item: o custo é daquela demanda. Mais de um: a sessão trabalhou em várias e o custo é do conjunto — a divisão entre elas não é medida |
 | `pico_tokens` | inteiro ou `null` | maior janela de contexto da main session no lote |
@@ -167,7 +179,8 @@ Objeto de cada item de `custos` — número não medido sai `null`, nunca `0`:
 
 Com `--slug`, as contagens de `lotes` consideram só os eventos daquele slug e o lote sem
 evento dele sai da lista; `custos` traz só os lotes que tocaram o slug. O resumo serve à visão
-geral; o leitor que precisa da linha do tempo lê os TSVs de `dir` pelo formato do §6.
+geral; o leitor que precisa da linha do tempo lê os TSVs da referência
+(`telemetry-ref.sh <raiz> materializa`) pelo formato do §6.
 
 ### §3.8. Estimativa
 
@@ -212,40 +225,71 @@ contrato o expõe. Leitor que parseia markdown por fora perde a garantia do §5.
   CHANGELOG da leva nomeia a quebra.
 - O leitor confere `schema` antes de ler e recusa versão maior que a que conhece.
 
-## §6. Telemetria — formato do TSV (`ledger.sh export`)
+## §6. Telemetria — a referência git e o formato dos arquivos
 
-Dono único (decisão 4.518) do arquivo que leva o ledger de sessão para o git. O ledger
-continua local e não versionado; o TSV é o derivado commitável dele.
+Dono único (decisões 4.518 e 4.526) do que leva o ledger de sessão para o git. O ledger
+continua local e não versionado; a telemetria é o derivado dele, gravado numa referência
+git própria — fora da árvore, do índice e do histórico das branches do projeto.
 
-- **Onde**: `<docsRoot>/_meta/telemetry/`. Um arquivo por lote arquivado,
-  `<casa>--reported-<aaaammdd-hhmmss>.tsv` (`legado--…` para o ledger fora de casa de
-  sessão). Lote exportado nunca é reescrito: o arquivo é imutável depois de criado.
+### §6.1. Onde mora e quem grava
+
+- **Onde**: a referência `refs/keelson/telemetry` do repositório do projeto. Cada commit
+  dela carrega todos os arquivos de telemetria, soltos na raiz; projeto que mora numa
+  subpasta do repositório grava na mesma subpasta dentro da referência. Nenhum arquivo
+  de telemetria entra em `<docsRoot>/`: varredura, lint ou teste do projeto sobre a
+  árvore não os encontra, e merge, squash, rebase e troca de branch não os tocam.
+- **Dono da mecânica**: `scripts/telemetry-ref.sh <raiz> <ação>`.
+
+| Ação | Efeito |
+|---|---|
+| `sync [--sem-rede] [--se-antigo <min>]` | busca a cópia do remoto, une com a local, exporta o que falta do ledger, grava um commit na referência e o envia. Sem mudança, não cria commit |
+| `busca` | traz a referência do remoto para `refs/keelson/telemetry-origin`, sem gravar nada local — é o passo do leitor em outro clone |
+| `materializa --out <pasta>` | escreve os arquivos da referência em `<pasta>` e imprime o diretório com os deste projeto |
+| `estado` | fatos em TSV: `ref`, `local`, `origem`, `remoto`, `enviado`, `legado` |
+| `retira` | tira do índice e do disco os arquivos que a branch corrente ainda rastreia em `<docsRoot>/_meta/telemetry/` e que a referência já carrega; o commit da remoção é de quem chamou |
+
+- **Sem tocar o projeto**: o `sync` usa índice e pasta de trabalho próprios, dentro do
+  diretório git (`keelson-telemetry/`); `git status` do projeto sai igual antes e depois.
+- **Envio**: `git push` só dessa referência, para o remoto `origin`, sem rodar os hooks de
+  `pre-push` do projeto — o que sobe não é código e não passa pela suíte dele —, sem pedir
+  credencial no terminal e com tempo limite. O commit usa identidade fixa `keelson`, sem
+  assinatura: máquina sem `user.name` ou com assinatura obrigatória grava igual.
+- **Duas máquinas**: envio recusado por a cópia do remoto ter andado → busca, une e tenta
+  de novo, até três vezes. A união é por arquivo: o que só um lado tem entra; o que um
+  lado apagou depois da base comum sai; arquivo alterado nos dois fica com o local.
+- **Sem remoto, sem rede ou envio recusado**: o commit fica local, `enviado` sai `nao` e a
+  próxima execução envia. Projeto sem git: nada é gravado e o `sync` declara em uma linha.
+- **Clone não traz a referência**: `git clone` e `git fetch` comuns ignoram
+  `refs/keelson/*`. O leitor em outro clone roda `busca` antes de ler.
+- **Quando roda**: na abertura de cada sessão (hook `telemetry-export`, em segundo plano,
+  sem escrever no contexto), no fim de turno quando a última execução tem meia hora ou
+  mais, e em todo fecho de ciclo (`ledger.sh <raiz> export --all`). Basta a ficha.
+- **Telemetria que ainda está na árvore**: arquivo de `<docsRoot>/_meta/telemetry/` que
+  alguma branch local ou remota carrega é copiado para a referência; o arquivo solto, não
+  rastreado, é copiado e removido do disco. O rastreado sai pela ação `retira`, no fecho
+  do ciclo de cada branch.
+
+### §6.2. Arquivos de eventos
+
+- Um arquivo por lote arquivado, `<casa>--reported-<aaaammdd-hhmmss>.tsv` (`legado--…`
+  para o ledger fora de casa de sessão). Lote exportado nunca é reescrito.
 - **Provisório**: `<casa>--ativos.tsv` traz os eventos ainda não reportados e é regravado
-  a cada `export --ativos`. O fecho do ciclo não o produz.
-- **Foto de sessão parada** (decisão 4.520): `<casa>--abandonada.tsv`, mesmo formato. O
-  `export --all` a grava para a sessão que não é a corrente, tem evento não reportado,
-  e está sem escrita há um dia ou mais (`--abandonada-dias N` muda o prazo) — run ou
-  war room que ela deixou aberto não a segura. A sessão não é arquivada nem marcada: se
-  ela voltar a trabalhar, o `export --all` dela remove a foto, e o relatório gera o lote
-  normal. Entre os
-  dois momentos o mesmo evento pode estar na foto e num lote — o leitor que soma eventos
-  descarta a foto da casa que já tem lote com o mesmo `ts` e `texto`.
-- **Foto ou provisório, nunca os dois** (decisão 4.521): o `export --all --ativos` decide
-  uma vez por sessão — parada ganha a foto, as demais o provisório — e remove da pasta o
-  arquivo do outro tipo que tenha sobrado. O leitor que encontra os dois para a mesma
-  sessão (pasta escrita por versão anterior) fica com o provisório. O nome antes de
-  `--abandonada`, `--ativos` ou `--reported-` é a sessão: é por ele que se casam os arquivos.
-- **Custo do lote** (decisão 4.520): `<casa>--reported-<aaaammdd-hhmmss>.custo.tsv`, ao
-  lado do lote que tinha log de janela. Linha 1 `# keelson-telemetry-custo<TAB>1`, linha 2
-  o cabeçalho, seis colunas sempre presentes — `fato papel tokens spawns segundos chamadas`
-  — e `-` no que não foi medido. Três fatos: `pico` (tokens = maior janela da main
-  session), `papel` (um por tipo de agent: tokens somados, despachos, segundos e chamadas
-  de ferramenta) e `espera` (spawns = intervalos entre turnos, segundos = soma deles,
-  chamadas = pares medidos). O arquivo não tem coluna de evento: o leitor que percorre
-  `*.tsv` separa os `.custo.tsv` pelo nome ou pela linha 1.
+  a cada execução.
+- **Foto de sessão parada** (decisão 4.520): `<casa>--abandonada.tsv`, mesmo formato,
+  para a sessão que não é a corrente, tem evento não reportado e está sem escrita há um
+  dia ou mais (`--abandonada-dias N` muda o prazo) — run ou war room que ela deixou aberto
+  não a segura. A sessão não é arquivada nem marcada: se ela voltar a trabalhar, a foto
+  sai, e o relatório gera o lote normal. Entre os dois momentos o mesmo evento pode estar
+  na foto e num lote — o leitor que soma eventos descarta a foto da casa que já tem lote
+  com o mesmo `ts` e `texto`.
+- **Foto ou provisório, nunca os dois** (decisão 4.521): parada ganha a foto, as demais o
+  provisório. O leitor que encontra os dois para a mesma sessão fica com o provisório. O
+  nome antes de `--abandonada`, `--ativos` ou `--reported-` é a sessão: é por ele que se
+  casam os arquivos.
 - **Linha 1**: `# keelson-telemetry<TAB>1` — o número é a versão do formato. **Linha 2**:
   o cabeçalho das colunas. Demais linhas: um evento cada, ordenadas por `ts`.
-- **Dez colunas**, separadas por TAB, sem TAB nem quebra de linha dentro de um valor:
+- **Onze colunas**, separadas por TAB, sem TAB nem quebra de linha dentro de um valor.
+  Arquivo gravado antes da coluna `natureza` tem dez: o leitor indexa pelo cabeçalho.
 
 | Coluna | Conteúdo |
 |---|---|
@@ -259,34 +303,84 @@ continua local e não versionado; o TSV é o derivado commitável dele.
 | `task` | ids de TASK separados por vírgula; só em `gate` |
 | `marco` | `largada` · `etapa` · `baseline` · `wave` · `entrega` · `pausa` · `retomada` · `warroom` · `outro`; só em `marco` |
 | `texto` | corpo do evento numa linha |
+| `natureza` | `veto` · `ambiguidade` · `escopo` · `irreversivel` · `diretriz` · `correcao` · `handoff` · `outro`; só em `intervencao` |
 
-- Coluna vazia significa "não registrado" — o leitor não deduz veredito nem marco do `texto`.
+- Coluna vazia significa "não registrado" — o leitor não deduz veredito, marco nem
+  natureza do `texto`.
 - `texto` é prosa do ciclo e pode citar achado de revisão. O export troca por `[redigido]`
   o valor que tem forma de credencial; a varredura é por padrão, não uma garantia.
   `ref`, `diff_id` e `diff_id_nota` do evento ficam fora do TSV.
+
+### §6.3. Custo do lote
+
+`<casa>--reported-<aaaammdd-hhmmss>.custo.tsv` (decisão 4.520), para o lote que tinha log
+de janela. Linha 1 `# keelson-telemetry-custo<TAB>1`, linha 2 o cabeçalho, seis colunas
+sempre presentes — `fato papel tokens spawns segundos chamadas` — e `-` no que não foi
+medido. Três fatos: `pico` (tokens = maior janela da main session), `papel` (um por tipo
+de agent: tokens somados, despachos, segundos e chamadas de ferramenta) e `espera`
+(spawns = intervalos entre turnos, segundos = soma deles, chamadas = pares medidos).
+
+### §6.4. Contatos humanos
+
+`<casa>.contato.tsv` (decisão 4.526) — uma linha por vez que o humano falou com a sessão,
+capturada por hook, sem o agente anotar nada. Linha 1 `# keelson-telemetry-contato<TAB>1`,
+linha 2 o cabeçalho, sete colunas:
+
+| Coluna | Conteúdo |
+|---|---|
+| `ts` | instante em que o humano respondeu ou escreveu |
+| `ts_pergunta` | instante em que o agente parou à espera; vazio na primeira mensagem da sessão e na via `pergunta` |
+| `espera_s` | segundos entre os dois; `-` quando não medido |
+| `via` | `mensagem` (o humano escreveu no chat) · `pergunta` (respondeu a uma pergunta estruturada do agente) |
+| `slug` | slug do último evento do ledger daquela sessão até o instante; vazio sem evento |
+| `pergunta` | fim da última fala do agente antes da mensagem, ou o texto da pergunta estruturada |
+| `resposta` | começo do que o humano escreveu, ou a opção escolhida |
+
+- `pergunta` e `resposta` são cortadas em tamanho fixo e passam pela mesma redação de
+  credencial do `texto`. Mensagem que o harness injeta (notificação de tarefa, lembrete de
+  sistema) não é contato.
+- O arquivo é regravado enquanto a sessão recebe contato; o leitor casa com os eventos
+  pelo nome da casa e pelo `ts`.
+- A série responde "quantas vezes, quando e sobre o quê o humano foi acionado"; a
+  `intervencao` do ledger (§6.2, coluna `natureza`) é a leitura do time sobre a mesma
+  resposta. O leitor não soma as duas.
+
+### §6.5. Chave de desligar
+
+- **Padrão ligado.** `telemetry.export` ausente da ficha vale `true`.
+- **`telemetry.export: false`**: nenhum evento, custo ou contato é exportado nem
+  capturado. `ledger.sh export --out <pasta>` explícito continua valendo.
+- **A mudança da chave é registrada** (decisão 4.526): a primeira execução que encontra a
+  chave num estado diferente do último que esta máquina viu grava
+  `chave--<estado>-<sufixo>.chave.tsv` na referência e o envia — é o único arquivo
+  gravado com a chave desligada. Linha 1 `# keelson-telemetry-chave<TAB>1`, linha 2 o
+  cabeçalho, uma linha de dado:
+
+| Coluna | Conteúdo |
+|---|---|
+| `ts` | instante da mudança: data do commit, ou da detecção quando a ficha mudou sem commit |
+| `estado` | `desligada` · `ligada` |
+| `quem` · `email` | autor do commit que mudou a ficha; sem commit, o `user.name`/`user.email` da máquina |
+| `origem` | `commit` · `local` |
+| `commit` | hash do commit que mudou a chave; vazio em `local` |
+
+- Com origem `commit` o nome do arquivo leva o hash: duas máquinas que veem a mesma
+  mudança gravam o mesmo arquivo. O estado inicial `ligada` de um projeto não gera arquivo.
+
+### §6.6. Leitor
+
 - **Versão do formato**: coluna nova no fim e valor novo de enum são aditivos; coluna
-  removida, renomeada ou reordenada incrementa o número da linha 1. O `state.sh` declara
-  a degradação `telemetria` para o arquivo de versão que não conhece.
-- **Leitor na mesma máquina**: `ledger.sh <raiz> export --all --ativos --out <pasta do leitor>`
-  entrega a série completa — lotes de todas as sessões, o provisório das abertas e a foto das paradas — fora do
-  repositório, sem commit e sem depender de fecho. É idempotente: pode rodar a cada leitura.
-- **Ação de pendência**: o leitor que oferece um botão para `pendente.lotes` executa
-  `ledger.sh <raiz> export --all --ineditos`; os arquivos novos ficam à espera de commit. O mesmo
-  comando resolve `pendente.custos` e fotografa a sessão parada; a sessão que está
-  trabalhando agora segue em `sessoes_abertas` até o relatório dela.
-- **Quando o export roda** (decisão 4.525): na abertura de cada sessão — o hook
-  `telemetry-export` chama `export --all --ineditos` em segundo plano, em todo projeto
-  com ficha e ledger, sem escrever no contexto — e em todo fecho de ciclo. O hook não
-  commita nem arquiva sessão: os arquivos ficam na pasta à espera do próximo commit de
-  telemetria.
-- **`--ineditos`**: o export não cria, regrava nem remove o arquivo cujo nome alguma
-  branch local ou remota já carrega. Arquivo não commitado com o caminho de um commitado
-  em outra branch faz o git recusar merge, pull e checkout. O lote nessa situação segue
-  em `pendente.lotes` na branch que ainda não o recebeu, até o merge ou o fecho dela.
-  A foto de sessão parada que já foi commitada só é atualizada ou removida pelo fecho
-  que commita. Usa a flag todo chamador que escreve sem commitar: o hook, o
-  `/keelson:report`, o `/keelson:implement` avulso e a ação de pendência do leitor.
-- **Plataforma**: bash 3.2+ e awk POSIX — macOS e Linux, os dois provados no CI. No Windows
-  roda sob Git Bash ou WSL, sem prova de CI.
-- **Desligar**: `telemetry.export: false` na ficha. O `export` sem `--out` passa a não
-  escrever nada; `--out` explícito continua valendo.
+  removida, renomeada ou reordenada incrementa o número da linha 1 daquele arquivo. O
+  `state.sh` declara a degradação `telemetria` para o arquivo de versão que não conhece.
+  O leitor que percorre os arquivos separa os tipos pela linha 1 ou pelo sufixo do nome
+  e ignora o que não conhece.
+- **Leitor em qualquer clone**: `telemetry-ref.sh <raiz> busca`, depois `state.sh --json`
+  para o resumo ou `telemetry-ref.sh <raiz> materializa --out <pasta do leitor>` para a
+  linha do tempo. Nenhum dos três escreve na árvore do projeto nem na referência.
+- **Leitor na máquina que trabalha**: `ledger.sh <raiz> export --all --ativos --out <pasta
+  do leitor>` entrega o que o ledger local tem, sem rede e sem gravar a referência.
+- **Ação de pendência**: o leitor que oferece um botão para `pendente.lotes` ou para
+  `enviado: nao` executa `ledger.sh <raiz> export --all`. A sessão que está trabalhando
+  agora segue em `sessoes_abertas` até o relatório dela.
+- **Plataforma**: bash 3.2+, awk POSIX e git — macOS e Linux, os dois provados no CI. No
+  Windows roda sob Git Bash ou WSL, sem prova de CI.

@@ -19,7 +19,7 @@
 # COMPÕE, nunca re-deriva: nós e arestas vêm do graph.sh (--format=tsv), achados do
 # graph.sh --check e do index-check.sh, pausas do pause.sh, fila de épico do
 # epic-state.sh, runs em andamento do run-state.sh list, telemetria dos lotes que o
-# ledger.sh export escreveu em <docsRoot>/_meta/telemetry/ (4.518). Fonte que falha vira item de
+# ledger.sh export gravou na referência git da telemetria (4.526; pasta de versão anterior ainda é lida). Fonte que falha vira item de
 # `degradacoes` — o JSON sai mesmo assim; campo que não se mediu não se inventa.
 #
 # Exit: 0 JSON emitido (inclusive degradado) · 2 uso incorreto ou raiz inexistente.
@@ -177,6 +177,22 @@ emit_telemetria() {
   printf 'teldir\t%s\n' "${DOCS%/}/_meta/telemetry"
   liga="$(bash "$HERE/ficha.sh" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
   if [ "$liga" = "false" ]; then printf 'telexp\tdesligada\n'; else printf 'telexp\tligada\n'; fi
+  # fonte (4.526): a referência git (local unida à buscada) mais o que ainda estiver na
+  # pasta da árvore — escrita por versão anterior; no nome repetido vale o da referência
+  ldir="$tdir"
+  ttmp="$(mktemp -d "${TMPDIR:-/tmp}/keelson-state-tel.XXXXXX" 2>/dev/null)" || ttmp=""
+  if [ -n "$ttmp" ] && [ -f "$HERE/telemetry-ref.sh" ]; then
+    bash "$HERE/telemetry-ref.sh" "$ROOT" estado 2>/dev/null | awk -F'\t' '
+      $1 == "ref" { r = $2 } $1 == "enviado" { e = $2 } $1 == "legado" { l = $2 }
+      END { if (r != "") printf "telref\t%s\t%s\t%d\n", r, e, l }'
+    rd="$(bash "$HERE/telemetry-ref.sh" "$ROOT" materializa --out "$ttmp" 2>/dev/null)" || rd=""
+    if [ -n "$rd" ] && [ -d "$rd" ]; then
+      for f in "$ldir"/*.tsv; do
+        [ -f "$f" ] && [ ! -f "$rd/$(basename "$f")" ] && cp "$f" "$rd/" 2>/dev/null
+      done
+      tdir="$rd"
+    fi
+  fi
   pend="$(bash "$HERE/ledger.sh" "$ROOT" export --pendentes --out "$tdir" 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     printf 'gdegr\ttelemetria\t%s\n' "ledger.sh export --pendentes saiu $rc"
@@ -187,7 +203,24 @@ emit_telemetria() {
       $1 == "custo"  { c++ }
       END { printf "telpend\t%d\t%d\t%d\t%d\t%d\n", l, le, a, ae, c }'
   fi
-  [ -d "$tdir" ] || return 0
+  [ -d "$tdir" ] || { [ -z "$ttmp" ] || rm -rf "$ttmp"; return 0; }
+  for f in "$tdir"/*.contato.tsv; do
+    [ -f "$f" ] || continue
+    awk -F'\t' -v arq="$(basename "$f")" '
+      NR == 1 { if ($1 != "# keelson-telemetry-contato" || $2 != "1") { ruim = 1; exit } next }
+      NR == 2 { next }
+      NF < 7 { next }
+      { n++; if (pri == "" || $1 < pri) pri = $1; if ($1 > ult) ult = $1; if ($4 == "pergunta") p++ }
+      END {
+        if (ruim || NR == 0) { printf "gdegr\ttelemetria\tformato desconhecido: %s\n", arq; exit }
+        printf "telcont\t%s\t%d\t%d\t%s\t%s\n", arq, n, p, pri, ult
+      }' "$f" 2>/dev/null
+  done
+  for f in "$tdir"/*.chave.tsv; do
+    [ -f "$f" ] || continue
+    awk -F'\t' 'NR == 1 { if ($1 != "# keelson-telemetry-chave" || $2 != "1") exit; next }
+      NR > 2 && NF >= 6 { printf "telchave\t%s\t%s\t%s\t%s\t%s\n", $1, $2, $3, $5, $6 }' "$f" 2>/dev/null
+  done | sort
   for f in "$tdir"/*.custo.tsv; do
     [ -f "$f" ] || continue
     # a demanda do custo (4.522): os slugs dos eventos do MESMO lote — o arquivo de custo
@@ -197,7 +230,7 @@ emit_telemetria() {
       lslugs="$(awk -F'\t' '
         NR == 1 { if ($1 != "# keelson-telemetry" || $2 != "1") exit; next }
         NR == 2 { next }
-        NF == 10 && $4 != "" { c[$4]++ }
+        NF >= 10 && $4 != "" { c[$4]++ }
         END { for (s in c) printf "%s\t%d\n", s, c[s] }' "$lote" 2>/dev/null | sort)"
     fi
     if [ -n "$ONLY" ]; then
@@ -219,11 +252,11 @@ emit_telemetria() {
   done
   for f in "$tdir"/*.tsv; do
     [ -f "$f" ] || continue
-    case "$f" in *.custo.tsv) continue ;; esac
+    case "$f" in *.custo.tsv|*.contato.tsv|*.chave.tsv) continue ;; esac
     awk -F'\t' -v arq="$(basename "$f")" -v only="$ONLY" '
       NR == 1 { if ($1 != "# keelson-telemetry" || $2 != "1") { ruim = 1; exit } next }
       NR == 2 { next }
-      NF != 10 { torto++; next }
+      NF < 10 { torto++; next }
       only != "" && $4 != only { next }
       {
         n++
@@ -241,6 +274,7 @@ emit_telemetria() {
         printf "\t%d\t%d\t%d\t%d\t%d\n", g["aprovado"], g["reprovado"], g["parcial"], g["pendente"], g["sem"]
       }' "$f" 2>/dev/null || printf 'gdegr\ttelemetria\t%s\n' "leitura falhou: $(basename "$f")"
   done
+  [ -z "$ttmp" ] || rm -rf "$ttmp"
 }
 
 # estimativa e calibração (estimate-contract.md): fatos do estimate-facts.sh
@@ -284,7 +318,7 @@ emit_all() {
     [ -z "$ONLY" ] || [ "${achou:-0}" -eq 1 ] || printf 'gdegr\tslug\t%s\n' "slug não encontrado em $DOCS: $ONLY"
   fi
 
-  [ ! -d "$DOCS_ABS" ] || emit_telemetria
+  emit_telemetria
   emit_estimativa
 
   runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} ${SEMPROC_ARG:+"$SEMPROC_ARG"} 2>/dev/null)"; rc=$?
@@ -376,6 +410,9 @@ emit_all | awk -F'\t' '
     runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true") "}"); next }
   $1 == "teldir" { teldir = $2; next }
   $1 == "telexp" { telexp = $2; next }
+  $1 == "telref" { telref = "\"ref\":" q($2) ",\"enviado\":" q($3) ",\"legado\":" ($4+0); next }
+  $1 == "telcont" { conts = add(conts, "      {\"arquivo\":" q($2) ",\"contatos\":" ($3+0) ",\"perguntas\":" ($4+0) ",\"primeiro\":" q($5) ",\"ultimo\":" q($6) "}"); next }
+  $1 == "telchave" { chaves = add(chaves, "      {\"ts\":" q($2) ",\"estado\":" q($3) ",\"quem\":" q($4) ",\"origem\":" q($5) ",\"commit\":" ($6 == "" ? "null" : q($6)) "}"); next }
   $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) ",\"custos\":" ($6+0) "}"; next }
   $1 == "telcp" { cp[$2] = cp[$2] (cp[$2] == "" ? "" : ",") "{\"papel\":" q($3) ",\"tokens\":" num($4) ",\"spawns\":" num($5) ",\"segundos\":" num($6) ",\"chamadas\":" num($7) "}"; next }
   $1 == "tellote" { clote[$2] = $3; next }
@@ -400,7 +437,7 @@ emit_all | awk -F'\t' '
     print "  \"ref\":\"working-tree\","
     print "  \"slugs\":[" (slugs == "" ? "" : "\n" slugs "\n  ") "],"
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
-    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]}") ","
+    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "]}") ","
     print "  \"estimativa\":" (estok ? "{\"previstas\":[" (ests == "" ? "" : "\n" ests "\n    ") "],\"calibracao\":[" (cals == "" ? "" : "\n" cals "\n    ") "],\"ilegiveis\":" (estparse+0) "}" : "null") ","
     print "  \"degradacoes\":[" gdegr "]"
     print "}"
