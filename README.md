@@ -430,11 +430,11 @@ republishes it. Edit the repository, never the wiki UI (decision 4.81).
 
 ## Status
 
-`0.241.0` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
+`0.241.1` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
 are the stable core; the legacy PHP ladder (5.6/7.0/7.4/8.0) ships as reviewed-pending
 drafts, and the profile generator and non-PHP profiles are evolving.
 
-New in this release: `/keelson:jira-preview` rehearses the Jira integration before a real cycle touches the board — per scenario, which cards would be born and what each milestone would do to them under the current ficha and map, what is configured and what is missing; read-only by default, `--live` proves it with tagged test cards after your OK.
+New in this release: `/keelson:jira-preview --live` runs `start-dev`, re-runs the last phase verb to prove the no-op, and logs every hop with the transitions Jira offered, so a blocked hop arrives at `/keelson:init jira` with what it needs to fix the board track.
 
 Full history in the [CHANGELOG](CHANGELOG.md); the reasoning behind each change in
 `docs/_meta/decisions.md`. Feedback and contributions welcome — see

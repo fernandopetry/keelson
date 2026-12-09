@@ -25,6 +25,30 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.241.1] — 2026-12-09
+
+Re-init: none
+
+Decision 4.527 (patch) — the live Jira rehearsal now proves the way into development, logs every
+hop with what Jira offered, and measures each hop from the right status.
+
+### Fixed
+- `/keelson:jira-preview --live` now runs `--phase start-dev` before the milestones: the whole
+  verb under `transition: comment` (the milestones only comment, so this is the only gesture that
+  takes the test tree into development), and only the `epic` line under `auto` (no automatic
+  milestone moves the Epic).
+- The live proof re-runs the last phase verb and checks that no card moves, proving that a second
+  run is safe and never pulls a card back.
+- Every hop the live proof attempts is logged with its source status and the transitions Jira
+  offered there. A hop that is blocked, or a real path that differs from the map's board track,
+  becomes a `falta` line for `/keelson:init jira` with those transitions as input; a blocked hop
+  no longer reads as a call failure, and the proof goes on.
+- The read-only measurement samples an issue in the **source** status of each hop. Without a board
+  track it used to sample the target status, which only shows transitions out of it.
+- The confirmation says when `transition: off` means nothing will move, and when the standalone
+  task's workflow stays unproven because the `avulso` scenario was not chosen; the report lists the
+  part of the track beyond the `finish-dev` target as not covered.
+
 ## [0.241.0] — 2026-12-09
 
 Re-init: none

@@ -403,8 +403,11 @@ real naquele status. Épico e `mode: link` são lidos do protocolo na fonte. Cad
 da prévia declara a origem — `medido`, `mapa` ou `só a prova viva fecha` — e a tabela
 final lista o que está configurado e o que falta, com a ação (quase sempre
 `/keelson:init jira`). `--live`, após o OK do Diretor, cria uma árvore mínima marcada
-`[keelson-ensaio]` no projeto, percorre os marcos e o `finish-dev` de verdade e compara
-previsto × real; nada é apagado. O ensaio prova configuração e workflow, não o disparo
+`[keelson-ensaio]` no projeto, percorre de verdade o `start-dev` (inteiro com
+`transition: comment`; só a linha `epic` com `auto`), os marcos e o `finish-dev`, repete o
+último verbo para provar o no-op e compara previsto × real; cada salto sai registrado com
+as transições que o Jira ofereceu, e o bloqueado vira insumo para o `/keelson:init jira`
+corrigir o trilho; nada é apagado. O ensaio prova configuração e workflow, não o disparo
 dos ganchos num ciclo nem a queda do conector. A régua é toda do protocolo de sync Jira;
 o comando não grava ficha, mapa nem artefato.
 

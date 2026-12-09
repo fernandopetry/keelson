@@ -98,13 +98,17 @@ Uma passada, na ordem; cada item vira linha `medido` na seção de configuraçã
 4. **Status-alvo** — cada ID de status que o script listou em `mapa ok marco-*` e
    `mapa ok fase-*` existe no workflow do tipo daquele nível? Use o que a meta do tipo e
    a amostragem do item 5 devolverem. ID que não aparece em lugar nenhum → `falta`.
-5. **Transições** — para cada nível que se move, amostre por JQL uma issue existente em
-   cada status do trilho (ou, sem trilho, em cada status-alvo) e chame
-   `getTransitionsForJiraIssue`. Um salto conta como `medido` só quando uma issue real
-   naquele status oferece a transição para o status seguinte, com `isAvailable` e sem
-   tela ou condição que o sync não tenha como satisfazer (§9). Status sem issue para
-   amostrar → o salto fica `só a prova viva fecha`. Limite a amostragem a uma issue por
-   status e por nível.
+5. **Transições** — para cada nível que se move, amostre por JQL uma issue existente no
+   **status de origem** de cada salto e chame `getTransitionsForJiraIssue`:
+   - com trilho, cada status do trilho até o alvo mais avançado do nível;
+   - sem trilho, a origem de cada salto direto — o status inicial do tipo para o primeiro
+     alvo e, para os seguintes, o alvo do marco ou fase anterior do mesmo nível. Issue
+     parada no próprio alvo mostra as transições que **saem** dele, não as que chegam.
+
+   Um salto conta como `medido` só quando uma issue real na origem oferece a transição
+   para o destino, com `isAvailable` e sem tela ou condição que o sync não tenha como
+   satisfazer (§9). Origem sem issue para amostrar → o salto fica `só a prova viva
+   fecha`. Limite a amostragem a uma issue por status e por nível.
 
 Divergência entre o que a ficha grava e o que o Jira responde (ID morto, status fora do
 trilho, workflow reordenado) entra como `falta` com a ação `/keelson:init jira` — a
@@ -179,9 +183,14 @@ A prova viva cria cards **reais** no projeto do time. Antes de qualquer escrita:
    notificações e automações do quadro disparam como em qualquer card, o
    `finish-dev` pode levá-los à coluna que o `/keelson:deploy` lê, e **nada será
    apagado**. Pergunte (`AskUserQuestion`) quais cenários provar; a opção recomendada é
-   um só, o da demanda de funcionalidade única. Sem OK explícito, não crie nada.
+   um só, o da demanda de funcionalidade única. Quando `issueType.standalone` difere de
+   `issueType.feature`, a tarefa isolada tem outro workflow: diga que ele fica sem prova
+   se o cenário `avulso` não for escolhido. Sem OK explícito, não crie nada.
 2. Recuse a prova viva quando a Etapa 3 tem `falta` em tipo, projeto ou campo
    obrigatório do cenário escolhido: a criação falharia pela metade.
+3. `jira.transition: off` → a prova viva só cria a árvore (e o worklog, item 6 abaixo):
+   nenhum gesto move ou comenta card (§9, §13), então nenhum salto do trilho é provado.
+   Diga isso na confirmação, antes do OK.
 
 Execução, inline, para cada cenário confirmado:
 
@@ -190,20 +199,35 @@ Execução, inline, para cada cenário confirmado:
    com `[keelson-ensaio]` e a data; `description` diz que o card é de teste do ensaio e
    pode ser fechado ou apagado. Não use a receita de descrição do §6.2.
    `jira.mode: link` → não crie raiz: peça a key de uma issue de teste ou pule o cenário.
-2. **Percorrer os marcos na ordem do ciclo**, cada um pela política `jira.transition`
+2. **`--phase start-dev`** (§13, de cima para baixo), quando o mapa declara a fase:
+   - com `comment`, rode-o inteiro **antes** dos marcos — eles só comentam, então o verbo
+     é o único gesto que leva a árvore à coluna de desenvolvimento;
+   - com `auto`, rode antes dos marcos só a linha `epic`, quando declarada — nenhum marco
+     automático move o Epic, e os marcos levam Story e sub-task além do alvo do verbo.
+3. **Percorrer os marcos na ordem do ciclo**, cada um pela política `jira.transition`
    e pela mecânica do §9 (teto resolvido antes, não-regressão, walker pelo trilho):
    `TASK iniciada` e `Trabalho iniciado (Story)` → `TASK concluída` →
    `Funcionalidade pronta p/ QA`. Com `comment`, o gesto real do gancho é o comentário:
    faça-o.
-3. **`--phase finish-dev`** sobre a árvore de teste (§13), quando o mapa declara a fase.
-   `start-dev` fica só na prévia: depois dos marcos, a árvore já passou do alvo dele.
-4. `jira.telemetry: true` → um worklog de `1m` na sub-task de teste (§17), para provar
+4. **`--phase finish-dev`** sobre a árvore de teste (§13), quando o mapa declara a fase.
+5. **Repetir o último verbo de fase aplicado** e confirmar o no-op: nenhum card muda de
+   status. É a prova de que rodar de novo é seguro e de que o card não volta de coluna.
+6. `jira.telemetry: true` → um worklog de `1m` na sub-task de teste (§17), para provar
    que o formato é aceito.
-5. Depois de cada gesto, leia o status real (`getJiraIssue`) e compare com o previsto.
+7. Depois de cada gesto, leia o status real (`getJiraIssue`) e compare com o previsto.
 
-Falha de chamada no meio → pare, reporte as keys já criadas e o gesto que falhou.
-Resposta perdida não é negativa (§0): antes de repetir uma criação, procure por JQL o
-card com o marcador.
+**Registro de cada salto.** Para todo salto que a transição direta ou o walker tentar,
+anote: status de origem, as transições que `getTransitionsForJiraIssue` ofereceu
+(destino, `isAvailable`, `hasScreen`, `isConditional`) e a escolhida — ou `bloqueado`,
+com o motivo. Salto percorrido converte em `medido` a linha correspondente da prévia
+que estava `só a prova viva fecha`. Salto bloqueado, ou caminho real diferente do
+Trilho do mapa, vira linha `falta` com a ação `/keelson:init jira` e as transições
+oferecidas como insumo para corrigir o trilho; o ensaio não grava o mapa (4.150).
+
+Salto bloqueado não é falha de chamada: o walker para e comenta (§9), e a prova segue
+para o gesto seguinte com o card onde parou. Falha de chamada no meio → pare, reporte as
+keys já criadas e o gesto que falhou. Resposta perdida não é negativa (§0): antes de
+repetir uma criação, procure por JQL o card com o marcador.
 
 Os cards de teste ficam onde pararam. Fechar ou apagar é ato do Diretor, no Jira — o
 relatório lista as keys para isso.
@@ -218,8 +242,9 @@ relatório lista as keys para isso.
 - **Cenários**: <N> viáveis · <N> inviáveis (<quais, com a chave que destrava>)
 - **Origem das linhas**: <N> medidas · <N> do mapa · <N> que só a prova viva fecha
 - **Falta**: <N> itens (<item: ação>) | nada
-- **Prova viva**: n/a | <cenário>: <N> gestos iguais ao previsto · <N> diferentes (<gesto: previsto → real>) · keys <lista>
-- **Não coberto por este ensaio**: disparo dos ganchos durante o ciclo · queda do conector · <saltos sem issue para amostrar>
+- **Prova viva**: n/a | <cenário>: <N> gestos iguais ao previsto · <N> diferentes (<gesto: previsto → real>) · repetição <no-op | moveu: KEY> · keys <lista>
+- **Saltos**: <N> percorridos · <N> bloqueados (<nível: origem → destino, motivo, transições oferecidas>) | n/a
+- **Não coberto por este ensaio**: disparo dos ganchos durante o ciclo · queda do conector · trecho do trilho além do alvo do `finish-dev` (pós-desenvolvimento é ato humano) · <saltos sem issue para amostrar> · <tipos de card dos cenários não provados>
 - **Pendente de você**: <ação de config> · fechar ou apagar os cards de teste <keys> · nada
 ```
 

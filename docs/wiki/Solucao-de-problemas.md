@@ -777,7 +777,10 @@ Cada linha diz de onde veio: **medido** (o Jira respondeu agora), **mapa** (est�
 configuração, mas o Jira não confirmou) ou **só a prova viva fecha** (não havia card
 naquela coluna para testar a passagem). Para fechar essas últimas, rode
 `/keelson:jira-preview --live`: depois da sua confirmação, ele cria poucos cards de teste
-marcados `[keelson-ensaio]`, move de verdade e compara com o previsto. Os cards de teste
+marcados `[keelson-ensaio]`, move de verdade e compara com o previsto. Quando uma
+passagem entre colunas não acontece, o relatório mostra em que coluna o card parou e para
+quais colunas o Jira deixava ir dali; leve isso ao `/keelson:init jira`, que corrige a
+ordem das colunas no mapa. Os cards de teste
 ficam no quadro — fechar ou apagar é com você —, e notificações e automações do quadro
 disparam para eles como para qualquer card.
 
