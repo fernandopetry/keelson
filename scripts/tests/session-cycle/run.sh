@@ -159,6 +159,10 @@ g="$(GC --ts "2026-10-30T00:00:00-0300")"
 if printf '%s' "$g" | grep -q "^mantida: $HOME_DIR · ledger com evento ativo"; then ok gc-pendencia-ativa-segura-casa; else falha "gc-pendencia-ativa-segura-casa: $g"; fi
 S "$SC/ledger.sh" "$R" archive --ts "2026-09-07T12:00:00-0300" >/dev/null 2>&1
 S "$SC/ledger.sh" "$R" export --all >/dev/null 2>&1
+# telemetria exportada e ainda não commitada segura a casa (4.525); o commit dela a libera
+total=$((total + 1))
+if GC --ts "2026-10-30T00:00:00-0300" | grep -q "^mantida: $HOME_DIR · telemetria exportada e ainda não commitada"; then ok gc-telemetria-nao-commitada-segura-casa; else falha "gc-telemetria-nao-commitada-segura-casa: $(GC --ts 2026-10-30T00:00:00-0300)"; fi
+( cd "$R" && git add -- docs/_meta/telemetry && git -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -q -m "chore(keelson): telemetry" )
 total=$((total + 1))
 if GC --ts "2026-10-30T00:00:00-0300" | grep -q "^elegivel: $HOME_DIR · reportada há"; then ok gc-velha-e-limpa-elegivel; else falha "gc-velha-e-limpa-elegivel: $(GC --ts 2026-10-30T00:00:00-0300)"; fi
 total=$((total + 1))

@@ -25,6 +25,43 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.240.0] — 2026-12-09
+
+Re-init: none
+
+Decision 4.525 (minor) — telemetry is exported when a session opens, in every repository.
+
+### Added
+- A new `SessionStart` hook, `telemetry-export`, runs `ledger.sh export --all` in the
+  background whenever a session starts or resumes in a project that has a keelson ficha
+  and a session ledger. Reports that were closed but never exported, their context-cost
+  files and the snapshots of stalled sessions are written to
+  `<docsRoot>/_meta/telemetry/` without waiting for the next delivery. Nothing is printed
+  into the session and session start does not wait for it.
+- Because the plugin is installed once for all your repositories, each project catches up
+  by itself the first time you open a session in it after updating — there is no command
+  to remember per repository.
+
+### Changed
+- The hook writes files and never commits. They are picked up by the
+  `chore(keelson): telemetry` commit of the next delivery, or by your own next commit.
+  Expect new or changed files under `<docsRoot>/_meta/telemetry/` at the start of a session.
+- `epic-run.sh launch` no longer refuses to start with "dirty tree" when the only
+  uncommitted files are telemetry `.tsv` files under `_meta/telemetry/`.
+- `telemetry.export: false` in the ficha turns the session-start export off as well; a
+  ficha that cannot be read also exports nothing at session start.
+- Every export that does not commit — the session-start hook, `/keelson:report` and
+  standalone `/keelson:implement` — skips any telemetry file that some local or remote
+  branch already carries (`ledger.sh export --ineditos`), so an uncommitted copy never
+  blocks a later `git pull`, merge or checkout of that branch.
+- `session-dir.sh gc` keeps a session folder while a telemetry file exported from it is
+  still uncommitted, so cleaning up never leaves an untracked file as the only copy.
+- A telemetry export that was interrupted no longer leaves a stale temporary file behind:
+  the next export removes temporaries older than a day.
+- `/keelson:report` and standalone `/keelson:implement` now name the files waiting for a
+  commit from what `git status` shows in the telemetry folder, so files written at
+  session start are not left out.
+
 ## [0.239.0] — 2026-12-08
 
 Re-init: none

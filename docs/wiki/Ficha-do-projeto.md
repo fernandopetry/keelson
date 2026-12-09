@@ -153,7 +153,7 @@ Bloco opcional — sem ele, a exportação fica ligada.
 
 | Campo | Valor |
 |---|---|
-| `export` | `true` (default) grava, a cada entrega fechada, um resumo dos eventos do ciclo em `<docsRoot>/_meta/telemetry/` e o commita num commit próprio. `false` desliga: nada é gravado nem commitado |
+| `export` | `true` (default) grava, a cada entrega fechada e a cada sessão aberta no projeto, um resumo dos eventos do ciclo em `<docsRoot>/_meta/telemetry/`; a entrega commita esses arquivos num commit próprio. `false` desliga: nada é gravado nem commitado |
 
 O que vai no arquivo e por que ele existe: [Perguntas frequentes](Perguntas-frequentes).
 Não confunda com `jira.telemetry`, que publica tempo e contadores no card do Jira.

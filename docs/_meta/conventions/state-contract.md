@@ -139,7 +139,7 @@ quando a medida degradou:
 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
-| `lotes` · `eventos_em_lotes` | inteiro | lotes já arquivados sem TSV, e seus eventos. Somem no próximo fecho de ciclo, ou com `ledger.sh <raiz> export --all` |
+| `lotes` · `eventos_em_lotes` | inteiro | lotes já arquivados sem TSV, e seus eventos. Somem na próxima abertura de sessão no projeto, no próximo fecho de ciclo, ou com `ledger.sh <raiz> export --all` |
 | `sessoes_abertas` · `eventos_abertos` | inteiro | sessões com evento ainda não arquivado (inclui a que está trabalhando agora), e seus eventos. Sessão parada cuja foto (§6) está em dia não conta |
 | `custos` | inteiro | lotes arquivados com log de janela e sem arquivo de custo. Somem pelo mesmo `export --all` |
 
@@ -271,9 +271,21 @@ continua local e não versionado; o TSV é o derivado commitável dele.
   entrega a série completa — lotes de todas as sessões, o provisório das abertas e a foto das paradas — fora do
   repositório, sem commit e sem depender de fecho. É idempotente: pode rodar a cada leitura.
 - **Ação de pendência**: o leitor que oferece um botão para `pendente.lotes` executa
-  `ledger.sh <raiz> export --all`; os arquivos novos ficam à espera de commit. O mesmo
+  `ledger.sh <raiz> export --all --ineditos`; os arquivos novos ficam à espera de commit. O mesmo
   comando resolve `pendente.custos` e fotografa a sessão parada; a sessão que está
   trabalhando agora segue em `sessoes_abertas` até o relatório dela.
+- **Quando o export roda** (decisão 4.525): na abertura de cada sessão — o hook
+  `telemetry-export` chama `export --all --ineditos` em segundo plano, em todo projeto
+  com ficha e ledger, sem escrever no contexto — e em todo fecho de ciclo. O hook não
+  commita nem arquiva sessão: os arquivos ficam na pasta à espera do próximo commit de
+  telemetria.
+- **`--ineditos`**: o export não cria, regrava nem remove o arquivo cujo nome alguma
+  branch local ou remota já carrega. Arquivo não commitado com o caminho de um commitado
+  em outra branch faz o git recusar merge, pull e checkout. O lote nessa situação segue
+  em `pendente.lotes` na branch que ainda não o recebeu, até o merge ou o fecho dela.
+  A foto de sessão parada que já foi commitada só é atualizada ou removida pelo fecho
+  que commita. Usa a flag todo chamador que escreve sem commitar: o hook, o
+  `/keelson:report`, o `/keelson:implement` avulso e a ação de pendência do leitor.
 - **Plataforma**: bash 3.2+ e awk POSIX — macOS e Linux, os dois provados no CI. No Windows
   roda sob Git Bash ou WSL, sem prova de CI.
 - **Desligar**: `telemetry.export: false` na ficha. O `export` sem `--out` passa a não

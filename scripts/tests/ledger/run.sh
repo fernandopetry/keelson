@@ -736,6 +736,39 @@ total=$((total + 1)); if [ ! -f "$FJ" ] && [ ! -f "$PJ" ] && [ -f "$OJ/$NJ--repo
   && printf '%s' "$out" | grep -qF "telemetria: foto removida $FJ (a casa não tem mais evento ativo)"; then ok dupla-casa-reportada-limpa-os-dois; else falha "dupla-casa-reportada-limpa-os-dois: [$out]"; fi
 caso dupla-pendentes-casa-reportada "$(pendj)" ""
 
+# --- --ineditos (4.525): não cria, regrava nem remove o que algum ref do git já carrega ---
+RI="$TMP/ineditos"; mkdir -p "$RI"; printf '{"docsRoot": "docs"}\n' > "$RI/keelson.config.json"
+GI() { git -C "$RI" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
+( cd "$RI" && { git init -q -b main 2>/dev/null || { git init -q; git checkout -qb main; }; } )
+printf 'thoughts/\n' > "$RI/.gitignore"; GI add .gitignore keelson.config.json; GI commit -q -m base
+NI="20260910-100000-eeee5555"; CI="$RI/thoughts/local/sessions/$NI"; OI="$RI/docs/_meta/telemetry"
+mkdir -p "$CI/ledger/reported-20260910-120000"
+printf 'sessao: eeee5555-sessao-e\niniciada: 2026-09-10T10:00:00-0300\nestado: ativa\nslugs: s1\n' > "$CI/session.meta"
+printf 'ts: 2026-09-10T11:00:00-0300 · tipo: marco · origem: tech-lead · slug: s1\nLargada\nmarco: largada\n' > "$CI/ledger/reported-20260910-120000/20260910-110000-marco-tech-lead.md"
+printf 'ts: 2026-09-10T13:00:00-0300 · tipo: pendencia · origem: po · slug: s1\nficou aberto\n' > "$CI/ledger/20260910-130000-pendencia-po.md"
+envelhece "$CI"
+GI checkout -q -b entrega
+out="$(lg ffff6666-outra "$RI" export --all --ineditos 2>&1)"
+total=$((total + 1)); if [ -f "$OI/$NI--reported-20260910-120000.tsv" ] && [ -f "$OI/$NI--abandonada.tsv" ] && printf '%s' "$out" | grep -q '2 arquivo(s) novo(s) · 0 já exportado(s) · 0 já no git em outra branch'; then ok ineditos-sem-ref-exporta-normal; else falha "ineditos-sem-ref-exporta-normal: [$out]"; fi
+GI add docs; GI commit -q -m telemetria; GI checkout -q main
+out="$(lg ffff6666-outra "$RI" export --all --ineditos 2>&1)"
+total=$((total + 1)); if [ ! -d "$OI" ] && printf '%s' "$out" | grep -q '0 arquivo(s) novo(s) · 0 já exportado(s) · 2 já no git em outra branch'; then ok ineditos-nao-recria-o-que-outra-branch-tem; else falha "ineditos-nao-recria-o-que-outra-branch-tem: [$out]"; fi
+GI checkout -q entrega
+# a sessão dona da casa retoma: sem a flag a foto commitada é removida; com ela, fica para o fecho
+out="$(lg eeee5555-sessao-e "$RI" export --all --ineditos 2>&1)"
+total=$((total + 1)); if [ -f "$OI/$NI--abandonada.tsv" ] && [ -z "$(GI status --porcelain)" ]; then ok ineditos-nao-remove-foto-commitada; else falha "ineditos-nao-remove-foto-commitada: [$out] [$(GI status --porcelain)]"; fi
+out="$(lg eeee5555-sessao-e "$RI" export --all 2>&1)"
+total=$((total + 1)); if [ ! -f "$OI/$NI--abandonada.tsv" ] && printf '%s' "$out" | grep -q 'a sessão retomou' && ! printf '%s' "$out" | grep -q 'já no git'; then ok sem-ineditos-o-fecho-segue-removendo; else falha "sem-ineditos-o-fecho-segue-removendo: [$out]"; fi
+GI checkout -q -- docs; GI checkout -q main
+out="$(lg ffff6666-outra "$RI" export --all 2>&1)"
+total=$((total + 1)); if [ -f "$OI/$NI--reported-20260910-120000.tsv" ]; then ok sem-ineditos-o-fecho-segue-exportando; else falha "sem-ineditos-o-fecho-segue-exportando: [$out]"; fi
+
+# resto de export interrompido: temporário de um dia ou mais sai; o recente (export em curso) fica
+printf 'x\n' > "$OI/velho.tsv.tmp.111"; touch -t 202001010000 "$OI/velho.tsv.tmp.111"; printf 'x\n' > "$OI/novo.tsv.tmp.222"
+lg ffff6666-outra "$RI" export --all >/dev/null 2>&1
+total=$((total + 1)); if [ ! -f "$OI/velho.tsv.tmp.111" ] && [ -f "$OI/novo.tsv.tmp.222" ]; then ok export-limpa-temporario-orfao; else falha "export-limpa-temporario-orfao: $(ls "$OI")"; fi
+rm -f "$OI/novo.tsv.tmp.222"
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "ledger: $fail de $total casos falharam"

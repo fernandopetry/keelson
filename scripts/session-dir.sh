@@ -70,6 +70,8 @@
 #               que falha → mantida (se a casa tem `reported-*/`). Exportação
 #               desligada na ficha (`telemetry.export: false`) → régua sem essa
 #               guarda. Os `reported-*/` do ledger LEGADO não têm a guarda.
+#               TSV de lote exportado e ainda untracked no git (4.525) também
+#               mantém a casa: o commit da telemetria a libera.
 #
 #   --create    cria a pasta (e o session.meta, se nascendo agora) antes de ecoar.
 #               Idempotente: pasta existente é resolvida, nunca duplicada.
@@ -449,6 +451,17 @@ case "$ACTION" in
     elif [ -f "$LEDGER" ] && EXP_PEND="$(bash "$LEDGER" "$ROOT" export --pendentes 2>/dev/null)"; then
       EXP_ST="ok"
     fi
+    # telemetria exportada e ainda não commitada (4.525): o TSV untracked é a única cópia
+    # fora da casa — removê-la deixa o dado a um descarte de se perder. Uma consulta só.
+    TEL_UNTR=""
+    if [ "$EXP_ST" = "ok" ]; then
+      droot="$(bash "$FICHA" "$ROOT" --get docsRoot --default docs 2>/dev/null)" || droot=""
+      [ -n "$droot" ] || droot="docs"
+      case "$droot" in
+        /*) ;;
+        *) TEL_UNTR="$(git -C "$ROOT" ls-files --others --exclude-standard -- "$droot/_meta/telemetry" 2>/dev/null | sed 's|.*/||')" || TEL_UNTR="" ;;
+      esac
+    fi
     achou=0
     for d in "$SESSIONS"/*; do
       [ -d "$d" ] || continue
@@ -493,6 +506,11 @@ case "$ACTION" in
         npend="$(printf '%s\n' "$EXP_PEND" | awk -F'\t' -v c="$chave" '($1 == "lote" || $1 == "custo") && $2 == c { n++ } END { print n + 0 }')"
         if [ "$npend" -gt 0 ]; then
           printf 'mantida: %s · telemetria não exportada (%s pendente(s) — ledger.sh <raiz> export --all)\n' "$d" "$npend"
+          continue
+        fi
+        nuntr="$(printf '%s\n' "$TEL_UNTR" | awk -v c="$chave--reported-" 'index($0, c) == 1 { n++ } END { print n + 0 }')"
+        if [ "$nuntr" -gt 0 ]; then
+          printf 'mantida: %s · telemetria exportada e ainda não commitada (%s arquivo(s))\n' "$d" "$nuntr"
           continue
         fi
       elif [ "$EXP_ST" = "falha" ]; then

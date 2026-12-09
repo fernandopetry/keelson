@@ -398,7 +398,14 @@ gravar. Se o repositório é público ou você prefere não versionar isso, desl
 `telemetry.export: false` na [Ficha do projeto](Ficha-do-projeto).
 
 Você não precisa lembrar de nada: cada fecho leva junto o que sessões anteriores
-deixaram sem exportar.
+deixaram sem exportar. E toda vez que você abre uma sessão num projeto com keelson, o
+que estiver faltando é gravado na hora, em segundo plano — inclusive logo depois de
+atualizar o plugin, e em cada um dos seus repositórios, conforme você for abrindo sessão
+neles.
+
+Por isso podem aparecer arquivos novos em `<docsRoot>/_meta/telemetry/` sem que você
+tenha pedido nada. Eles não são commitados sozinhos nesse momento: entram no commit de
+telemetria da próxima entrega, ou no seu próximo commit, se preferir levá-los antes.
 
 Na mesma pasta aparecem mais dois tipos de arquivo. O que termina em `.custo.tsv` guarda
 quanto contexto cada papel do time consumiu naquele ciclo. O que termina em

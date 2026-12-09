@@ -15,7 +15,7 @@
 #      ledger.sh <raiz-do-repo> count
 #      ledger.sh <raiz-do-repo> last <tipo> <origem>
 #      ledger.sh <raiz-do-repo> archive [--keep <arquivo>]… [--ts <iso>] [--casa <pasta-da-sessão>]
-#      ledger.sh <raiz-do-repo> export [--casa <pasta-da-sessão> | --all] [--ativos] [--pendentes] [--out <dir>] [--abandonada-dias N]
+#      ledger.sh <raiz-do-repo> export [--casa <pasta-da-sessão> | --all] [--ativos] [--pendentes] [--ineditos] [--out <dir>] [--abandonada-dias N]
 #            (`--casa`: mira o ledger de OUTRA casa — a consumida por um report em sessão
 #            nova, 4.479 — em vez da casa corrente + legado; a pasta é a de `latest-for`,
 #            nunca `mv` à mão, que passa por cima da guarda do --keep)
@@ -114,7 +114,11 @@
 #            docs/_meta/conventions/state-contract.md (§6). Valor com forma de credencial
 #            no texto sai como `[redigido]`. `telemetry.export: false` na ficha desliga
 #            (sem --out). Só lê o ledger; escreve apenas no diretório de saída.
-#            Não commita: quem commita é o fecho que o chamou.
+#            Não commita: quem commita é o fecho que o chamou; chamado pelo hook
+#            telemetry-export (abertura da sessão, 4.525), os arquivos esperam o próximo commit.
+#            --ineditos (é o que o hook usa): não cria, regrava nem remove arquivo cujo
+#            nome algum ref do git já carrega (branch local ou remota) — untracked com o
+#            caminho de um arquivo commitado em outra branch trava merge, pull e checkout.
 #            CUSTO POR PAPEL (4.520): lote que traz o log de janela arquivado
 #            (`reported-<ts>/window.log`, 4.491) ganha ao lado `<casa>--reported-<ts>.custo.tsv`
 #            — os fatos de `context-cost.sh --facts --log`. Idempotência PRÓPRIA do arquivo
@@ -560,7 +564,7 @@ case "$ACTION" in
     exit 0 ;;
 
   export)
-    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0; DIAS=1
+    OUT=""; ALL=0; ATIVOS=0; CASA=""; PEND=0; DIAS=1; INED=0; OUTREL=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --out)  shift; [ $# -gt 0 ] || die2 "--out exige um diretório."; OUT="$1" ;;
@@ -568,6 +572,7 @@ case "$ACTION" in
         --all)  ALL=1 ;;
         --ativos) ATIVOS=1 ;;
         --pendentes) PEND=1; ALL=1 ;;
+        --ineditos) INED=1 ;;
         --abandonada-dias) shift; case "${1:-}" in ''|*[!0-9]*|0) die2 "--abandonada-dias exige inteiro >= 1." ;; esac; DIAS="$1" ;;
         *) die2 "opção desconhecida: $1" ;;
       esac
@@ -580,8 +585,21 @@ case "$ACTION" in
       if [ "$liga" = "false" ]; then echo "telemetria: desligada na ficha (telemetry.export: false) — nada exportado."; exit 0; fi
       droot="$(bash "$FICHA" "$ROOT" --get docsRoot --default docs 2>/dev/null)" || droot=""
       [ -n "$droot" ] || droot="docs"
-      case "$droot" in /*) OUT="$droot/_meta/telemetry" ;; *) OUT="$ROOT/$droot/_meta/telemetry" ;; esac
+      case "$droot" in /*) OUT="$droot/_meta/telemetry"; OUTREL="$OUT" ;; *) OUT="$ROOT/$droot/_meta/telemetry"; OUTREL="$droot/_meta/telemetry" ;; esac
+    else
+      case "$OUT" in /*) OUTREL="$OUT" ;; esac
     fi
+    # --ineditos (4.525): nomes de arquivo de telemetria que algum ref do git já carrega.
+    # Arquivo untracked com o mesmo caminho de um commitado em outra branch faz o git
+    # recusar merge, pull e checkout — quem exporta fora de um fecho não o recria.
+    CONH=""
+    if [ "$INED" -eq 1 ] && [ -n "$OUTREL" ]; then
+      CONH="$(git -C "$ROOT" log --all --format= --name-only -- "$OUTREL" 2>/dev/null | sed '/^$/d; s|.*/||' | sort -u)" || CONH=""
+    fi
+    # resto de export interrompido: temporário parado há um dia ou mais não é de ninguém
+    [ "$PEND" -eq 1 ] || [ ! -d "$OUT" ] || find "$OUT" -maxdepth 1 -type f -name '*.tsv.tmp.*' -mtime +0 -exec rm -f {} + 2>/dev/null || true
+    conhecido() { [ -n "$CONH" ] && printf '%s\n' "$CONH" | grep -Fxq -- "$1"; }
+    nogit=0
     # consolida os .md de um diretório em TSV no stdout (cabeçalho de formato + colunas)
     consolida() {
       printf '# keelson-telemetry\t1\n'
@@ -636,6 +654,7 @@ case "$ACTION" in
       calvo="$OUT/$2--$3.custo.tsv"
       if [ -f "$calvo" ]; then ja=$((ja + 1)); return 0; fi
       if [ "$PEND" -eq 1 ]; then printf 'custo\t%s\t%s\n' "$2" "$3"; return 0; fi
+      if conhecido "$2--$3.custo.tsv"; then nogit=$((nogit + 1)); return 0; fi
       if [ ! -f "$CCS" ] || ! cfatos="$(bash "$CCS" "$ROOT" --facts --log "$1/window.log" 2>/dev/null)"; then
         echo "telemetria: AVISO — context-cost.sh ausente ou falhou; custo de $2--$3 não exportado (segue pendente)." >&2
         return 0
@@ -682,6 +701,8 @@ case "$ACTION" in
         elif [ "$PEND" -eq 1 ]; then
           n=0; for ef in "$lote"/*.md; do [ -f "$ef" ] && n=$((n + 1)); done
           printf 'lote\t%s\t%s\t%d\n' "$nome" "$blote" "$n"
+        elif conhecido "$nome--$blote.tsv"; then
+          nogit=$((nogit + 1))
         else
           mkdir -p "$OUT" || die2 "não consegui criar $OUT"
           consolida "$lote" > "$alvo.tmp.$$" && mv "$alvo.tmp.$$" "$alvo" || { rm -f "$alvo.tmp.$$"; die2 "não consegui escrever $alvo"; }
@@ -703,7 +724,9 @@ case "$ACTION" in
       parada=0
       if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ] && [ "$tem" = 1 ] && [ "$1" != "$LDIR" ] \
         && [ -z "$(find "$(dirname "$1")" -type f -mtime "-$DIAS" 2>/dev/null | sed -n 1p)" ]; then parada=1; fi
-      if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ]; then
+      if [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ] && conhecido "$nome--abandonada.tsv"; then
+        nogit=$((nogit + 1))   # foto que o git já carrega: escrever ou remover é do fecho
+      elif [ "$ALL" -eq 1 ] && [ "$nome" != "legado" ]; then
         falvo="$OUT/$nome--abandonada.tsv"
         if [ "$parada" = 1 ]; then foto_casa "$1" "$nome"
         elif [ -f "$falvo" ]; then
@@ -735,7 +758,11 @@ case "$ACTION" in
       em_cada_casa exporta_ledger
     fi
     [ "$PEND" -eq 0 ] || exit 0
-    printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · destino %s\n' "$novos" "$ja" "$OUT"
+    if [ "$INED" -eq 1 ]; then
+      printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · %d já no git em outra branch · destino %s\n' "$novos" "$ja" "$nogit" "$OUT"
+    else
+      printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · destino %s\n' "$novos" "$ja" "$OUT"
+    fi
     if [ "$novos" -gt 0 ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 && git -C "$ROOT" check-ignore -q "$OUT" 2>/dev/null; then
       echo "telemetria: AVISO — $OUT está coberto pelo .gitignore; os arquivos não entram no commit." >&2
     fi

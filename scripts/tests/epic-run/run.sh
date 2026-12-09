@@ -139,6 +139,14 @@ out="$(PATH="$BIN:$PATH" bash "$ER" "$R" launch "$BRIEF_REL")"; st=$?
 [ "$st" -eq 3 ] && ok "pré-voo/árvore-suja exit 3" || bad "pré-voo/árvore-suja exit $st" "$out"
 contem "pré-voo/árvore-suja motivo" "$out" "árvore suja"
 
+# telemetria untracked (hook da abertura da sessão, 4.525) não é árvore suja: o pré-voo segue
+R="$(mkrepo pf-telemetria)"; mkdir -p "$R/docs/_meta/telemetry"; echo x > "$R/docs/_meta/telemetry/casa--reported-20261001-100000.tsv"
+out="$(PATH="/usr/bin:/bin" bash "$ER" "$R" launch "$BRIEF_REL")"; st=$?
+case "$out" in *"árvore suja"*) bad "pré-voo/telemetria-nao-suja" "$out" ;; *"ausente no PATH"*) ok "pré-voo/telemetria-nao-suja" ;; *) bad "pré-voo/telemetria-nao-suja (recusa inesperada, exit $st)" "$out" ;; esac
+echo x > "$R/docs/_meta/telemetry/nota.md"
+out="$(PATH="/usr/bin:/bin" bash "$ER" "$R" launch "$BRIEF_REL")"
+contem "pré-voo/telemetria-outro-arquivo-suja" "$out" "árvore suja"
+
 R="$(mkrepo pf-semclaude)"
 out="$(PATH="/usr/bin:/bin" bash "$ER" "$R" launch "$BRIEF_REL")"; st=$?
 [ "$st" -eq 3 ] && ok "pré-voo/claude-ausente exit 3" || bad "pré-voo/claude-ausente exit $st" "$out"

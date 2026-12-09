@@ -20,7 +20,7 @@
 #            (exit 5) · `pré-voo: posse-incerta` (exit 6). Recusa: BRIEF ausente ·
 #            estratégia ≠ `unica` (fatia dependente de merge é ato do Diretor, 4.190) ·
 #            fila na regra 1/5/6 ou com `aviso` (a recusa transcreve o detalhe de cada
-#            aviso — fatia e motivo) · árvore suja · `claude` fora do PATH ·
+#            aviso — fatia e motivo) · árvore suja (TSV de telemetria não conta) · `claude` fora do PATH ·
 #            `thoughts/` não ignorado (4.51) · driver vivo. Regra 4 (próxima pendente)
 #            parte limpo. Regra 2/3 (fatia `em ciclo` parcial — 4.466) é RETOMÁVEL quando
 #            o run-state mais recente do slug de destino está `encerrado — pausa…`/outro
@@ -280,7 +280,8 @@ launch|_loop)
     esac
     [ -n "$ES_ATUAL" ] || recusa "nenhuma fatia pendente nem em ciclo"
     git -C "$ROOT" rev-parse --show-toplevel >/dev/null 2>&1 || recusa "raiz não é repositório git"
-    [ -z "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ] || recusa "árvore suja — commite ou descarte antes (a fatia nasce de HEAD)"
+    # telemetria exportada na abertura da sessão (4.525) é saída de hook, não trabalho em curso
+    ! git -C "$ROOT" status --porcelain -uall 2>/dev/null | grep -qv '/_meta/telemetry/[^/]*\.tsv$' || recusa "árvore suja — commite ou descarte antes (a fatia nasce de HEAD)"
     command -v claude >/dev/null 2>&1 || recusa "CLI \`claude\` ausente no PATH"
     git -C "$ROOT" check-ignore -q "thoughts/local/epic-run/$SLUG/x" 2>/dev/null \
       || recusa "thoughts/ não está no .gitignore — rode /keelson:init (Etapa 5.5) antes"

@@ -85,6 +85,7 @@ Stop	-	jira-guard.sh
 Stop	-	largada-guard.sh
 Stop	-	window-marker.sh
 SessionStart	compact|resume	compact-anchor.sh
+SessionStart	startup|resume	telemetry-export.sh
 SubagentStop	-	subagent-window-marker.sh"
 got="$(printf '%s\n' "$regs" | awk -F'\t' '{ n=$4; sub(/.*\//, "", n); print $1 "\t" $2 "\t" n }')"
 total=$((total + 1))

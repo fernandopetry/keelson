@@ -503,6 +503,23 @@ total=$((total + 1))
 sd "x" "$R" dir --ts "nao-e-iso" --create >/dev/null 2>&1
 [ $? -eq 2 ] && ok ts-ilegivel-exit-2 || falha ts-ilegivel-exit-2
 
+# ---------- gc × telemetria exportada e não commitada (4.525) ----------
+RA="$TMP/repo-gc-untr"; SA="$RA/thoughts/local/sessions"; mkdir -p "$SA"
+GA() { env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX git -C "$RA" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
+( cd "$RA" && { GA init -q -b main 2>/dev/null || { GA init -q; GA checkout -qb main; }; } )
+printf 'thoughts/\n' > "$RA/.gitignore"; GA add .gitignore; GA commit -q -m base
+casa_tel "$SA" 20260801-090000-tuntr111 sessao-tu-1; ev_tel "$SA/20260801-090000-tuntr111"
+env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="" bash "$LGS" "$RA" export --all >/dev/null 2>&1
+total=$((total + 1))
+got="$(env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="sessao-gc-untr" bash "$SD" "$RA" gc --apply --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -qF "mantida: $SA/20260801-090000-tuntr111 · telemetria exportada e ainda não commitada (1 arquivo(s))" \
+  && [ -d "$SA/20260801-090000-tuntr111" ] && ok gc-telemetria-nao-commitada-mantem || falha "gc-telemetria-nao-commitada-mantem: [$got]"
+total=$((total + 1))
+GA add docs; GA commit -q -m telemetria
+got="$(env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE -u GIT_PREFIX env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="sessao-gc-untr" bash "$SD" "$RA" gc --ts "$HOJE" 2>/dev/null)"
+echo "$got" | grep -q "elegivel: $SA/20260801-090000-tuntr111 · reportada há 29 dia(s)" \
+  && ok gc-telemetria-commitada-libera || falha "gc-telemetria-commitada-libera: [$got]"
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "session-dir: $fail de $total casos falharam"
