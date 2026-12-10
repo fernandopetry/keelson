@@ -96,7 +96,8 @@ out="$(bash "$RA" "$S" --apply --allow-dirty 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && ok "--apply --allow-dirty sai 0" || bad "--apply --allow-dirty sai 0" "rc=$rc
 $out"
 tem "linhas FIX no lugar de WOULD"        "$out" "FIX	aresta-lista	plans/PLAN-001-demo-auth.md:"
-tem "NEXT aponta o rebuild do INDEX"      "$out" "NEXT	alfa	/keelson:rebuild-index alfa"
+nao "sem INDEX no slug não há linha NEXT" "$out" "NEXT	alfa"
+[ "$(bash "$RA" "$S" --count 2>&1)" = "0" ] && ok "--count é zero depois do --apply" || bad "--count é zero depois do --apply" "$(bash "$RA" "$S" --count 2>&1)"
 grep -q '^\*\*Realiza\*\*: FR-001-001, FR-001-002$' "$S/plans/PLAN-001-demo-auth.md" && ok "arquivo gravado com a lista" || bad "arquivo gravado com a lista"
 grep -q '^\*\*Observação do status\*\*: parcial — ver nota$' "$S/tasks/TASK-001-002-login-invalido.md" && ok "sufixo preservado em linha própria" || bad "sufixo preservado em linha própria" "$(sed -n 9,13p "$S/tasks/TASK-001-002-login-invalido.md")"
 grep -q '^\*\*Realiza\*\*: FR-001-001..002$' "$S/legacy/antigo.md" && ok "legacy/ intacto" || bad "legacy/ intacto"
@@ -116,6 +117,62 @@ out="$(bash "$RA" "$S" --apply 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] && ok "árvore limpa: grava" || bad "árvore limpa: grava" "rc=$rc
 $out"
 [ -n "$( cd "$TMP/g" && git status --porcelain )" ] && ok "git vê a mudança (desfazer por checkout)" || bad "git vê a mudança"
+
+# ---------- INDEX: células dos Status consertados ----------
+mkidx() { # $1 = dir do slug
+  {
+    printf '# Alfa\n\n**Slug**: alfa\n\n## Resumo\n\nx\n\n## Capacidades\n\n## SPECs\n\n| ID | T\303\255tulo | Status | Data |\n|---|---|---|---|\n| SPEC-001 | Demo | Approved | 2026-01-01 |\n\n'
+    printf '## PLANs\n\n| ID | Cobre | FRs cobertos | Tasks | Status |\n|---|---|---|---|---|\n| PLAN-001 | SPEC-001 | FR-001-001 | 0/%s \342\217\270 | Done (sugerido) |\n\n' "$2"
+    printf '## Avulsas\n\n| ID | T\303\255tulo | Status | Jira | Data |\n|---|---|---|---|---|\n| BRIEF-002 | A | Aceito (com ressalvas) | - | 2026-01-01 |\n| BRIEF-003 | B | Em revis\303\243o | - | 2026-01-01 |\n\n## Hist\303\263rico recente\n'
+  } > "$1/INDEX.md"
+}
+mk "$TMP/i"; S="$TMP/i/docs/alfa"
+NT=0; for t in "$S"/tasks/TASK-001-[0-9][0-9][0-9]*.md; do [ -f "$t" ] && NT=$((NT + 1)); done
+mkidx "$S" "$NT"
+[ "$(bash "$RA" "$S" --count 2>&1)" = "7" ] && ok "--count conta os Status a consertar" || bad "--count conta os Status a consertar" "$(bash "$RA" "$S" --count 2>&1)"
+antes="$(cksum < "$S/INDEX.md")"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+tem "INDEX: ensaio anuncia a célula"      "$out" "WOULD	index-status	INDEX.md:"
+[ "$antes" = "$(cksum < "$S/INDEX.md")" ] && ok "INDEX: ensaio não escreve" || bad "INDEX: ensaio não escreve"
+( cd "$TMP/i" && git init -q . && git add -A && git -c user.email=t@t -c user.name=t commit -q -m base ) >/dev/null 2>&1
+out="$(bash "$RA" "$S" --apply --summary 2>"$TMP/i.err")"; rc=$?
+[ "$rc" -eq 0 ] && ok "INDEX: --apply sai 0" || bad "INDEX: --apply sai 0" "rc=$rc
+$out"
+tem "INDEX: célula Status gravada"        "$out" "	Aceito (com ressalvas)	Concluído"
+grep -q '^| BRIEF-002 | A | Concluído | - | 2026-01-01 |$' "$S/INDEX.md" && ok "INDEX: linha do avulso no disco" || bad "INDEX: linha do avulso no disco" "$(grep BRIEF-002 "$S/INDEX.md")"
+tem "INDEX: célula Tasks recomputada"     "$out" "FIX	index-tasks	INDEX.md:"
+grep -q "^| PLAN-001 | SPEC-001 | FR-001-001 | 2/$NT .* | Done (sugerido) |\$" "$S/INDEX.md" && ok "INDEX: Tasks no disco; Done (sugerido) intacto" || bad "INDEX: Tasks no disco; Done (sugerido) intacto" "$(grep PLAN-001 "$S/INDEX.md")"
+tem "INDEX: célula que não bate fica LEFT" "$out" "LEFT	index-status	INDEX.md:"
+grep -q '^| BRIEF-003 | B | Em revisão | - | 2026-01-01 |$' "$S/INDEX.md" && ok "INDEX: célula que não bate intacta" || bad "INDEX: célula que não bate intacta"
+tem "INDEX: avulso sem linha fica LEFT"   "$out" "LEFT	index-status	INDEX.md BRIEF-004: sem linha"
+nao "INDEX: linha nunca é criada"         "$(cat "$S/INDEX.md")" "BRIEF-004"
+tem "INDEX: NEXT quando sobrou célula"    "$out" "NEXT	alfa	/keelson:rebuild-index alfa"
+nao "--summary não suja o stdout"         "$out" "resumo do reparo"
+tem "--summary sai no stderr"             "$(cat "$TMP/i.err")" "Gravado: "
+tem "--help cita --count"                 "$(bash "$RA" --help 2>&1)" "--count"
+
+# ---------- INDEX sem a tabela Avulsas: nada a espelhar, nenhum LEFT ----------
+mk "$TMP/l"; S="$TMP/l/docs/alfa"; mkidx "$S" "$NT"
+awk '/^## Avulsas/{skip=1} /^## Hist/{skip=0} !skip' "$S/INDEX.md" > "$S/INDEX.tmp" && mv "$S/INDEX.tmp" "$S/INDEX.md"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+nao "sem tabela Avulsas: sem LEFT de INDEX" "$out" "LEFT	index-status"
+nao "sem tabela Avulsas: sem NEXT"          "$out" "NEXT	alfa"
+tem "sem tabela Avulsas: Tasks ainda alinha" "$out" "WOULD	index-tasks	INDEX.md:"
+
+# ---------- INDEX sob HOLD parcial: só o que foi gravado ----------
+mk "$TMP/j"; S="$TMP/j/docs/alfa"; mkidx "$S" "$NT"
+sub "$S/tasks/TASK-001-004-fix-sessao.md" 's/^\*\*Realiza (FRs)\*\*: .*$/**Realiza (FRs)**: FR-001-001; FR-001-777/'
+( cd "$TMP/j" && git init -q . && git add -A && git -c user.email=t@t -c user.name=t commit -q -m base ) >/dev/null 2>&1
+out="$(bash "$RA" "$S" --apply 2>/dev/null)"
+tem "HOLD parcial: célula do Status gravado entra" "$out" "FIX	index-status	INDEX.md:"
+grep -q '^| BRIEF-002 | A | Concluído |' "$S/INDEX.md" && ok "HOLD parcial: INDEX acompanha o Status" || bad "HOLD parcial: INDEX acompanha o Status"
+
+# ---------- INDEX com árvore suja: nada é escrito ----------
+mk "$TMP/k"; S="$TMP/k/docs/alfa"; mkidx "$S" "$NT"
+antes="$(cksum < "$S/INDEX.md")"
+out="$(bash "$RA" "$S" --apply 2>/dev/null)"
+tem "HOLD total: célula fica WOULD"       "$out" "WOULD	index-status	INDEX.md:"
+[ "$antes" = "$(cksum < "$S/INDEX.md")" ] && ok "HOLD total: INDEX intacto" || bad "HOLD total: INDEX intacto"
 
 # ---------- conserto que revelaria ERROR: HOLD ----------
 mk "$TMP/e"; S="$TMP/e/docs/alfa"

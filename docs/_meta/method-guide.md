@@ -413,6 +413,17 @@ o comando não grava ficha, mapa nem artefato.
 
 Detalhe completo (etapas, formato da prévia, output): `commands/jira-preview.md`.
 
+### 3.35 `/keelson:repair` — reparo de forma dos artefatos (humano-only)
+
+Conserta, no projeto inteiro ou em um slug, os desvios de forma que têm resposta única:
+lista de IDs escrita como faixa ou com `;`, `Status` sem negrito, com sufixo ou no
+vocabulário do sabor errado, e as células do INDEX que repetiam o valor antigo. O motor é
+`scripts/repair-artifacts.sh`; o comando ensaia, mostra o que mudaria, pede o OK, aplica e
+para no diff. Slug cujo conserto revelaria um erro real fica com as listas seguradas, e o
+que pede juízo sai listado. O `/keelson:init` avisa quando há Status a consertar.
+
+Detalhe completo (travas, relatório): `commands/repair.md`.
+
 ## 4. Skills
 
 Skills não geram artefatos novos — validam ou consultam. As três validators rodam **automaticamente** ao final do comando correspondente, mas podem ser invocadas sob demanda ("valide a SPEC-002", "lint no PLAN-001").

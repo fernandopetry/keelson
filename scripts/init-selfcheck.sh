@@ -157,6 +157,14 @@ else emit ok perfil-resolve "perfis da ficha resolvem em arquivo"; fi
 [ -n "$rev_pend" ] && emit aviso perfil-reviewed "perfil pendente de revisão humana (reviewed: false):$rev_pend"
 [ -n "$ch_old" ] && emit aviso perfil-charter "charter do perfil menor que o atual — re-derivar/revisar:$ch_old"
 
+# ---- artefatos com Status fora do padrão (só quando há; contagem barata, sem grafo) ----
+droot="$(fget docsRoot)"
+if [ -n "$droot" ] && [ -d "$ROOT/$droot" ] && [ -f "$HERE/repair-artifacts.sh" ]; then
+  nrep="$(bash "$HERE/repair-artifacts.sh" --all "$ROOT/$droot" --count 2>/dev/null)"
+  case "$nrep" in ''|*[!0-9]*) nrep=0 ;; esac
+  [ "$nrep" -gt 0 ] && emit aviso artefatos-fora-do-padrao "$nrep artefato(s) com Status fora do padrão — rode /keelson:repair (conserta o que tem resposta única)"
+fi
+
 # ---- screenVerify: local.json, gitignore, placeholders, artefatos ----
 sv="$(bash "$FICHA_SH" "$ROOT" --screen-verify 2>/dev/null)"
 sv_on="$(printf '%s\n' "$sv" | sed -n 's/^enabled=//p')"

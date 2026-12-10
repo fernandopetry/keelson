@@ -118,6 +118,7 @@ or `/keelson:auto` for the autonomous end-to-end cycle.
 | `/keelson:status` | Executive summary of a slug's current state — what's done, in flight, planned |
 | `/keelson:migrate-legacy` | Migrate a legacy slug (docs without `INDEX.md`) to the SDD layout |
 | `/keelson:rebuild-index` | Rebuild a slug's `INDEX.md` from scratch out of its artifacts |
+| `/keelson:repair` † | Repair the form of off-contract SDD artifacts (unreadable ID lists, off-vocabulary Status) across the project or in one slug — dry run first, applies on your OK, stops at the diff |
 | `/keelson:lessons-audit` | Audit the project lessons archive — migrate the legacy single file to one file per lesson, measure provenance via git, flag expired, obsolete or mechanically absorbed lessons; judgment cuts apply only with your OK |
 | `/keelson:conventions` † | House-conventions interview — measures in the code where each act lives (screen, component, endpoint, service, data, job, test, config), shows the "if I had to build X, I'd do it like this" preview with anchors, asks only what the code leaves open, and writes `guidelines/project/conventions.md` for the developer, gate 6 and the TASK forge to read; `--refresh` re-measures what aged |
 | `/keelson:warroom` † | Open (`on <motivo>`) or close a warroom window — changes ship with no blocking gate and every commit becomes an open line in `{docsRoot}/DEBT.md`, written by a Stop hook from `git log` so nobody has to remember; gate 8 survives on sensitive surfaces; `close` runs the gates over the accumulated diff and settles each line as resolved or leaves it as the Director's debt (push, PR, merge and deploy stay human) |
@@ -430,7 +431,7 @@ republishes it. Edit the repository, never the wiki UI (decision 4.81).
 
 ## Status
 
-`0.246.0` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
+`0.247.0` (Quality Charter `0.6.0`) — early. The engine and the PHP reference profile
 are the stable core; the legacy PHP ladder (5.6/7.0/7.4/8.0) ships as reviewed-pending
 drafts, and the profile generator and non-PHP profiles are evolving.
 

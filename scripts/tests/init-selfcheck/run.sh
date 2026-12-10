@@ -109,6 +109,19 @@ ok	sensitive-globs	todos os candidatos em disco casam com sensitiveGlobs"
 if [ "$st" -eq 0 ] && [ "$got" = "$want" ]; then echo "ok   valido"
 else echo "FAIL valido (exit $st)"; printf 'esperado:\n%s\nobtido:\n%s\n' "$want" "$got" | sed 's/^/  /'; fail=$((fail + 1)); fi
 
+# ---- Status fora do padrão em {docsRoot} → aviso com a rota; some quando não há ----
+mkdir -p "$R/docs/alfa/specs"
+printf '# SPEC-001: x\n\nStatus: Draft\n' > "$R/docs/alfa/specs/SPEC-001-x.md"
+total=$((total + 1))
+got="$(bash "$SC" "$R" --plugin-root "$PR" --claude-json "$TMP/nao-existe.json" 2>/dev/null | grep 'artefatos-fora-do-padrao')"
+if [ "$got" = "aviso	artefatos-fora-do-padrao	1 artefato(s) com Status fora do padrão — rode /keelson:repair (conserta o que tem resposta única)" ]; then echo "ok   artefatos-fora-do-padrao: aviso"
+else echo "FAIL artefatos-fora-do-padrao: aviso"; printf '  obtido: %s\n' "$got"; fail=$((fail + 1)); fi
+printf '# SPEC-001: x\n\n**Status**: Draft\n' > "$R/docs/alfa/specs/SPEC-001-x.md"
+total=$((total + 1))
+if bash "$SC" "$R" --plugin-root "$PR" --claude-json "$TMP/nao-existe.json" 2>/dev/null | grep -q 'artefatos-fora-do-padrao'; then echo "FAIL artefatos-fora-do-padrao: silêncio"; fail=$((fail + 1))
+else echo "ok   artefatos-fora-do-padrao: silêncio"; fi
+rm -rf "$R/docs"
+
 # ---- servidor sem --isolated → falha em QUALQUER contagem de realm (4.404): o perfil ----
 # persistente é exclusivo de um processo; outra sessão o trava ("Browser is already in use") ----
 cat > "$R/.mcp.json" <<'EOF'

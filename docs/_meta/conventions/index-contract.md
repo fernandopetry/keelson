@@ -382,7 +382,7 @@ pré-ciclo). Tudo aqui é aditivo — BRIEFs existentes continuam válidos sem a
 
 ### Contrato da tabela "PLANs" do INDEX (fonte única)
 
-Todo escritor do INDEX (`/keelson:specify`, `/keelson:plan`, `/keelson:tasks`, `/keelson:implement`, `/keelson:rebuild-index`) usa **exatamente** este formato — nenhum comando redefine header ou célula por conta própria:
+Todo escritor do INDEX (`/keelson:specify`, `/keelson:plan`, `/keelson:tasks`, `/keelson:implement`, `/keelson:rebuild-index`; e o `scripts/repair-artifacts.sh`, só nas células Status e Tasks) usa **exatamente** este formato — nenhum comando redefine header ou célula por conta própria:
 
 ```markdown
 | ID | Cobre | FRs cobertos | Tasks | Status |

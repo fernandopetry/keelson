@@ -25,6 +25,26 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.247.0] — 2026-12-10
+
+Re-init: required
+
+Decision 4.535.
+
+### Added
+- `/keelson:repair [slug]` (human-only): one command to repair the form of off-contract SDD
+  artifacts. It runs a dry run, shows what would change, applies on your OK and stops at the
+  diff — no commit. `repair-artifacts.sh` stays as the engine for tools that call it directly.
+- `repair-artifacts.sh --summary` prints a plain-language summary on stderr (stdout is still
+  TSV only); `--count` prints how many Status values it would fix, without running the graph.
+- `/keelson:init` warns when it finds Status values the repair can fix, with the count.
+
+### Changed
+- `repair-artifacts.sh` now aligns the `INDEX.md` cells that repeated a repaired Status (SPECs,
+  PLANs and Avulsas tables) and the Tasks cell of the PLAN, and writes them only when
+  `index-check.sh` reports nothing new. The `NEXT` line is emitted only for a slug whose INDEX
+  it could not align.
+
 ## [0.246.0] — 2026-12-10
 
 Re-init: none

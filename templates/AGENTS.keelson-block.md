@@ -174,7 +174,8 @@ board Jira) ·
 `/keelson:conventions` (entrevista de convenções da casa — grava
 `guidelines/project/conventions.md`) ·
 `/keelson:jira-preview` (ensaio da integração Jira, só leitura; `--live` prova com cards
-de teste após o OK do Diretor).
+de teste após o OK do Diretor) ·
+`/keelson:repair` (consertar artefatos SDD fora do padrão — ensaia, pede o OK, para no diff).
 
 <!-- ============================================================= -->
 <!-- fim do bloco keelson                                          -->

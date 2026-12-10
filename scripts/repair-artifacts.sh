@@ -5,8 +5,9 @@
 # têm dono e este script só as aplica: sintaxe de campo de aresta — graph-contract.md §1;
 # vocabulário de Status por artefato e por sabor de BRIEF — index-contract.md.
 #
-# Uso: repair-artifacts.sh <dir-do-slug> [--apply] [--force] [--allow-dirty]
-#      repair-artifacts.sh --all <dir-do-docsRoot> [--apply] [--force] [--allow-dirty]
+# Uso: repair-artifacts.sh <dir-do-slug> [--apply] [--force] [--allow-dirty] [--summary]
+#      repair-artifacts.sh --all <dir-do-docsRoot> [--apply] [--force] [--allow-dirty] [--summary]
+#      repair-artifacts.sh [--all] <dir> --count
 #
 #   (sem --apply)  só relata o que mudaria — nada é escrito (--dry-run é aceito, mesmo efeito)
 #   --apply        grava. Linha HOLD em dois casos: (a) diretório com mudança não commitada
@@ -17,6 +18,9 @@
 #                  arestas do slug não
 #   --force        grava as arestas mesmo revelando ERROR (linhas REVEALED)
 #   --allow-dirty  grava mesmo com mudança não commitada ou fora de git
+#   --summary      acrescenta no STDERR um resumo em português (o stdout segue só TSV)
+#   --count        só imprime quantos Status o reparador consertaria (sem grafo — rápido;
+#                  não conta campo de aresta). Zero depois de um --apply que gravou
 #
 # Classes (coluna 2 das linhas FIX):
 #   aresta-lista    campo de aresta com faixa (`FR-001-001..005`, `FR-001-001 a FR-001-005`),
@@ -32,17 +36,23 @@
 #                   `Emitido` → `Concluído` quando há prova de fecho (SHA do commit no
 #                   `## Execução`, ou 1+ TASK ancorada no brief e todas Done), senão
 #                   `Aberto`. TASK `Concluída`/`Concluído` → `Done`
+#   index-status    célula Status do INDEX.md (tabelas SPECs, PLANs, Avulsas) do artefato cujo
+#                   Status foi consertado — só quando a célula traz o valor antigo do arquivo;
+#                   `Done (sugerido)` não é tocado
+#   index-tasks     célula Tasks (X/Y) do PLAN cuja TASK teve o Status consertado
 #
 # Saída (TSV, ordem estável):
 #   FIX<TAB>classe<TAB>arquivo:linha<TAB>antes<TAB>depois     (WOULD no lugar de FIX sem --apply)
 #   LEFT<TAB>check<TAB>detalhe          o que o grafo/lint ainda acusa de forma — pede juízo
-#                                       (`status-frontmatter`: cabeçalho em frontmatter YAML)
+#                                       (`status-frontmatter`: cabeçalho em frontmatter YAML;
+#                                       `index-status`: célula ou linha do INDEX que não bate)
 #   DELTA<TAB>slug<TAB>grafo antes E/W/I<TAB>depois E/W/I
 #   REVEALED<TAB>slug<TAB>check<TAB>detalhe   ERROR que o campo ilegível escondia
 #   HOLD<TAB>slug<TAB>motivo            --apply recusado neste slug
-#   NEXT<TAB>slug<TAB>comando           passo seguinte (INDEX espelha o Status que mudou)
+#   NEXT<TAB>slug<TAB>comando           só quando o INDEX não pôde ser alinhado pelo script
 # Exit: 0 ok · 2 uso incorreto · 3 algum slug ficou em HOLD.
-# Lê e escreve só specs/ plans/ tasks/ briefs/ do slug; legacy/, origin/ e INDEX nunca.
+# Lê e escreve specs/ plans/ tasks/ briefs/ do slug e, no INDEX.md, só as células acima —
+# gravadas apenas se o `index-check.sh` não acusar nada novo; legacy/ e origin/ nunca.
 # Bash 3.2 + awk POSIX.
 
 set -u
@@ -52,9 +62,9 @@ export LC_ALL
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; }
 
-APPLY=0; FORCE=0; DIRTY=0; ALL=0; TARGET=""
+APPLY=0; FORCE=0; DIRTY=0; ALL=0; SUMMARY=0; COUNT=0; TARGET=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1 ;;
@@ -62,6 +72,8 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1 ;;
     --allow-dirty) DIRTY=1 ;;
     --all) ALL=1 ;;
+    --summary) SUMMARY=1 ;;
+    --count) COUNT=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) die2 "opção desconhecida: $1 (use --help)" ;;
     *) [ -z "$TARGET" ] || die2 "apenas um diretório por vez."; TARGET="$1" ;;
@@ -248,6 +260,50 @@ BEGIN {
 }
 AWK
 
+# index.awk — alinha as células do INDEX.md aos Status consertados (index-status, index-tasks).
+cat > "$TMP/index.awk" <<'AWK'
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function bare(s) { gsub(/\*/, "", s); gsub(/`/, "", s); return trim(s) }
+BEGIN {
+  FS = "\t"
+  while ((getline l < MAP) > 0) { split(l, m, "\t"); O[m[1]] = m[2]; OB[m[1]] = m[3]; N[m[1]] = m[4] }
+  while ((getline l < CELLS) > 0) { split(l, m, "\t"); CELL[m[1]] = m[2] }
+  FS = "|"
+}
+/^## / { sec = trim(substr($0, 4)); stcol = 0; tkcol = 0; print; next }
+/^\|/ && (sec == "SPECs" || sec == "PLANs" || sec == "Avulsas") {
+  n = split($0, c, "|")
+  if (!stcol && !tkcol) {
+    for (i = 2; i < n; i++) { t = bare(c[i]); if (t == "Status") stcol = i; if (t == "Tasks") tkcol = i }
+    if (stcol || tkcol) { if (stcol) HASSEC[sec] = 1; print; next }
+  }
+  id = ""
+  if (match(c[2], /(SPEC|PLAN|BRIEF)-[0-9]+/)) id = substr(c[2], RSTART, RLENGTH)
+  ch = 0
+  if (id != "" && (id in N) && stcol) {
+    SEEN[id] = 1
+    cur = bare(c[stcol])
+    if (cur == N[id] || cur == "Done (sugerido)") { }
+    else if (cur == O[id] || cur == OB[id]) {
+      printf "FIX\tindex-status\tINDEX.md:%d\t%s\t%s\n", FNR, cur, N[id] > REPORT
+      c[stcol] = " " N[id] " "; ch = 1
+    } else printf "LEFT\tindex-status\tINDEX.md:%d %s: c\303\251lula Status \"%s\" n\303\243o \303\251 o valor antigo do arquivo \342\200\224 n\303\243o tocada\n", FNR, id, cur > REPORT
+  }
+  if (id != "" && (id in CELL) && tkcol) {
+    cur = c[tkcol]; gsub(/\357\270\217/, "", cur); gsub(/[ \t]+/, " ", cur); cur = trim(cur)
+    if (cur != "" && cur != CELL[id]) {
+      printf "FIX\tindex-tasks\tINDEX.md:%d\t%s\t%s\n", FNR, cur, CELL[id] > REPORT
+      c[tkcol] = " " CELL[id] " "; ch = 1
+    }
+  }
+  if (ch) { out = c[1]; for (i = 2; i <= n; i++) out = out "|" c[i]; print out; next }
+  print; next
+}
+{ print }
+# tabela ausente do INDEX: nada ali espelha o Status — silêncio; tabela presente sem a linha: LEFT
+END { for (id in N) if (!(id in SEEN) && (((id ~ /^SPEC/) ? "SPECs" : ((id ~ /^PLAN/) ? "PLANs" : "Avulsas")) in HASSEC)) printf "LEFT\tindex-status\tINDEX.md %s: sem linha na tabela do INDEX \342\200\224 nada gravado\n", id > REPORT }
+AWK
+
 counts() { awk -F'\t' '$1=="ERROR"{e++} $1=="WARNING"{w++} $1=="INFO"{i++} END{printf "%d/%d/%d", e, w, i}'; }
 
 HELD=0
@@ -343,6 +399,56 @@ repair_slug() { # $1 = dir do slug
   # rótulo por linha: FIX só para o que foi gravado
   awk -F'\t' -v ap="$APPLY" -v hold="$hold" -v partial="$partial" 'BEGIN{OFS="\t"}
     $1 == "FIX" { w = (ap == "1" && (hold == "" || (partial == "1" && $2 ~ /^status-/))); $1 = w ? "FIX" : "WOULD" } { print }' "$TMP/report-all" > "$TMP/report"
+  # ---- INDEX: células dos Status consertados (só com index-check sem achado novo) ----
+  : > "$TMP/irep"; idxwrite=0; idxleft=0
+  if [ -f "$work/INDEX.md" ] && grep -q '^FIX	status-' "$TMP/report-all" 2>/dev/null; then
+    awk -F'\t' '
+      function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+      function val(l,   v, p) { v = substr(l, index(l, ":") + 1); p = index(v, " \302\267 **"); if (p > 0) v = substr(v, 1, p - 1); return trim(v) }
+      $1 == "FIX" && $2 ~ /^status-/ {
+        rel = $3; sub(/:[0-9]+$/, "", rel); b = rel; sub(/^.*\//, "", b)
+        if (b ~ /^TASK-/) { if (match(b, /^TASK-[0-9]+/)) print substr(b, 6, RLENGTH - 5) > PL; next }
+        if (b ~ /^BRIEF-/ && b !~ /-avulso\.md$/) next
+        if (!match(b, /^(SPEC|PLAN|BRIEF)-[0-9]+/)) next
+        id = substr(b, 1, RLENGTH); o = val($4); ob = o
+        if (match(ob, /[ \t]+\(.*\)[ \t]*$/)) ob = trim(substr(ob, 1, RSTART - 1))
+        else if (match(ob, /[ \t]+(\342\200\224|\342\200\223|-)[ \t]+/)) ob = trim(substr(ob, 1, RSTART - 1))
+        printf "%s\t%s\t%s\t%s\n", id, o, ob, val($5)
+      }' PL="$TMP/iplans" "$TMP/report-all" > "$TMP/imap"
+    : > "$TMP/icells"
+    if [ -f "$TMP/iplans" ]; then
+      sort -u "$TMP/iplans" | while IFS= read -r mmm; do
+        x=0; y=0
+        for tf in "$work"/tasks/TASK-"$mmm"-[0-9][0-9][0-9]*.md; do
+          [ -f "$tf" ] || continue
+          y=$((y + 1))
+          [ "$(sed -n 's/^\*\*Status\*\*[ 	]*:[ 	]*//p' "$tf" | sed -n 1p | sed 's/[ 	]*$//')" = "Done" ] && x=$((x + 1))
+        done
+        if [ "$y" -eq 0 ]; then continue
+        elif [ "$x" -eq 0 ]; then printf 'PLAN-%s\t0/%s \342\217\270\n' "$mmm" "$y"
+        elif [ "$x" -lt "$y" ]; then printf 'PLAN-%s\t%s/%s \360\237\237\241\n' "$mmm" "$x" "$y"
+        else printf 'PLAN-%s\t%s/%s \342\234\205\n' "$mmm" "$x" "$y"; fi
+      done > "$TMP/icells"
+      rm -f "$TMP/iplans"
+    fi
+    awk -v MAP="$TMP/imap" -v CELLS="$TMP/icells" -v REPORT="$TMP/irep" -f "$TMP/index.awk" "$work/INDEX.md" > "$TMP/index.new"
+    [ -f "$TMP/irep" ] || : > "$TMP/irep"
+    if grep -q '^FIX' "$TMP/irep"; then
+      bash "$HERE/index-check.sh" "$work" 2>/dev/null | sort -u > "$TMP/ic1"
+      cp "$work/INDEX.md" "$TMP/index.old"; cp "$TMP/index.new" "$work/INDEX.md"
+      bash "$HERE/index-check.sh" "$work" 2>/dev/null | sort -u > "$TMP/ic2"
+      if [ -n "$(comm -13 "$TMP/ic1" "$TMP/ic2")" ]; then
+        cp "$TMP/index.old" "$work/INDEX.md"
+        grep -v '^FIX' "$TMP/irep" > "$TMP/irep2"; mv "$TMP/irep2" "$TMP/irep"
+        printf 'LEFT\tindex-status\tINDEX.md: o conserto das c\303\251lulas faria o index-check acusar achado novo \342\200\224 INDEX n\303\243o tocado\n' >> "$TMP/irep"
+      elif [ "$APPLY" = 1 ] && { [ -z "$hold" ] || [ "$partial" = 1 ]; }; then
+        idxwrite=1
+      fi
+    fi
+    grep -q '^LEFT' "$TMP/irep" && idxleft=1
+  fi
+  [ "$idxwrite" = 1 ] && cp "$work/INDEX.md" "$sdir/INDEX.md"
+  awk -F'\t' -v w="$idxwrite" 'BEGIN{OFS="\t"} $1 == "FIX" { $1 = (w == "1") ? "FIX" : "WOULD" } { print }' "$TMP/irep" >> "$TMP/report"
   cat "$TMP/report" | awk -v s="$slug" -v all="$ALL" -F'\t' 'BEGIN{OFS="\t"} { if (all == "1") $3 = s "/" $3; print }'
   bash "$HERE/graph.sh" "$work" --check 2>/dev/null | awk -v s="$slug" -v all="$ALL" -F'\t' '$2=="nao-parseavel"{printf "LEFT\tnao-parseavel\t%s%s\n", (all == "1" ? s "/" : ""), $3}'
   if [ -x "$HERE/artifact-lint.sh" ] || [ -f "$HERE/artifact-lint.sh" ]; then
@@ -353,13 +459,40 @@ repair_slug() { # $1 = dir do slug
     comm -13 "$TMP/e1" "$TMP/e2" | awk -v s="$slug" -F'\t' '{printf "REVEALED\t%s\t%s\t%s\n", s, $2, $3}'
   fi
   [ -n "$hold" ] && { printf 'HOLD\t%s\t%s\n' "$slug" "$hold"; HELD=1; }
-  if grep -q '^FIX	status-' "$TMP/report" 2>/dev/null; then
+  if [ "$idxleft" = 1 ]; then
     printf 'NEXT\t%s\t/keelson:rebuild-index %s\n' "$slug" "$slug"
   fi
   rm -f "$TMP/changed"
   return 0
 }
 
+# --count: só os consertos de Status, sem grafo (aviso barato do init-selfcheck)
+count_slug() { # $1 = dir do slug → soma em $TMP/count
+  : > "$TMP/empty"
+  for sub in specs plans tasks briefs; do
+    for f in "$1/$sub"/*.md; do
+      [ -f "$f" ] || continue
+      b="$(basename "$f")"; kind=""
+      case "$sub/$b" in
+        specs/SPEC-*) kind="spec" ;; plans/PLAN-*) kind="plan" ;;
+        tasks/TASK-*-INDEX.md) continue ;; tasks/TASK-*) kind="task" ;;
+        briefs/BRIEF-*-avulso.md) kind="avulso" ;; briefs/BRIEF-*-epic.md) kind="epico" ;;
+        briefs/BRIEF-*) kind="formal" ;; *) continue ;;
+      esac
+      awk -v REL="$sub/$b" -v KIND="$kind" -v HASSHA=0 -v MODE=status -v IDFILE="$TMP/empty" \
+          -v WARNFILE="$TMP/empty" -v REPORT="$TMP/crep1" -f "$TMP/fix.awk" "$f" > /dev/null 2>&1
+      [ -f "$TMP/crep1" ] && { cat "$TMP/crep1" >> "$TMP/crep"; rm -f "$TMP/crep1"; }
+    done
+  done
+}
+if [ "$COUNT" = 1 ]; then
+  : > "$TMP/crep"
+  if [ "$ALL" = 1 ]; then for d in "$TARGET"/*/; do count_slug "${d%/}"; done; else count_slug "$TARGET"; fi
+  grep -c '^FIX' "$TMP/crep" || true
+  exit 0
+fi
+
+{
 if [ "$ALL" = 1 ]; then
   for d in "$TARGET"/*/; do
     d="${d%/}"
@@ -368,6 +501,24 @@ if [ "$ALL" = 1 ]; then
   done
 else
   repair_slug "$TARGET"
+fi
+} > "$TMP/out"
+cat "$TMP/out"
+if [ "$SUMMARY" = 1 ]; then
+  awk -F'\t' -v ap="$APPLY" '
+    $1 == "FIX" || $1 == "WOULD" { k = ($2 ~ /^aresta/) ? "ar" : (($2 ~ /^index/) ? "ix" : "st"); c[$1, k]++; t[$1]++ }
+    $1 == "LEFT" { left++ } $1 == "REVEALED" { rev++ } $1 == "HOLD" { hold++; hs = hs "\n  - " $2 ": " $3 } $1 == "NEXT" { nx = nx "\n  - " $3 }
+    END {
+      print "--- resumo do reparo ---"
+      if (ap == "1") printf "Gravado: %d conserto(s) \342\200\224 %d campo(s) de aresta, %d Status, %d c\303\251lula(s) de INDEX.\n", t["FIX"], c["FIX","ar"], c["FIX","st"], c["FIX","ix"]
+      else printf "Ensaio (nada gravado): %d conserto(s) poss\303\255veis \342\200\224 %d campo(s) de aresta, %d Status, %d c\303\251lula(s) de INDEX.\n", t["WOULD"], c["WOULD","ar"], c["WOULD","st"], c["WOULD","ix"]
+      if (ap == "1" && t["WOULD"] > 0) printf "N\303\243o gravado: %d conserto(s) \342\200\224 veja os slugs segurados abaixo.\n", t["WOULD"]
+      if (hold > 0) printf "Slugs segurados (%d):%s\n", hold, hs
+      if (rev > 0) printf "Defeitos reais que o conserto revelaria: %d (linhas REVEALED) \342\200\224 pedem decis\303\243o, n\303\243o reparo.\n", rev
+      if (left > 0) printf "Fora do alcance do reparo autom\303\241tico: %d ponto(s) (linhas LEFT) \342\200\224 pedem ju\303\255zo.\n", left
+      if (nx != "") printf "INDEX a reconstruir \303\240 m\303\243o:%s\n", nx
+      if (t["FIX"] + t["WOULD"] + left + hold == 0) print "Nada a reparar."
+    }' "$TMP/out" >&2
 fi
 [ "$HELD" = 1 ] && exit 3
 exit 0

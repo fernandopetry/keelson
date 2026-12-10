@@ -25,7 +25,7 @@ separados por vírgula** ou a palavra **`nenhuma`**:
 - Campo **vazio ou ausente** equivale a `nenhuma` (tolerância ao acervo legado — sem
   aviso). Conteúdo **irreconhecível** (prosa, ID fora do formato do
   `index-contract.md`) degrada: `WARNING nao-parseavel`, nunca ERROR, nunca aborta.
-  Acervo antigo com faixa, barra ou `;` no campo: `scripts/repair-artifacts.sh` reescreve
+  Acervo antigo com faixa, barra ou `;` no campo: `/keelson:repair` (motor: `scripts/repair-artifacts.sh`) reescreve
   os casos de resposta única e lista o resto (4.530).
 - Variação inócua é tolerada: espaços, crase em volta do ID, negrito, CRLF/BOM.
 - Nos campos de cobertura do PLAN (`FRs cobertos`/`NFRs cobertos`), o bullet que carrega

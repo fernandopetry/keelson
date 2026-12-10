@@ -1014,21 +1014,34 @@ desvios de forma: listas de IDs escritas como faixa ou com `;` (`FR-001-001..005
 `Concluído (2026-08-12)`). O conteúdo está certo, mas os scripts não conseguem ler o
 campo, e cada campo ilegível gera mais dois ou três avisos em cascata.
 
-Há um reparador para isso. Rode primeiro sem gravar, para ver o que mudaria:
+Há um comando para isso:
 
-```bash
-bash <keelson>/scripts/repair-artifacts.sh --all docs
+```
+/keelson:repair
 ```
 
-Cada linha `WOULD` mostra o antes e o depois. Linhas `LEFT` são o que ele **não** conserta
-(campo com texto solto, por exemplo) e pede uma decisão sua. Para gravar, commite o que
-estiver pendente e acrescente `--apply`. Um slug sai com `HOLD` quando consertar as listas
-faria aparecer um erro que o campo ilegível estava escondendo (linhas `REVEALED`): nesse
-slug o `Status` é corrigido e as listas ficam como estavam. Confira e, se quiser gravar
-assim mesmo, use `--force`. Para desfazer tudo, `git checkout -- docs`.
+Ele primeiro **ensaia**, sem gravar nada, e mostra quantos consertos faria, com exemplos
+de antes e depois. Só grava depois do seu "sim". Ao terminar, deixa o diff para você
+revisar — não faz commit. Para reparar um slug só, passe o nome dele
+(`/keelson:repair pedidos`). Para desfazer tudo, `git checkout -- docs`.
 
-Quando o `Status` de algum documento muda, o reparador termina com a linha `NEXT`
-indicando o `/keelson:rebuild-index <slug>` — o INDEX repete o Status e precisa acompanhar.
+Três coisas que você pode ver no relatório:
+
+- **Slug segurado**: consertar as listas daquele slug faria aparecer um erro real que o
+  campo ilegível estava escondendo (por exemplo, uma referência a um requisito que não
+  existe). Nesse slug o `Status` é corrigido e as listas ficam como estavam, à espera da
+  sua decisão.
+- **Pontos que pedem juízo**: campo com texto solto no lugar de IDs, por exemplo. O
+  comando não adivinha; lista para você.
+- **INDEX a reconstruir**: o comando acerta sozinho a célula de `Status` do INDEX quando
+  ela repetia o valor antigo. Quando o INDEX já estava diferente do documento, ele
+  oferece rodar o `/keelson:rebuild-index` daquele slug.
+
+O `/keelson:init` avisa quando encontra `Status` fora do padrão, com o número de
+documentos, então você não precisa lembrar de procurar.
+
+Quem integra por máquina (um painel, um script) chama o motor direto —
+`bash <keelson>/scripts/repair-artifacts.sh --all docs`, que só grava com `--apply`.
 
 Brief avulso que estava como `Emitido` vira `Aberto` quando o documento não traz prova de
 que a mudança fechou. Se o trabalho já foi entregue, troque para `Concluído` à mão.
