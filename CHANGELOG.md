@@ -33,15 +33,17 @@ Decisions 4.529, 4.530 (minor) — old artifacts written off-contract can be rep
 the standalone brief gets a named Status writer, and the epic queue says when it diverges.
 
 ### Added
-- `scripts/repair-artifacts.sh <slug-dir> | --all <docsRoot> [--apply] [--force]` repairs the
+- `scripts/repair-artifacts.sh <slug-dir> | --all <docsRoot> [--apply] [--force] [--allow-dirty]` repairs the
   *form* of SDD artifacts where there is a single right answer: ID ranges, slash lists, `;` or
   ` e ` separators in edge fields become comma lists; an unbolded `Status:` becomes
   `**Status**:`; a parenthesised suffix leaves the Status and is kept on an
   `**Observação do status**:` line; a standalone brief written with the paired vocabulary moves
-  to `Aberto`/`Concluído`. Without `--apply` it only reports. With `--apply` it refuses a slug
-  (`HOLD`) that has uncommitted changes or whose repair would reveal graph errors the unreadable
-  field was hiding. What still needs a human decision is listed as `LEFT`. It never rewrites
-  prose and never promotes a SPEC or PLAN.
+  to `Aberto`/`Concluído`. Without `--apply` it only reports. With `--apply` it writes nothing in a
+  slug that has uncommitted changes (`--allow-dirty` overrides), and it holds back the edge-field
+  repairs of a slug when they would reveal graph errors the unreadable field was hiding
+  (`REVEALED` lines; `--force` writes them). What still needs a human decision is listed as
+  `LEFT`, including briefs whose header is a YAML frontmatter block. It never rewrites prose and
+  never promotes a SPEC or PLAN.
 - `state.sh --json`: each epic queue row carries `divergente` (`true`/`false` for a row in
   cycle that was checked against the child artifacts, `null` otherwise). Readers should use it
   instead of comparing `declarado` with `verificado`, since `declarado` may carry a date.

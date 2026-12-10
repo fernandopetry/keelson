@@ -53,6 +53,7 @@ mk() { # monta o slug com os defeitos plantados em $1/docs/alfa
   printf '# BRIEF-003: B\n\n**Tipo**: avulso\n**Status**: Emitido\n\n## Critério de aceite\n- x\n' > "$S/briefs/BRIEF-003-b-avulso.md"
   printf '# BRIEF-004: C\n\n**Tipo**: avulso\n**Status**: Emitido\n\n## Critério de aceite\n- x\n\n## Execução\n- **Commit**: abc1234\n' > "$S/briefs/BRIEF-004-c-avulso.md"
   printf '# BRIEF-005: D\n\n**Slug**: alfa\nstatus: Aceito\n' > "$S/briefs/BRIEF-005.md"
+  printf -- '---\nid: BRIEF-006\nstatus: Aceito\n---\n\n# BRIEF-006: E\n' > "$S/briefs/BRIEF-006.md"
   printf '**Realiza**: FR-001-001..002\n' > "$S/legacy/antigo.md"
 }
 
@@ -79,6 +80,8 @@ nao "prosa com crase não é tocada"        "$out" "AuthRepositoryInterface\` ex
 tem "prosa fica listada como pendência"   "$out" "LEFT	nao-parseavel	plans/PLAN-001-demo-auth.md campo \"Dependências\""
 nao "Done (sugerido) de PLAN não é promovido" "$out" "	**Status**: Done (sugerido)	"
 tem "Done (sugerido) fica listado"        "$out" "LEFT	plan-status-enum"
+nao "Status em frontmatter YAML não é negritado" "$out" "briefs/BRIEF-006.md:3	status: Aceito"
+tem "frontmatter fica listado"            "$out" "LEFT	status-frontmatter	briefs/BRIEF-006.md:3"
 nao "legacy/ fica fora"                   "$out" "legacy/"
 tem "linha DELTA do slug"                 "$out" "DELTA	alfa	"
 
@@ -88,16 +91,17 @@ out="$(bash "$RA" "$S" --apply 2>&1)"; rc=$?
 tem "HOLD nomeia o motivo"                "$out" "HOLD	alfa	fora de repositório git"
 [ "$antes" = "$(soma "$S")" ] && ok "HOLD não escreve" || bad "HOLD não escreve"
 
-# ---------- --apply --force: grava; 2ª passada vazia ----------
-out="$(bash "$RA" "$S" --apply --force 2>&1)"; rc=$?
-[ "$rc" -eq 0 ] && ok "--apply --force sai 0" || bad "--apply --force sai 0" "rc=$rc
+# ---------- --apply --allow-dirty: grava; 2ª passada vazia ----------
+out="$(bash "$RA" "$S" --apply --allow-dirty 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && ok "--apply --allow-dirty sai 0" || bad "--apply --allow-dirty sai 0" "rc=$rc
 $out"
 tem "linhas FIX no lugar de WOULD"        "$out" "FIX	aresta-lista	plans/PLAN-001-demo-auth.md:"
 tem "NEXT aponta o rebuild do INDEX"      "$out" "NEXT	alfa	/keelson:rebuild-index alfa"
 grep -q '^\*\*Realiza\*\*: FR-001-001, FR-001-002$' "$S/plans/PLAN-001-demo-auth.md" && ok "arquivo gravado com a lista" || bad "arquivo gravado com a lista"
 grep -q '^\*\*Observação do status\*\*: parcial — ver nota$' "$S/tasks/TASK-001-002-login-invalido.md" && ok "sufixo preservado em linha própria" || bad "sufixo preservado em linha própria" "$(sed -n 9,13p "$S/tasks/TASK-001-002-login-invalido.md")"
 grep -q '^\*\*Realiza\*\*: FR-001-001..002$' "$S/legacy/antigo.md" && ok "legacy/ intacto" || bad "legacy/ intacto"
-out="$(bash "$RA" "$S" --apply --force 2>&1)"
+grep -q '^status: Aceito$' "$S/briefs/BRIEF-006.md" && ok "frontmatter intacto no disco" || bad "frontmatter intacto no disco"
+out="$(bash "$RA" "$S" --apply --allow-dirty 2>&1)"
 nao "2ª passada não conserta nada (idempotente)" "$out" "FIX	"
 
 # ---------- --apply em git: limpo grava, sujo recusa ----------
@@ -120,8 +124,21 @@ sub "$S/tasks/TASK-001-004-fix-sessao.md" 's/^\*\*Realiza (FRs)\*\*: .*$/**Reali
 out="$(bash "$RA" "$S" --apply 2>&1)"; rc=$?
 [ "$rc" -eq 3 ] && ok "ERROR revelado: sai 3" || bad "ERROR revelado: sai 3" "rc=$rc
 $out"
-tem "ERROR revelado: HOLD explica"        "$out" "HOLD	alfa	o conserto revela ERROR"
-[ -z "$( cd "$TMP/e" && git status --porcelain )" ] && ok "ERROR revelado: nada gravado" || bad "ERROR revelado: nada gravado"
+tem "ERROR revelado: HOLD explica"        "$out" "HOLD	alfa	campos de aresta não gravados"
+tem "ERROR revelado: linha REVEALED"      "$out" "REVEALED	alfa	ref-quebrada"
+tem "ERROR revelado: aresta fica WOULD"   "$out" "WOULD	aresta-lista	plans/PLAN-001-demo-auth.md:"
+tem "ERROR revelado: Status é gravado"    "$out" "FIX	status-sabor	briefs/BRIEF-002-a-avulso.md:4"
+grep -q '^\*\*Realiza\*\*: FR-001-001\.\.002\.$' "$S/plans/PLAN-001-demo-auth.md" && ok "ERROR revelado: aresta intacta no disco" || bad "ERROR revelado: aresta intacta no disco"
+grep -q '^\*\*Status\*\*: Concluído$' "$S/briefs/BRIEF-002-a-avulso.md" && ok "ERROR revelado: Status gravado no disco" || bad "ERROR revelado: Status gravado no disco"
+out="$(bash "$RA" "$S" --apply --allow-dirty --force 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && ok "--force grava as arestas" || bad "--force grava as arestas" "rc=$rc
+$out"
+grep -q '^\*\*Realiza\*\*: FR-001-001, FR-001-002$' "$S/plans/PLAN-001-demo-auth.md" && ok "--force: aresta gravada" || bad "--force: aresta gravada"
+
+# ---------- controle positivo da trava de aresta perdida (edge-diff com nome qualquer) ----------
+T2="$FIX/tasks/TASK-001-002-login-invalido.md"
+sed 's/^- \*\*Depende de\*\*: TASK-001-001$/- **Depende de**: nenhuma/' "$T2" > "$TMP/new"
+bash "$HERE/../../edge-diff.sh" "$TMP/new" --old "$T2" 2>/dev/null | grep -q '^perdida' && ok "edge-diff acusa aresta perdida em arquivo de nome livre" || bad "edge-diff acusa aresta perdida em arquivo de nome livre"
 
 # ---------- --all ----------
 mk "$TMP/m"; cp -R "$TMP/m/docs/alfa" "$TMP/m/docs/beta"; mkdir -p "$TMP/m/docs/_meta"

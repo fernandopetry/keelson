@@ -1022,9 +1022,10 @@ bash <keelson>/scripts/repair-artifacts.sh --all docs
 
 Cada linha `WOULD` mostra o antes e o depois. Linhas `LEFT` são o que ele **não** conserta
 (campo com texto solto, por exemplo) e pede uma decisão sua. Para gravar, commite o que
-estiver pendente e acrescente `--apply`. Um slug sai com `HOLD` quando o conserto faria
-aparecer um erro que o campo ilegível estava escondendo (linhas `REVEALED`): confira e,
-se quiser gravar assim mesmo, use `--force`. Para desfazer, `git checkout -- docs`.
+estiver pendente e acrescente `--apply`. Um slug sai com `HOLD` quando consertar as listas
+faria aparecer um erro que o campo ilegível estava escondendo (linhas `REVEALED`): nesse
+slug o `Status` é corrigido e as listas ficam como estavam. Confira e, se quiser gravar
+assim mesmo, use `--force`. Para desfazer tudo, `git checkout -- docs`.
 
 Quando o `Status` de algum documento muda, o reparador termina com a linha `NEXT`
 indicando o `/keelson:rebuild-index <slug>` — o INDEX repete o Status e precisa acompanhar.

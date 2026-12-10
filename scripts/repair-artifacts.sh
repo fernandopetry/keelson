@@ -5,15 +5,18 @@
 # têm dono e este script só as aplica: sintaxe de campo de aresta — graph-contract.md §1;
 # vocabulário de Status por artefato e por sabor de BRIEF — index-contract.md.
 #
-# Uso: repair-artifacts.sh <dir-do-slug> [--apply] [--force]
-#      repair-artifacts.sh --all <dir-do-docsRoot> [--apply] [--force]
+# Uso: repair-artifacts.sh <dir-do-slug> [--apply] [--force] [--allow-dirty]
+#      repair-artifacts.sh --all <dir-do-docsRoot> [--apply] [--force] [--allow-dirty]
 #
 #   (sem --apply)  só relata o que mudaria — nada é escrito (--dry-run é aceito, mesmo efeito)
-#   --apply        grava. Recusa o slug (linha HOLD) quando o diretório tem mudança não
-#                  commitada (o git é o desfazer: `git checkout -- <dir>`) ou quando o
-#                  conserto faria o `graph.sh --check` acusar ERROR que antes não acusava — campo
-#                  que volta a ser lido deixa de esconder defeito real
-#   --force        grava mesmo com HOLD (fora de git, ou aceitando os ERROR que apareceram)
+#   --apply        grava. Linha HOLD em dois casos: (a) diretório com mudança não commitada
+#                  ou fora de git — nada é gravado no slug (o git é o desfazer:
+#                  `git checkout -- <dir>`); (b) o conserto dos campos de aresta faria o
+#                  `graph.sh --check` acusar ERROR que antes não acusava (campo que volta a
+#                  ser lido deixa de esconder defeito real) — os Status são gravados, as
+#                  arestas do slug não
+#   --force        grava as arestas mesmo revelando ERROR (linhas REVEALED)
+#   --allow-dirty  grava mesmo com mudança não commitada ou fora de git
 #
 # Classes (coluna 2 das linhas FIX):
 #   aresta-lista    campo de aresta com faixa (`FR-001-001..005`, `FR-001-001 a FR-001-005`),
@@ -33,6 +36,7 @@
 # Saída (TSV, ordem estável):
 #   FIX<TAB>classe<TAB>arquivo:linha<TAB>antes<TAB>depois     (WOULD no lugar de FIX sem --apply)
 #   LEFT<TAB>check<TAB>detalhe          o que o grafo/lint ainda acusa de forma — pede juízo
+#                                       (`status-frontmatter`: cabeçalho em frontmatter YAML)
 #   DELTA<TAB>slug<TAB>grafo antes E/W/I<TAB>depois E/W/I
 #   REVEALED<TAB>slug<TAB>check<TAB>detalhe   ERROR que o campo ilegível escondia
 #   HOLD<TAB>slug<TAB>motivo            --apply recusado neste slug
@@ -48,14 +52,15 @@ export LC_ALL
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 
-APPLY=0; FORCE=0; ALL=0; TARGET=""
+APPLY=0; FORCE=0; DIRTY=0; ALL=0; TARGET=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1 ;;
     --dry-run) APPLY=0 ;;
     --force) FORCE=1 ;;
+    --allow-dirty) DIRTY=1 ;;
     --all) ALL=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) die2 "opção desconhecida: $1 (use --help)" ;;
@@ -177,9 +182,16 @@ BEGIN {
 {
   line = $0
   if (line ~ /^## /) header = 0
+  # frontmatter YAML: cabeçalho fora do esqueleto — negritar ali corromperia o bloco
+  if (FNR == 1 && line ~ /^---[ \t]*$/) { infm = 1; print line; next }
+  if (infm) {
+    if (line ~ /^---[ \t]*$/) infm = 0
+    else if (line ~ /^[Ss]tatus[ \t]*:/) printf "LEFT\tstatus-frontmatter\t%s:%d cabe\303\247alho em frontmatter YAML \342\200\224 o Status n\303\243o \303\251 lido; reescreva o cabe\303\247alho no esqueleto do contrato\n", REL, FNR > REPORT
+    print line; next
+  }
 
   # ---- Status do cabeçalho (só a 1ª ocorrência, antes do 1º "## ") ----
-  if (header && !stdone && line ~ /^(\*\*[Ss]tatus\*\*|[Ss]tatus)[ \t]*:/) {
+  if (MODE != "aresta" && header && !stdone && line ~ /^(\*\*[Ss]tatus\*\*|[Ss]tatus)[ \t]*:/) {
     stdone = 1
     bold = (line ~ /^\*\*/)
     rest = substr(line, index(line, ":") + 1)
@@ -208,7 +220,7 @@ BEGIN {
   }
 
   # ---- campo de aresta "**Campo**: valor" que o grafo acusou neste arquivo ----
-  if (match(line, /^(- )?\*\*[^*]+\*\*[ \t]*:/)) {
+  if (MODE != "status" && match(line, /^(- )?\*\*[^*]+\*\*[ \t]*:/)) {
     lab = substr(line, RSTART, RLENGTH)
     field = lab; sub(/^(- )?\*\*/, "", field); sub(/\*\*[ \t]*:$/, "", field)
     if (field in WARNF) {
@@ -222,7 +234,7 @@ BEGIN {
     }
   }
   # ---- "(cobre …)" do AC ----
-  if (("cobre" in WARNF) && line ~ /^- \*\*AC-/ && match(line, /\(cobre [^)]*\)/)) {
+  if (MODE != "status" && ("cobre" in WARNF) && line ~ /^- \*\*AC-/ && match(line, /\(cobre [^)]*\)/)) {
     s = RSTART; e = RLENGTH
     inner = substr(line, s + 7, e - 8)
     c = canon(inner)
@@ -261,7 +273,11 @@ repair_slug() { # $1 = dir do slug
     END { for (t in TB) if (D[t]) OK[TB[t]]++; for (b in T) if (OK[b] == T[b] && (b in BF)) print BF[b] }
   ' "$TMP/tsv" > "$TMP/closed"
 
-  : > "$TMP/report"
+  build() { # $1 = MODE (all | status): monta $work consertado e $TMP/report
+    rm -rf "$work"; mkdir -p "$work"; rm -f "$TMP/changed"
+    for sub in specs plans tasks briefs; do [ -d "$sdir/$sub" ] && cp -R "$sdir/$sub" "$work/$sub"; done
+    [ -f "$sdir/INDEX.md" ] && cp "$sdir/INDEX.md" "$work/INDEX.md"
+    : > "$TMP/report"
   for sub in specs plans tasks briefs; do
     [ -d "$work/$sub" ] || continue
     for f in "$work/$sub"/*.md; do
@@ -283,11 +299,13 @@ repair_slug() { # $1 = dir do slug
         awk '/^## Execu/{x=1; next} /^## /{x=0} x && /\*\*Commit\*\*[ \t]*:[ \t]*`?[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/{f=1} END{exit f?0:1}' "$f" && hassha=1
         grep -qxF "$rel" "$TMP/closed" && hassha=1
       fi
-      awk -v REL="$rel" -v KIND="$kind" -v HASSHA="$hassha" -v IDFILE="$TMP/ids" \
+      awk -v REL="$rel" -v KIND="$kind" -v HASSHA="$hassha" -v MODE="$1" -v IDFILE="$TMP/ids" \
           -v WARNFILE="$TMP/warnf" -v REPORT="$TMP/rep1" -f "$TMP/fix.awk" "$f" > "$TMP/new" || continue
       if [ -s "$TMP/rep1" ]; then
         # prova: nenhuma aresta que a versão antiga declarava some (edge-diff, 4.117)
-        if bash "$HERE/edge-diff.sh" "$TMP/new" --old "$f" 2>/dev/null | grep -q '^perdida'; then
+        if ! grep -q '^FIX' "$TMP/rep1"; then
+          cat "$TMP/rep1" >> "$TMP/report"
+        elif bash "$HERE/edge-diff.sh" "$TMP/new" --old "$f" 2>/dev/null | grep -q '^perdida'; then
           printf 'LEFT\taresta-perdida\t%s: o conserto perderia aresta — arquivo não tocado\n' "$rel" >> "$TMP/report"
         else
           cat "$TMP/rep1" >> "$TMP/report"; cp "$TMP/new" "$f"; printf '%s\n' "$rel" >> "$TMP/changed"
@@ -297,6 +315,8 @@ repair_slug() { # $1 = dir do slug
     done
   done
 
+  }
+  build all
   bash "$HERE/graph.sh" "$work" --check > "$TMP/chk-after" 2>/dev/null
   after="$(counts < "$TMP/chk-after")"
   # ERROR novo = linha ERROR que não existia antes (número de linha fora da comparação)
@@ -304,22 +324,26 @@ repair_slug() { # $1 = dir do slug
   errs "$TMP/chk-before" > "$TMP/e1"; errs "$TMP/chk-after" > "$TMP/e2"
   newerr="$(comm -13 "$TMP/e1" "$TMP/e2" | wc -l | tr -d ' ')"
   nfix="$(grep -c '^FIX' "$TMP/report" 2>/dev/null)"; nfix="${nfix:-0}"
-  hold=""
-  if [ "$APPLY" = 1 ] && [ "$nfix" -gt 0 ] && [ "$FORCE" = 0 ]; then
-    if [ "$newerr" -gt 0 ]; then
-      hold="o conserto revela ERROR que o campo ilegível escondia ($newerr novo(s)); confira com --dry-run e use --force para gravar assim mesmo"
-    elif ! git -C "$sdir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-      hold="fora de repositório git — sem desfazer; use --force"
-    elif [ -n "$(git -C "$sdir" status --porcelain -- . 2>/dev/null)" ]; then
-      hold="diretório com mudança não commitada — commite antes (o git é o desfazer) ou use --force"
+  hold=""; partial=0
+  if [ "$APPLY" = 1 ] && [ "$nfix" -gt 0 ]; then
+    if [ "$DIRTY" = 0 ] && ! git -C "$sdir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+      hold="fora de repositório git — sem desfazer; use --allow-dirty"
+    elif [ "$DIRTY" = 0 ] && [ -n "$(git -C "$sdir" status --porcelain -- . 2>/dev/null)" ]; then
+      hold="diretório com mudança não commitada — commite antes (o git é o desfazer) ou use --allow-dirty"
+    elif [ "$newerr" -gt 0 ] && [ "$FORCE" = 0 ]; then
+      hold="campos de aresta não gravados: o conserto revela ERROR que o campo ilegível escondia ($newerr novo(s), linhas REVEALED); os consertos de Status foram gravados — use --force para gravar também as arestas"
+      partial=1
     fi
   fi
-  verb="WOULD"
-  if [ "$APPLY" = 1 ] && [ -z "$hold" ] && [ "$nfix" -gt 0 ]; then
-    verb="FIX"
+  cp "$TMP/report" "$TMP/report-all"
+  if [ "$partial" = 1 ]; then build status; fi
+  if [ "$APPLY" = 1 ] && [ "$nfix" -gt 0 ] && { [ -z "$hold" ] || [ "$partial" = 1 ]; } && [ -f "$TMP/changed" ]; then
     while IFS= read -r rel; do cp "$work/$rel" "$sdir/$rel"; done < "$TMP/changed"
   fi
-  sed "s/^FIX	/$verb	/" "$TMP/report" | awk -v s="$slug" -v all="$ALL" -F'\t' 'BEGIN{OFS="\t"} { if (all == "1" && ($1 == "FIX" || $1 == "WOULD")) $3 = s "/" $3; print }'
+  # rótulo por linha: FIX só para o que foi gravado
+  awk -F'\t' -v ap="$APPLY" -v hold="$hold" -v partial="$partial" 'BEGIN{OFS="\t"}
+    $1 == "FIX" { w = (ap == "1" && (hold == "" || (partial == "1" && $2 ~ /^status-/))); $1 = w ? "FIX" : "WOULD" } { print }' "$TMP/report-all" > "$TMP/report"
+  cat "$TMP/report" | awk -v s="$slug" -v all="$ALL" -F'\t' 'BEGIN{OFS="\t"} { if (all == "1") $3 = s "/" $3; print }'
   bash "$HERE/graph.sh" "$work" --check 2>/dev/null | awk -v s="$slug" -v all="$ALL" -F'\t' '$2=="nao-parseavel"{printf "LEFT\tnao-parseavel\t%s%s\n", (all == "1" ? s "/" : ""), $3}'
   if [ -x "$HERE/artifact-lint.sh" ] || [ -f "$HERE/artifact-lint.sh" ]; then
     bash "$HERE/artifact-lint.sh" "$work" 2>/dev/null | awk -v s="$slug" -v all="$ALL" -F'\t' '$2 ~ /status-enum$/{printf "LEFT\t%s\t%s%s\n", $2, (all == "1" ? s "/" : ""), $3}'
