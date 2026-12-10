@@ -144,7 +144,7 @@ emit_slug() {
       if [ "$rc" -ge 2 ]; then
         printf 'degr\tgrafo-check\t%s\n' "graph.sh --check saiu $rc"
       else
-        printf '%s\n' "$chk" | awk -F'\t' '$1=="ERROR"{e++} $1=="WARNING"{w++} $1=="INFO"{i++} END{printf "aviso\tgrafo\t%d\t%d\t%d\n", e, w, i}'
+        printf '%s\n' "$chk" | awk -F'\t' '$1=="ERROR"{e++; if ($3 ~ / \[concluida\]$/) ec++} $1=="WARNING"{w++; if ($3 ~ / \[legacy\]$/) wl++} $1=="INFO"{i++} END{printf "aviso\tgrafo\t%d\t%d\t%d\t%d\t%d\n", e, w, i, ec, wl}'
       fi
     fi
   fi
@@ -505,7 +505,11 @@ emit_all | awk -F'\t' '
   $1 == "pagu"   { agus = add(agus, "      {\"ts\":" q($2) ",\"origem\":" q($3) ",\"slug\":" q($4) ",\"aguarda\":" ($5 == "" ? "null" : q($5)) ",\"casa\":" q($6) ",\"casa_parada\":" ($8 == "1" ? "true" : "false") ",\"texto\":" q($7) "}"); next }
   $1 == "pabe"   { abes = add(abes, "      {\"ts\":" q($2) ",\"casa\":" q($3) ",\"slug\":" ($4 == "" ? "null" : q($4)) ",\"casa_parada\":" ($6 == "1" ? "true" : "false") ",\"texto\":" q($5) "}"); next }
   $1 == "soltas" { soltas = contagem($2,$3,$4,$5,$6,$7); next }
-  $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
+  $1 == "aviso" {
+    v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0)
+    if ($2 == "grafo") av_g = v ",\"error_concluida\":" ($6+0) ",\"warning_legado\":" ($7+0) "}"; else av_i = v "}"
+    next
+  }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
   $1 == "brief" { fecha_brief(); tem_brief = 1; b_arq = $2; b_sab = $3; b_st = $4; b_ab = $5; b_cp = $6; b_id = $7; b_tit = $8; b_dsc = $9; next }
   $1 == "fatia" { b_fila = b_fila (b_fila == "" ? "" : ",") "{\"n\":" q($2) ",\"slug\":" q($3) ",\"declarado\":" q($4) ",\"verificado\":" q($5) ",\"divergente\":" ($6 == "true" || $6 == "false" ? $6 : "null") "}"; next }

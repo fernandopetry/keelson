@@ -1,0 +1,1 @@
+ERROR	fr-sem-ac	FR-001-003 sem nenhum AC que o cubra na SPEC (specs/SPEC-001-lista.md)

@@ -68,7 +68,7 @@ Slug é todo diretório de `docs_root` com `specs/`, `plans/`, `tasks/`, `briefs
 | `plans` | lista | objeto de PLAN (§3.3) |
 | `tasks_sem_plan` | objeto | contagem (§3.3) das TASKs sem aresta `belongs-to` — as de brief avulso |
 | `briefs` | lista | objeto de BRIEF (§3.4) |
-| `avisos` | objeto | `{grafo, index}` — cada um `{error, warning, info}` com a contagem de achados; `grafo` é `null` quando o slug não tem artefato que o grafo leia |
+| `avisos` | objeto | `{grafo, index}` — cada um `{error, warning, info}` com a contagem de achados; o `grafo` traz ainda `error_concluida` (quantos dos `error` são de demanda já entregue — etiqueta `[concluida]` do `graph-contract.md` §3) e `warning_legado` (quantos dos `warning` são carência `[legacy]`): `error − error_concluida` é o que afeta trabalho aberto; `grafo` é `null` quando o slug não tem artefato que o grafo leia |
 | `degradacoes` | lista | fontes deste slug que falharam: `{fonte, motivo}` |
 
 `arquivo` é sempre relativo ao diretório do slug.

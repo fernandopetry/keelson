@@ -91,6 +91,13 @@ existência resolve no slug inteiro. Nó `DEC` nasce só de heading `### DEC-…
 estruturais de integridade (ciclo, referência, duplicidade) valem sempre — sempre
 foram ERROR nos validators.
 
+**Etiqueta `[concluida]`** (4.538): `ERROR` de `feat-sem-verificacao`, `fr-sem-ac`,
+`realiza-fora-cobertura`, `comp-realiza-fora-cobertura` e `ref-quebrada` sobre demanda já
+entregue — o PLAN está `Done` (nos dois primeiros: todo PLAN que referencia a SPEC) — sai
+com o sufixo `[concluida]`. **A severidade não muda**: o fecho de uma demanda continua
+reprovando. A etiqueta existe para o leitor separar dívida de demanda entregue de erro em
+trabalho aberto.
+
 **Degradação `[parse]`**: campo não-parseável (aviso `nao-parseavel`) que alimenta um
 check de **ausência** — `FRs/NFRs cobertos` → cobertura; `Realiza (FRs)` → cobertura;
 `Realiza` do COMP → mapeamento — rebaixa os achados de ausência daquele PLAN para

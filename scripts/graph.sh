@@ -754,6 +754,14 @@ cat > "$TMP/check.awk" <<'AWK'
 BEGIN { FS = "\t" }
 function mmm(id,   a, n) { n = split(id, a, "-"); return a[2] }
 function finding(sev, chk, det) { print sev "\t" chk "\t" det }
+# etiqueta [concluida] (4.538): ERROR em demanda já entregue — o PLAN está Done. A severidade
+# NÃO muda (o fecho de demanda nova continua reprovando); o leitor separa pela etiqueta.
+function fechp(p) { return (p != "" && status[p] ~ /^Done/) ? " [concluida]" : "" }
+function fechs(sp,   j, n) {
+  n = 0
+  for (j = 1; j <= SRN; j++) if (SRT[j] == sp) { if (status[SRF[j]] !~ /^Done/) return ""; n++ }
+  return n > 0 ? " [concluida]" : ""
+}
 function scope_of(f) {
   if (match(f, /PLAN-[0-9]+/)) return substr(f, RSTART + 5, RLENGTH - 5)
   if (match(f, /TASK-[0-9]+/)) return substr(f, RSTART + 5, RLENGTH - 5)
@@ -882,7 +890,7 @@ END {
     if (status["SPEC-" mmm(ft)] == "Done")
       finding("WARNING", "feat-sem-verificacao", det " [legacy]")
     else
-      finding("ERROR", "feat-sem-verificacao", det)
+      finding("ERROR", "feat-sem-verificacao", det fechs("SPEC-" mmm(ft)))
   }
 
   # ---- fr-sem-ac (todo stage — 4.153) ----
@@ -897,7 +905,7 @@ END {
     if (hit) continue
     det = fr " sem nenhum AC que o cubra na SPEC (" nodefile[fr] ")"
     if (status["SPEC-" mmm(fr)] == "Done") finding("WARNING", "fr-sem-ac", det " [legacy]")
-    else finding("ERROR", "fr-sem-ac", det)
+    else finding("ERROR", "fr-sem-ac", det fechs("SPEC-" mmm(fr)))
   }
 
   # ---- metrica-sem-veredito (todo stage — 4.99) ----
@@ -922,7 +930,7 @@ END {
     if (STAGE == "plan" && !(ET[i] in planside)) continue
     if (!inplan(EL[i])) continue
     if (!(ETO[i] in exist))
-      finding("ERROR", "ref-quebrada", EF[i] " -> " ETO[i] " nao existe no slug (" ET[i] ", " EL[i] ")")
+      finding("ERROR", "ref-quebrada", EF[i] " -> " ETO[i] " nao existe no slug (" ET[i] ", " EL[i] ")" ((EF[i] in planof) ? fechp(planof[EF[i]]) : ""))
   }
 
   # ---- ciclo-comp (Kahn sobre comp-dep) ----
@@ -1023,7 +1031,7 @@ END {
       if (!((p SUBSEP fr) in pcov)) {
         det = t " realiza " fr " que " p " nao cobre"
         if (sev_abs("ERROR", p, "cov") == "parse") finding("WARNING", "realiza-fora-cobertura", det " [parse]")
-        else finding("ERROR", "realiza-fora-cobertura", det)
+        else finding("ERROR", "realiza-fora-cobertura", det fechp(p))
       }
     }
 
@@ -1120,7 +1128,7 @@ END {
     if (!((p SUBSEP fr) in pcov)) {
       det = comp " realiza " fr " mas " p " nao o cobre"
       if (sev_abs("ERROR", p, "cov") == "parse") finding("WARNING", "comp-realiza-fora-cobertura", det " [parse]")
-      else finding("ERROR", "comp-realiza-fora-cobertura", det)
+      else finding("ERROR", "comp-realiza-fora-cobertura", det fechp(p))
     }
   }
   for (i = 1; i <= CPN; i++) {

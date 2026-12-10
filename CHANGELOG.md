@@ -25,6 +25,20 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.249.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.538.
+
+### Added
+- `graph.sh --check` tags an error found in an already delivered demand (its PLAN is `Done`)
+  with `[concluida]`. Severity and exit code are unchanged.
+- `state.sh --json`: `avisos.grafo` carries `error_concluida` and `warning_legado`, so a
+  reader can show debt of delivered demands apart from errors in open work.
+- `repair-artifacts.sh` removes bold from INDEX Status and Tasks cells when the plain value
+  is the right one.
+
 ## [0.248.1] — 2026-12-10
 
 Re-init: none

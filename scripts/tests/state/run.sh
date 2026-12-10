@@ -120,6 +120,7 @@ tem "estado: valor de outro sabor é outro" "$outv" '"sabor":"avulso","status":"
 
 nao_tem "diretório sem casa SDD não é slug" "$out" '"nao-e-slug"'
 tem "avisos do grafo contados"   "$out" '"avisos":{"grafo":{"error":'
+printf '%s' "$out" | grep -qE '"grafo":\{"error":[0-9]+,"warning":[0-9]+,"info":[0-9]+,"error_concluida":[0-9]+,"warning_legado":[0-9]+\}' && ok "avisos.grafo separa erro de demanda concluída e aviso legado" || bad "avisos.grafo separa erro de demanda concluída e aviso legado"
 tem "slug sem fonte de grafo: avisos.grafo null" "$out" '"avisos":{"grafo":null,"index":{'
 outnf="$(st "$R" --json)"
 tem "sem ficha: degradação declarada e docsRoot assumido" "$outnf" '{"fonte":"ficha"'

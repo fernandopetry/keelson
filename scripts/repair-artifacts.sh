@@ -50,7 +50,7 @@
 #                   Status foi consertado — só quando a célula traz o valor antigo do arquivo;
 #                   `Done (sugerido)` não é tocado
 #   index-tasks     célula Tasks (X/Y) do PLAN cuja TASK teve o Status consertado; nos demais
-#                   PLANs, só a palavra de estado repetida depois do valor (`9/9 ✅ Done` → `9/9 ✅`) —
+#                   PLANs, só o negrito (`**7/7 ✅**`) ou a palavra de estado repetida (`9/9 ✅ Done`) —
 #                   contagem que diverge fica com o index-check
 #
 # Saída (TSV, ordem estável):
@@ -348,6 +348,7 @@ BEGIN {
   while ((getline l < MAP) > 0) { split(l, m, "\t"); O[m[1]] = m[2]; OB[m[1]] = m[3]; N[m[1]] = m[4] }
   while ((getline l < CELLS) > 0) { split(l, m, "\t"); CELL[m[1]] = m[2] }
   while ((getline l < CHGF) > 0) CHG["PLAN-" l] = 1
+  while ((getline l < STVF) > 0) { split(l, m, "\t"); STV[m[1]] = m[2] }
   FS = "|"
 }
 /^## / { sec = trim(substr($0, 4)); stcol = 0; tkcol = 0; print; next }
@@ -369,12 +370,17 @@ BEGIN {
       c[stcol] = " " N[id] " "; ch = 1
     } else printf "LEFT\tindex-status\tINDEX.md:%d %s: c\303\251lula Status \"%s\" n\303\243o \303\251 o valor antigo do arquivo \342\200\224 n\303\243o tocada\n", FNR, id, cur > REPORT
   }
+  # negrito na célula Status: só quando, sem ele, a célula é o Status do arquivo
+  if (id != "" && !(id in N) && (id in STV) && stcol && trim(c[stcol]) != STV[id] && bare(c[stcol]) == STV[id]) {
+    printf "FIX\tindex-status\tINDEX.md:%d\t%s\t%s\n", FNR, trim(c[stcol]), STV[id] > REPORT
+    c[stcol] = " " STV[id] " "; ch = 1
+  }
   if (id != "" && (id in CELL) && tkcol) {
     cur = c[tkcol]; gsub(/\357\270\217/, "", cur); gsub(/[ \t]+/, " ", cur); cur = trim(cur)
     # PLAN sem TASK consertada: só tira texto a mais ("9/9 ✅ Done"); contagem que diverge
     # é achado do index-check, não conserto
     extra = ""; if (index(cur, CELL[id]) == 1) extra = trim(substr(cur, length(CELL[id]) + 1))
-    if (cur != CELL[id] && ((id in CHG) || extra ~ /^(Done|Conclu\303\255d[oa]|Concluid[oa]|Completo|OK)$/)) {
+    if (cur != CELL[id] && ((id in CHG) || bare(cur) == CELL[id] || extra ~ /^(Done|Conclu\303\255d[oa]|Concluid[oa]|Completo|OK)$/)) {
       printf "FIX\tindex-tasks\tINDEX.md:%d\t%s\t%s\n", FNR, cur, CELL[id] > REPORT
       c[tkcol] = " " CELL[id] " "; ch = 1
     }
@@ -498,8 +504,15 @@ repair_slug() { # $1 = dir do slug
   # ---- INDEX: células dos Status consertados (só com index-check sem achado novo) ----
   : > "$TMP/irep"; idxwrite=0; idxleft=0
   ictasks=""
-  [ -f "$work/INDEX.md" ] && ictasks="$(bash "$HERE/index-check.sh" "$work" 2>/dev/null | grep '	index-tasks-cell	')"
-  if [ -f "$work/INDEX.md" ] && { grep -q '^FIX	status-' "$TMP/report-all" 2>/dev/null || [ -n "$ictasks" ]; }; then
+  icstv=""
+  if [ -f "$work/INDEX.md" ]; then
+    icall="$(bash "$HERE/index-check.sh" "$work" 2>/dev/null)"
+    ictasks="$(printf '%s\n' "$icall" | grep '	index-tasks-cell	')"
+    icstv="$(printf '%s\n' "$icall" | grep '	index-status-verbatim	')"
+  fi
+  # "PLAN-001: coluna Status "**Done**" difere do Status do arquivo "Done"" → PLAN-001<TAB>Done
+  printf '%s\n' "$icstv" | sed -n 's/^[^	]*	[^	]*	\([A-Z]*-[0-9]*\): .* do arquivo "\(.*\)"$/\1	\2/p' > "$TMP/istv"
+  if [ -f "$work/INDEX.md" ] && { grep -q '^FIX	status-' "$TMP/report-all" 2>/dev/null || [ -n "$ictasks" ] || [ -s "$TMP/istv" ]; }; then
     awk -F'\t' '
       function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
       function val(l,   v, p) { v = substr(l, index(l, ":") + 1); p = index(v, " \302\267 **"); if (p > 0) v = substr(v, 1, p - 1); return trim(v) }
@@ -522,7 +535,7 @@ repair_slug() { # $1 = dir do slug
         if (p == 0) next
         v = substr($3, p + 21); q = index(v, "\""); if (q > 0) print id "\t" substr(v, 1, q - 1)
       }' > "$TMP/icells"
-    awk -v MAP="$TMP/imap" -v CELLS="$TMP/icells" -v CHGF="$TMP/ichg" -v REPORT="$TMP/irep" -f "$TMP/index.awk" "$work/INDEX.md" > "$TMP/index.new"
+    awk -v MAP="$TMP/imap" -v CELLS="$TMP/icells" -v CHGF="$TMP/ichg" -v STVF="$TMP/istv" -v REPORT="$TMP/irep" -f "$TMP/index.awk" "$work/INDEX.md" > "$TMP/index.new"
     [ -f "$TMP/irep" ] || : > "$TMP/irep"
     if grep -q '^FIX' "$TMP/irep"; then
       bash "$HERE/index-check.sh" "$work" 2>/dev/null | sort -u > "$TMP/ic1"

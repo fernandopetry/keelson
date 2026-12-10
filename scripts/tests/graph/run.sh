@@ -95,7 +95,10 @@ runcase status-closure-check     defeito-status-closure 0 defeito-status-closure
 # fr-sem-ac + plan-status-vs-tasks (decisão 4.153): FR sem AC na SPEC (ERROR; SPEC Done
 # → WARNING [legacy]) e PLAN Done com TASK aberta (WARNING). No --stage=plan só o
 # fr-sem-ac roda (o plan-status-vs-tasks é task-side)
+# 4.538: ERROR em demanda entregue (PLAN Done) sai com [concluida] e a MESMA severidade —
+# controle positivo aqui; o negativo é a concluida-controle (PLAN aberto: ERROR sem etiqueta)
 runcase estado-check             defeito-estado 1 defeito-estado--check.txt --check
+runcase concluida-controle       concluida-controle 1 concluida-controle--check.txt --check
 runcase estado-stage-plan        defeito-estado 1 defeito-estado--check-stage-plan.txt --check --stage=plan
 
 # Determinismo: duas execuções idênticas byte a byte (AC-001-001)

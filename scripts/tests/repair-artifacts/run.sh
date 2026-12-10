@@ -262,6 +262,19 @@ printf '# BRIEF-093: I\n\n**Tipo**: avulso\n**Status**: Implementado (aguarda co
 out="$(bash "$RA" "$S" 2>/dev/null)"
 tem "frontmatter: chave maiúscula e linha em negrito" "$out" "WOULD	status-cabecalho	briefs/BRIEF-092.md:3"
 tem "avulso Implementado vira Concluído" "$out" "briefs/BRIEF-093-i-avulso.md:4	**Status**: Implementado (aguarda commit)	**Status**: Concluído"
+# negrito nas células do INDEX: sai só quando, sem ele, a célula é o valor certo
+( cd "$TMP/n" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m pre-negrito ) >/dev/null 2>&1
+bash "$RA" "$S" --apply >/dev/null 2>&1
+( cd "$TMP/n" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m limpo ) >/dev/null 2>&1
+cel="$(awk -F'|' '/^\| PLAN-001 /{gsub(/^ +| +$/, "", $5); print $5}' "$S/INDEX.md")"
+stc="$(awk -F'|' '/^\| PLAN-001 /{gsub(/^ +| +$/, "", $6); print $6}' "$S/INDEX.md")"
+sed "s#| $cel | $stc |#| **$cel** | **$stc** |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+tem "negrito na célula Tasks sai" "$out" "WOULD	index-tasks	INDEX.md:"
+sed "s#| \*\*$cel\*\* |#| **99/99** |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+nao "negrito com contagem divergente fica" "$out" "index-tasks	INDEX.md"
+git -C "$TMP/n" checkout -q -- . 2>/dev/null
 # frontmatter sem heading logo depois: os campos ficam no lugar do bloco
 printf -- '---\nid: BRIEF-091\nstatus: Aceito\n---\n\n**Jira**: X-1\n\n# BRIEF-091: G\n' > "$S/briefs/BRIEF-091.md"
 bash "$RA" "$S" --apply --allow-dirty >/dev/null 2>&1
