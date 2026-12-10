@@ -140,6 +140,16 @@ T2="$FIX/tasks/TASK-001-002-login-invalido.md"
 sed 's/^- \*\*Depende de\*\*: TASK-001-001$/- **Depende de**: nenhuma/' "$T2" > "$TMP/new"
 bash "$HERE/../../edge-diff.sh" "$TMP/new" --old "$T2" 2>/dev/null | grep -q '^perdida' && ok "edge-diff acusa aresta perdida em arquivo de nome livre" || bad "edge-diff acusa aresta perdida em arquivo de nome livre"
 
+# ---------- saída é UTF-8 íntegro mesmo com campo longo acentuado cortado ----------
+mk "$TMP/u"; S="$TMP/u/docs/alfa"
+# dois deslocamentos: em um deles o corte de 77 bytes cai no meio de um caractere de 2 bytes
+longo="$(printf '\303\247%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40)"
+sub "$S/plans/PLAN-001-demo-auth.md" "s/^\(\*\*Realiza\*\*: FR-001-003; NFR-001-001\)\$/\1 a$longo/"
+sub "$S/plans/PLAN-001-demo-auth.md" "s/ existente\$/ existente $longo/"
+out="$(bash "$RA" "$S" 2>&1)"
+tem "campo longo acentuado fica em LEFT" "$out" "existente $(printf "\303\247")"
+if printf '%s\n' "$out" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then ok "saída é UTF-8 íntegro"; else bad "saída é UTF-8 íntegro"; fi
+
 # ---------- --all ----------
 mk "$TMP/m"; cp -R "$TMP/m/docs/alfa" "$TMP/m/docs/beta"; mkdir -p "$TMP/m/docs/_meta"
 out="$(bash "$RA" --all "$TMP/m/docs" 2>&1)"; rc=$?

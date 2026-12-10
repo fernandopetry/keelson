@@ -280,6 +280,7 @@ printf '{"docsRoot": "docs"}\n' > "$RP/keelson.config.json"
 printf '# Alfa\n\n## Riscos ativos\n\n| ID | Risco | Mitiga\303\247\303\243o | Origem |\n|----|-------|-----------|--------|\n| RISK-001-001 | Fila pode atrasar | medir no gate 10 | PLAN-001 |\n\n## Hist\303\263rico recente\n\n| x | y |\n' > "$DP/alfa/INDEX.md"
 printf '# BRIEF-001: A\n\n**Status**: aguardando-produto\n\n## Perguntas\n### Respondidas\n- **Q-01** \342\200\224 a? \302\267 **Resposta** (Diretor, 2026-12-01): sim\n### Pendentes a produto\n- **Q-02** `[bloqueia-n\303\272cleo]` \342\200\224 destrava: FR-1 \302\267 qual o limite? \302\267 **Resposta**: \342\200\224 (pendente desde 2026-12-02)\n- **Q-03** \342\200\224 qual a cor? \302\267 **Resposta**: \342\200\224\n\n## Riscos declarados\n- **Q-09** fora da se\303\247\303\243o\n' > "$DP/alfa/briefs/BRIEF-001.md"
 printf -- '---\nid: HANDOFF-2026-12-01-tela\nslug: alfa\nstatus: Pendente\n---\n\n### V1 \342\200\224 abre\n**Evid\303\252ncia**:\n\n### V2 \342\200\224 salva\n**Evid\303\252ncia**: \342\234\205 ok\n' > "$DP/alfa/handoffs/HANDOFF-2026-12-01-tela.md"
+printf -- '---\nid: HANDOFF-livre\nslug: alfa\nstatus: Pendente\n---\n\n## 1. Relato em formato livre\n' > "$DP/alfa/handoffs/HANDOFF-livre.md"
 printf '# DEBT\n\n- [ ] `abc1234` \302\267 2026-12-03 \302\267 branch `fix/x` \302\267 gates n\303\243o rodados: 1-7 \302\267 1 arquivo(s): a.php \302\267 sensivel: sim \302\267 janela: w (motivo: urgente)\n- [x] `def5678` \302\267 2026-12-01 \302\267 fechada\n' > "$DP/DEBT.md"
 LG="$HERE/../../ledger.sh"
 printf 'posso apagar a coluna legada?\n' | env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=pppp1111-pend bash "$LG" "$RP" append pendencia po alfa --aguarda diretor --ts "2026-12-04T10:00:00-0300" >/dev/null 2>&1
@@ -294,6 +295,7 @@ tem "pendências: dúvida sem data" "$outp" '"id":"Q-03","bloqueia_nucleo":false
 nao_tem "pendências: pergunta respondida fica fora" "$outp" '"id":"Q-01"'
 nao_tem "pendências: item fora da subseção fica fora" "$outp" '"id":"Q-09"'
 tem "pendências: handoff com contagem" "$outp" '"slug":"alfa","id":"HANDOFF-2026-12-01-tela","worktree":".","branch":null,"pendentes":1,"total":2}'
+tem "pendências: handoff sem item no formato → contagem null" "$outp" '"id":"HANDOFF-livre","worktree":".","branch":null,"pendentes":null,"total":null}'
 tem "pendências: dívida aberta de warroom" "$outp" '{"commit":"abc1234","data":"2026-12-03","sensivel":true,'
 nao_tem "pendências: dívida fechada fica fora" "$outp" 'def5678'
 tem "pendências: evento que aguarda o Diretor" "$outp" '"origem":"po","slug":"alfa","aguarda":"diretor","casa":'

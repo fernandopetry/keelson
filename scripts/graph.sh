@@ -89,10 +89,10 @@ trap 'rm -rf "$TMP"' EXIT
 #   warn nao-parseavel <arquivo> <campo> <trecho>
 #   index-wave  (do TASK-MMM-INDEX, só p/ index-desatualizado — 4.409: tabelas de cobertura são derivadas)
 cat > "$TMP/extract.awk" <<'AWK'
-function warnout(field, snippet) {
+function warnout(field, snippet,   n) {
   gsub(/\t/, " ", snippet)
   sub(/^[ \t]+/, "", snippet); sub(/[ \t]+$/, "", snippet)
-  if (length(snippet) > 80) snippet = substr(snippet, 1, 77) "..."
+  if (length(snippet) > 80) { n = 77; while (n > 1 && substr(snippet, n + 1, 1) ~ /[\200-\277]/) n--; snippet = substr(snippet, 1, n) "..." }
   print "warn\tnao-parseavel\t" FILENAME "\t" field "\t" snippet
 }
 function trimtok(t) {

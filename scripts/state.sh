@@ -471,7 +471,7 @@ emit_all | awk -F'\t' '
   $1 == "pendok" { pendok = 1; next }
   $1 == "risco"  { riscos = add(riscos, "      {\"slug\":" q($2) ",\"id\":" q($3) ",\"risco\":" q($4) ",\"mitigacao\":" q($5) ",\"origem\":" q($6) "}"); next }
   $1 == "duvida" { duvs = add(duvs, "      {\"slug\":" q($2) ",\"brief\":" q($3) ",\"id\":" q($4) ",\"bloqueia_nucleo\":" ($5+0 ? "true" : "false") ",\"desde\":" ($6 == "-" ? "null" : q($6)) ",\"texto\":" q($7) "}"); next }
-  $1 == "phand"  { hands = add(hands, "      {\"slug\":" q($2) ",\"id\":" q($3) ",\"worktree\":" q($4) ",\"branch\":" ($5 == "" || $5 == "-" ? "null" : q($5)) ",\"pendentes\":" ($6+0) ",\"total\":" ($7+0) "}"); next }
+  $1 == "phand"  { hands = add(hands, "      {\"slug\":" q($2) ",\"id\":" q($3) ",\"worktree\":" q($4) ",\"branch\":" ($5 == "" || $5 == "-" ? "null" : q($5)) ",\"pendentes\":" ($7+0 ? $6+0 : "null") ",\"total\":" ($7+0 ? $7+0 : "null") "}"); next }
   $1 == "pdiv"   { divs = add(divs, "      {\"commit\":" ($2 == "-" ? "null" : q($2)) ",\"data\":" ($3 == "-" ? "null" : q($3)) ",\"sensivel\":" ($4+0 ? "true" : "false") ",\"texto\":" q($5) "}"); next }
   $1 == "pagu"   { agus = add(agus, "      {\"ts\":" q($2) ",\"origem\":" q($3) ",\"slug\":" q($4) ",\"aguarda\":" ($5 == "" ? "null" : q($5)) ",\"casa\":" q($6) ",\"casa_parada\":" ($8 == "1" ? "true" : "false") ",\"texto\":" q($7) "}"); next }
   $1 == "pabe"   { abes = add(abes, "      {\"ts\":" q($2) ",\"casa\":" q($3) ",\"slug\":" ($4 == "" ? "null" : q($4)) ",\"casa_parada\":" ($6 == "1" ? "true" : "false") ",\"texto\":" q($5) "}"); next }

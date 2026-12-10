@@ -25,6 +25,19 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.244.1] — 2026-12-10
+
+Re-init: none
+
+Decision 4.532 (patch).
+
+### Fixed
+- `graph.sh` no longer cuts an accented character in half when it shortens the snippet of a
+  `nao-parseavel` warning, so its output — and the `LEFT` lines of `repair-artifacts.sh` — is
+  always valid UTF-8.
+- `state.sh --json`: a pending handoff written outside the `### V*` checklist format now reports
+  `pendentes` and `total` as `null` instead of `0`, which read as "nothing left to verify".
+
 ## [0.244.0] — 2026-12-10
 
 Re-init: none

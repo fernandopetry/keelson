@@ -209,7 +209,7 @@ projeto e sai inteira.
 |---|---|---|
 | `riscos` | `{slug, id, risco, mitigacao, origem}` | linhas da tabela `## Riscos ativos` do INDEX, células como escritas |
 | `duvidas_produto` | `{slug, brief, id, bloqueia_nucleo, desde, texto}` | itens de `### Pendentes a produto` do BRIEF; `desde` é a data de `pendente desde <data>` ou `null` |
-| `handoffs` | `{slug, id, worktree, branch, pendentes, total}` | handoffs de verificação com `status: Pendente`; `pendentes` de `total` itens sem evidência; `worktree` relativo à raiz (`.` = a própria) |
+| `handoffs` | `{slug, id, worktree, branch, pendentes, total}` | handoffs de verificação com `status: Pendente`; `pendentes` de `total` itens sem evidência — os dois `null` quando o handoff não tem item no formato do roteiro (segue pendente, sem contagem); `worktree` relativo à raiz (`.` = a própria) |
 | `dividas` | `{commit, data, sensivel, texto}` | linhas abertas do `DEBT.md` — commit feito em janela de warroom ainda sem verificação |
 | `aguardando` | `{ts, origem, slug, aguarda, casa, casa_parada, texto}` | eventos `pendencia` ainda ativos no ledger desta máquina; `aguarda` é `diretor` · `produto` · `time` ou `null` (não declarado) |
 | `perguntas_abertas` | `{ts, casa, slug, casa_parada, texto}` | sessão parada numa pergunta estruturada ao humano, ainda sem resposta |
