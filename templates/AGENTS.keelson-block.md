@@ -77,13 +77,18 @@
   **não puxa o ciclo**: cada um devolve a sua tarefa e para; a orquestração é sempre do
   Tech Lead, e — **regra deste modo, nunca do ciclo** — commit só a pedido do Diretor
   (no ciclo o commit por TASK é do time: o `developer` commita a implementação e a
-  closure commita o fecho da task; decisão 4.91). Só o trivial não-comportamental (typo de
-  comentário/doc) pode ser inline, declarado — **sem brief e sem card** — e trivial tem
+  closure commita o fecho da task; decisão 4.91). Só o trivial não-comportamental (typo, copy,
+  cor, espaçamento) pode ser inline, declarado — **sem brief e sem card** — e trivial tem
   **teste, antes de despachar** (decisão 4.205): o diff **introduz ou propaga
   campo/contrato através de uma fronteira de camada** (consulta/coluna nova, campo novo
   atravessando um serviço, tipo novo na outra ponta)? Então **não é trivial, por menor
   que pareça** — o brief nasce antes do código, nunca depois que o review aponta a
-  ausência. No **primeiro
+  ausência. Mudança **só do ambiente local** (4.533) — arquivo que nunca chega a deploy:
+  configuração de container ou servidor de desenvolvimento, script de dev — também vai
+  sem brief e sem card: gate do `code-reviewer` e 1 linha no `## Histórico recente` do
+  INDEX do slug que a motivou; tocou arquivo que vai a deploy → a régua acima vale.
+  **Pedido que continua um avulso do slug é iteração dele, nunca brief novo** (4.533 —
+  regra e comando no `index-contract.md`, ciclo de vida do avulso). No **primeiro
   turno** da mudança, declare **quem escreve o código** (qual agent — ou por que será
   inline) **e sob qual card** (decisão 4.86): o Diretor citou uma key do tracker → ela
   vai na linha `**Jira**:` do brief e **nenhum card novo é criado**; sem key, com

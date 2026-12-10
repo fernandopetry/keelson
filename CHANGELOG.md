@@ -25,6 +25,30 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.245.0] — 2026-12-10
+
+Re-init: required
+
+Decision 4.533.
+
+### Added
+- `next-id.sh <slug> open-avulsos` lists the standalone briefs a new request can continue:
+  `OPEN` (still open) and `PENDING` (concluded, commit pending). `alloc` repeats the list on
+  stderr; its stdout is still only the number.
+
+### Changed
+- A request that picks up the problem of a listed standalone brief is an iteration of that
+  brief — same file, same tracker card — instead of a new brief. A concluded brief whose
+  commit is still pending is reopened.
+- `/keelson:auto`: a new request from the Director in the middle of a run is classified on its
+  own (fits the running PLAN, continues a standalone brief, or independent and done between
+  waves). It no longer falls into the formal protocol just because the slug has an active PLAN.
+- A standalone change whose code belongs to no slug lives in a slug named after the mechanism,
+  not in whichever slug the session was working on.
+- On-demand mode: the trivial list in the injected block now matches the rigor table (typo,
+  copy, colour, spacing), and a change that only touches the local environment — a file that
+  never ships — needs no brief and no card.
+
 ## [0.244.1] — 2026-12-10
 
 Re-init: none

@@ -211,6 +211,16 @@ da Story `standalone` no tracker (protocolo Jira §7). Esqueleto literal:
   o `Concluído`: o campo diz que o trabalho fechou, o commit é ato do Diretor.
 - O valor vai nu: ressalva, data e "aguarda X" moram no `## Execução` ou no Histórico
   recente do INDEX.
+- **Continuação não abre outro avulso (4.533)**: antes de criar um avulso, rode
+  `bash "${CLAUDE_PLUGIN_ROOT}/scripts/next-id.sh" <dir-do-slug> open-avulsos`. Pedido que
+  retoma o problema de um brief listado — mesmo sintoma, ou o conserto anterior não
+  bastou — é **iteração dele**: o pedido entra verbatim e datado no
+  `## Pedido como dito`, o `## Critério de aceite` cresce e o trabalho segue sob o
+  mesmo card.
+- **`PENDING` reabre**: brief `Concluído` com `Commit: pendente` que recebe a iteração
+  volta a `Aberto`. Avulso já commitado não reabre — brief novo, citando o anterior.
+- Brief novo com avulso listado declara o motivo na interpretação ("não continua o
+  BRIEF-MMM porque…").
 
 **`## Cronologia` no avulso (decisão 4.382)**: o brief avulso nasce sem a seção; a
 primeira pausa (`/keelson:pause`) a cria no fim do arquivo, aditiva, só para as linhas
@@ -232,8 +242,10 @@ um diff → sem TASK; repartível em pedaços independentes → TASKs, cada uma 
 `**Brief**: BRIEF-MMM` no lugar de `**Pertence a**:` (âncora polimórfica — o grafo
 verifica a referência e a forma: `task-brief` e `brief-sem-criterio` no
 `graph-contract.md`). Avulso que acumular decisão técnica ou tocar contrato no meio do
-caminho **para e promove** (vira SPEC/ciclo), declarando. O trivial inline (4.75)
-continua sem brief — com **teste operacional pré-despacho** (decisão 4.205): o diff
+caminho **para e promove** (vira SPEC/ciclo), declarando. O trivial inline (4.75 — a
+linha *Trivial* da tabela de rigor do `guidelines/core/WORKFLOW.md`: typo, copy, cor,
+espaçamento) continua sem brief, como a mudança só do ambiente local (4.533 — regra no
+bloco keelson do `AGENTS.md`) — com **teste operacional pré-despacho** (decisão 4.205): o diff
 **introduz ou propaga campo/contrato através de uma fronteira de camada ou componente**
 (coluna/consulta nova, campo novo atravessando um serviço ou caso de uso, tipo/prop novo
 no consumidor da outra ponta)? → **não é trivial, por menor que pareça** — o brief nasce
@@ -259,6 +271,11 @@ mecanismo comum, o do efeito observável principal; empate genuíno → qualquer
 nunca cópia; `## Avulsas` existe só no slug-morada. TASKs do brief vivem **no slug do
 brief**: a âncora `**Brief**:` não cruza slug — o grafo opera por diretório, e âncora
 cross-slug reprova como `ref-quebrada` por design.
+
+**Sem slug dono (4.533)**: o código que realiza a mudança não pertence a slug algum
+(mecanismo de toda a aplicação, script de build) → a morada é um slug com o nome do
+mecanismo, pela regra de slug da Etapa 0.2 do `/keelson:specify`, proposto na
+interpretação — nunca o slug ativo da sessão: proximidade de sessão não é domínio.
 
 **Forja do BRIEF — pré-estados e seções aditivas (decisão 4.102)**: o BRIEF pareado
 pode nascer **antes** da SPEC, pela forja (`/keelson:brief`, estágio opcional

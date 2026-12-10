@@ -54,6 +54,14 @@ não avulso. A porta de entrada você escolhe declarando a intenção junto do p
 (*"ajuste pontual"*, *"sem ciclo"*); a promoção pela regra de corte, quando acontece,
 vem sempre declarada com motivo.
 
+**E quando o mesmo problema volta?** Se você pede de novo algo que um brief avulso do
+slug já tratava — o conserto não bastou, o sintoma continua —, o keelson **continua o
+mesmo brief** em vez de abrir outro: o seu pedido novo entra nele com a data, o critério
+de aceite cresce e o card no quadro é o mesmo. Um brief já concluído mas ainda sem commit
+é reaberto; depois do commit, nasce um brief novo que cita o anterior. Mudança que só
+toca o seu ambiente local — um arquivo que nunca vai a deploy — não ganha brief nem card:
+é revisada e fica registrada em uma linha no histórico do INDEX.
+
 **A SPEC também declara o que sustenta e como se prova** (decisões 4.96–4.101). Cada
 premissa carrega um **selo de evidência** (`crença · anedota · entrevistas · medido`) —
 o selo nunca bloqueia; ele expõe a aposta para a crítica de mérito (aposta de **valor**

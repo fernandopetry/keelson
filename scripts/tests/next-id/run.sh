@@ -117,6 +117,23 @@ EOF
 touch "$S4/briefs/BRIEF-001.md"
 check pareamento-limpo 0 "" -- "$S4" --check
 
+# --- open-avulsos: o que um pedido novo continua em vez de abrir outro ---
+S5="$TMP/avulsos"; mkdir -p "$S5/briefs"
+printf '# BRIEF-002: menu some no mobile\n\n**Status**: Aberto\n' > "$S5/briefs/BRIEF-002-menu-avulso.md"
+printf '# BRIEF-003: cache local\n\n**Status**: Concluído\n\n## Execução\n- **Commit**: pendente — commit é ato do Diretor\n' > "$S5/briefs/BRIEF-003-cache-avulso.md"
+printf '# BRIEF-004: fechado\n\n**Status**: Concluído\n\n## Execução\n- **Commit**: abc1234\n' > "$S5/briefs/BRIEF-004-fechado-avulso.md"
+printf '# BRIEF-005: pareado\n\n**Status**: Emitido\n' > "$S5/briefs/BRIEF-005.md"
+printf '# BRIEF-006: sem negrito\n\nStatus: Aberto\n' > "$S5/briefs/BRIEF-006-x-avulso.md"
+check open-avulsos-lista 0 "$(printf 'OPEN\tBRIEF-002\tBRIEF-002: menu some no mobile\nPENDING\tBRIEF-003\tBRIEF-003: cache local')" -- "$S5" open-avulsos
+check open-avulsos-vazio 0 "" -- "$S1" open-avulsos
+check alloc-stdout-so-o-numero 0 "007" -- "$S5" alloc
+total=$((total + 1))
+if [ "$(bash "$NEXTID" "$S5" alloc 2>&1 >/dev/null | grep -c '^OPEN	BRIEF-002\|^PENDING	BRIEF-003')" -eq 2 ]; then echo "ok   alloc-avisa-no-stderr"
+else echo "FAIL alloc-avisa-no-stderr"; fail=$((fail + 1)); fi
+total=$((total + 1))
+if [ -z "$(bash "$NEXTID" "$S1" alloc 2>&1 >/dev/null)" ]; then echo "ok   alloc-stderr-vazio-sem-avulso"
+else echo "FAIL alloc-stderr-vazio-sem-avulso"; fail=$((fail + 1)); fi
+
 # --- uso incorreto ---
 total=$((total + 1))
 bash "$NEXTID" "$TMP/nao-existe" alloc >/dev/null 2>&1

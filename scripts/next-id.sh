@@ -4,6 +4,7 @@
 # Uso: next-id.sh <dir-do-slug> alloc
 #      next-id.sh <dir-do-slug> task <MMM>
 #      next-id.sh <dir-do-slug> --check
+#      next-id.sh <dir-do-slug> open-avulsos
 #
 #   alloc        próximo número do ALOCADOR ÚNICO do slug (index-contract.md, 4.86):
 #                max(todos os NNN/MMM já usados em specs/, plans/, briefs/ numerados
@@ -14,6 +15,12 @@
 #                **Brief**: BRIEF-KKK com KKK ≠ NNN da própria SPEC, ou apontando
 #                BRIEF sem arquivo. Saída: SEVERIDADE<TAB>check<TAB>detalhe (formato
 #                do graph.sh); catálogo só tem WARNING — nunca reprova.
+#   open-avulsos briefs avulsos do slug que um pedido novo CONTINUA em vez de abrir
+#                outro (index-contract.md, ciclo de vida do avulso): uma linha
+#                ESTADO<TAB>BRIEF-MMM<TAB>título por brief — OPEN = `Aberto`;
+#                PENDING = `Concluído` com `**Commit**: pendente` no arquivo. Vazio
+#                quando não há nenhum. O `alloc` repete as mesmas linhas no STDERR
+#                (o stdout dele segue sendo só o número).
 #
 # Regras herdadas do contrato: buraco de numeração NÃO é defeito e nunca se preenche
 # (max+1, jamais o menor livre — graph-contract §4.1); arquivo existente nunca se
@@ -27,7 +34,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; }
 
 DIR="${1:-}"
 [ -n "$DIR" ] || { usage >&2; exit 2; }
@@ -62,9 +69,32 @@ scan() { # $1 = glob-dir, $2 = prefixo
   return 0
 }
 
+# Status lido como o state.sh lê: 1ª linha `**Status**:` do arquivo, valor nu.
+open_avulsos() {
+  for f in "$DIR"/briefs/BRIEF-*-avulso.md; do
+    [ -f "$f" ] || continue
+    n="$(numof "$(basename "$f")" BRIEF)" || continue
+    st="$(sed -n 's/^\*\*Status\*\*:[[:space:]]*//p' "$f" | sed -n 1p | sed 's/[[:space:]]*$//')"
+    case "$st" in
+      Aberto) est=OPEN ;;
+      "Concluído") grep -q '^[-* ]*\*\*Commit\*\*:[[:space:]]*pendente' "$f" || continue; est=PENDING ;;
+      *) continue ;;
+    esac
+    t="$(sed -n 's/^# *//p' "$f" | sed -n 1p | tr '\t' ' ')"
+    printf '%s\tBRIEF-%s\t%s\n' "$est" "$n" "$t"
+  done
+  return 0
+}
+
 case "$ACTION" in
+  open-avulsos)
+    [ $# -eq 0 ] || die2 "open-avulsos não recebe argumentos extras."
+    open_avulsos
+    exit 0 ;;
+
   alloc)
     [ $# -eq 0 ] || die2 "alloc não recebe argumentos extras."
+    open_avulsos >&2
     scan "$DIR/specs" SPEC
     scan "$DIR/plans" PLAN
     scan "$DIR/briefs" BRIEF
@@ -115,5 +145,5 @@ case "$ACTION" in
     done
     exit 0 ;;
 
-  *) die2 "ação desconhecida: $ACTION (use alloc, task <MMM> ou --check)" ;;
+  *) die2 "ação desconhecida: $ACTION (use alloc, task <MMM>, --check ou open-avulsos)" ;;
 esac

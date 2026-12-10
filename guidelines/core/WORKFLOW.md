@@ -102,6 +102,10 @@ Aplicado em rigor **proporcional ao risco** da mudança:
 camadas continua sendo "bug/refactor pequeno" — roteie pela **calibração de esforço**
 (complexidade × risco), não pela contagem de arquivos.
 
+**"Slug com PLAN ativo" classifica a demanda da largada** (4.533). Pedido novo do
+Diretor no meio de um run do `/keelson:auto` é classificado à parte, pela regra do
+comando — cabe no PLAN, continua um avulso ou é independente.
+
 ### Os quality gates (proporcionais)
 
 1. ACs cobertos por teste
