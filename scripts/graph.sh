@@ -108,6 +108,8 @@ function parselist(val, typere,   n, i, t, arr, low) {
   if (val == "") return 1
   low = tolower(trimtok(val))
   if (low == "nenhuma" || low == "nenhum" || low == "-" || low == "n/a") return 1
+  # o parentético sai antes do corte por vírgula: "ID (nota, com vírgula)" é um token só
+  gsub(/[ \t]*\([^()]*\)/, "", val)
   n = split(val, arr, ",")
   for (i = 1; i <= n; i++) {
     t = trimtok(arr[i])
@@ -120,6 +122,38 @@ function parselist(val, typere,   n, i, t, arr, low) {
     TN++; TOK[TN] = t
   }
   return 1
+}
+# resto do rótulo de cobertura: o que vem depois do "**" de fecho, sem o parentético
+# de qualificação e sem o ":" — "**FRs cobertos parcialmente** (nota): A, B" → "A, B"
+function coverrest(line,   s, p) {
+  s = substr(line, 3); p = index(s, "**")
+  if (p == 0) return ""
+  s = substr(s, p + 2)
+  sub(/^[ \t]*\([^)]*\)/, "", s); sub(/^[ \t]*:/, "", s)
+  sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s)
+  return s
+}
+# lista inline de cobertura: fecha (emite) ou fica aberta quando a linha termina em vírgula
+function coverinline(v, kind) {
+  if (v ~ /,$/) { covpend = v; covpendk = kind; covermode = ""; return }
+  listedges("plan-covers", NDI[cur_nd], v, (kind == "fr" ? "^FR-[0-9]+-[0-9]+$" : "^NFR-[0-9]+-[0-9]+$"), (kind == "fr" ? "FRs cobertos" : "NFRs cobertos"))
+  covermode = ""
+}
+function coverflush() {
+  if (covpend == "") return
+  listedges("plan-covers", NDI[cur_nd], covpend, (covpendk == "fr" ? "^FR-[0-9]+-[0-9]+$" : "^NFR-[0-9]+-[0-9]+$"), (covpendk == "fr" ? "FRs cobertos" : "NFRs cobertos"))
+  covpend = ""
+}
+# declaração sem o "- " é forma do acervo, lida só com a marca de declaração — prioridade no
+# FR/NFR ("**FR-001-001** [MUST] …"), "(cobre …)" no AC — e nunca como segunda declaração do mesmo arquivo: linha em
+# negrito que só cita o ID (nota de revisão) não é requisito. Devolve 1 = pular a linha.
+function loosedecl(line, id) {
+  if (id == "") return 1
+  if (line ~ /^- /) { DECL[id] = 1; return 0 }
+  if (line !~ /^\*\*N?FR-[0-9]+-[0-9]+\*\*[ \t]*\[[A-Z]/ && line !~ /^\*\*AC-[0-9]+-[0-9]+\*\*[ \t]*\(cobre /) return 1
+  if (id in DECL) return 1
+  DECL[id] = 1
+  return 0
 }
 function fieldrest(line,   p) {
   p = index(line, ":")
@@ -188,6 +222,8 @@ FNR == 1 {
   else if (FILENAME ~ /(^|\/)plans\//)       ftype = "P"
   else if (FILENAME ~ /(^|\/)tasks\//)       ftype = "T"
   else if (FILENAME ~ /(^|\/)briefs\//)      ftype = "B"
+  coverflush()
+  split("", DECL)
   cur_feat = ""; cur_comp = ""; cur_nd = 0; sect = ""; covermode = ""; curwave = ""
   cur_task = ""; warned_headless = 0
   fmmm = ""
@@ -235,18 +271,21 @@ ftype == "S" && cur_spec_nd > 0 && line ~ /^\*\*Fonte de medi[^*]*\*\*[ \t]*:/ {
 ftype == "S" && cur_spec_nd > 0 && line ~ /^\*\*Veredito de m[^*]*\*\*[ \t]*:/ {
   NVERD[cur_spec_nd] = 1; next
 }
-ftype == "S" && line ~ /^- \*\*FR-[0-9]+-[0-9]+\*\*/ {
+ftype == "S" && line ~ /^(- )?\*\*FR-[0-9]+-[0-9]+\*\*/ {
   id = grabid(line, "FR-[0-9]+-[0-9]+")
+  if (loosedecl(line, id)) next
   if (id != "") { n = node("FR", id); NTITLE[n] = bullettitle(line, id); if (cur_feat != "") edge("feat-of", id, cur_feat) }
   next
 }
-ftype == "S" && line ~ /^- \*\*NFR-[0-9]+-[0-9]+\*\*/ {
+ftype == "S" && line ~ /^(- )?\*\*NFR-[0-9]+-[0-9]+\*\*/ {
   id = grabid(line, "NFR-[0-9]+-[0-9]+")
+  if (loosedecl(line, id)) next
   if (id != "") { n = node("NFR", id); NTITLE[n] = bullettitle(line, id) }
   next
 }
-ftype == "S" && line ~ /^- \*\*AC-[0-9]+-[0-9]+\*\*/ {
+ftype == "S" && line ~ /^(- )?\*\*AC-[0-9]+-[0-9]+\*\*/ {
   id = grabid(line, "AC-[0-9]+-[0-9]+")
+  if (loosedecl(line, id)) next
   if (id == "") next
   node("AC", id)
   ci = index(line, "(cobre")
@@ -265,6 +304,16 @@ ftype == "P" && line ~ /^# PLAN-[0-9]+/ {
   if (id != "") { cur_nd = node("PLAN", id); NTITLE[cur_nd] = headingtitle(line, id) }
   next
 }
+# lista inline de cobertura que continua na linha seguinte (a anterior terminou em vírgula)
+ftype == "P" && covpend != "" {
+  if (line ~ /^[ \t]*N?FR-[0-9]+-[0-9]+/) {
+    v = line; sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
+    covpend = covpend " " v
+    if (v !~ /,$/) coverflush()
+    next
+  }
+  coverflush()
+}
 ftype == "P" && line ~ /^## / {
   cur_comp = ""; covermode = ""
   # §7 "Mapeamento FR -> componente" deixou de ser fonte (4.409): a aresta FR<->COMP
@@ -281,16 +330,18 @@ ftype == "P" && line ~ /^\*\*SPEC referenciada\*\*[ \t]*:/ {
   if (id != "") listedges("spec-ref", id, fieldrest(line), "^SPEC-[0-9]+$", "SPEC referenciada")
   next
 }
-ftype == "P" && sect == "cob" && line ~ /^\*\*FRs cobertos\*\*/  {
-  v = fieldrest(line); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
+# o rótulo aceita o qualificador do acervo ("integralmente", "parcialmente", "totalmente"):
+# cobertura parcial declarada é cobertura
+ftype == "P" && sect == "cob" && line ~ /^\*\*FRs cobertos( (integralmente|parcialmente|totalmente))?\*\*/  {
+  v = coverrest(line)
   # forma inline ("**FRs cobertos**: FR-001-001, FR-001-002") é sintaxe canônica §1
-  if (v != "") { listedges("plan-covers", NDI[cur_nd], v, "^FR-[0-9]+-[0-9]+$", "FRs cobertos"); covermode = "" }
+  if (v != "") coverinline(v, "fr")
   else covermode = "fr"
   next
 }
-ftype == "P" && sect == "cob" && line ~ /^\*\*NFRs cobertos\*\*/ {
-  v = fieldrest(line); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
-  if (v != "") { listedges("plan-covers", NDI[cur_nd], v, "^NFR-[0-9]+-[0-9]+$", "NFRs cobertos"); covermode = "" }
+ftype == "P" && sect == "cob" && line ~ /^\*\*NFRs cobertos( (integralmente|parcialmente|totalmente))?\*\*/ {
+  v = coverrest(line)
+  if (v != "") coverinline(v, "nfr")
   else covermode = "nfr"
   next
 }
@@ -305,18 +356,22 @@ ftype == "P" && sect == "cob" && covermode != "" && line ~ /^- / {
     listedges("plan-covers", NDI[cur_nd], v, (covermode == "fr" ? "^FR-[0-9]+-[0-9]+$" : "^NFR-[0-9]+-[0-9]+$"), (covermode == "fr" ? "FRs cobertos" : "NFRs cobertos"))
     next
   }
+  # segundo ID fora de parênteses no mesmo bullet (faixa "A a B", "A e B"): cortar no 1º
+  # espaço leria só o primeiro e as carências virariam ERROR falso — degrada com aviso
+  w = v; gsub(/\([^()]*\)/, "", w); sub(/^[^ \t]+/, "", w)
+  if (w ~ /N?FR-[0-9]+-[0-9]+/) { warnout((covermode == "fr" ? "FRs cobertos" : "NFRs cobertos"), line); next }
   sub(/[ \t].*$/, "", v)
   if (covermode == "fr" && v ~ /^FR-[0-9]+-[0-9]+$/)        edge("plan-covers", NDI[cur_nd], v)
   else if (covermode == "nfr" && v ~ /^NFR-[0-9]+-[0-9]+$/) edge("plan-covers", NDI[cur_nd], v)
   else warnout((covermode == "fr" ? "FRs cobertos" : "NFRs cobertos"), line)
   next
 }
-ftype == "P" && line ~ /^### COMP-[0-9]+-[0-9]+/ {
+ftype == "P" && line ~ /^####? COMP-[0-9]+-[0-9]+/ {
   id = grabid(line, "COMP-[0-9]+-[0-9]+")
   if (id != "") { n = node("COMP", id); NTITLE[n] = headingtitle(line, id); cur_comp = id }
   next
 }
-ftype == "P" && line ~ /^### DEC-[0-9]+-[0-9]+/ {
+ftype == "P" && line ~ /^####? DEC-[0-9]+-[0-9]+/ {
   id = grabid(line, "DEC-[0-9]+-[0-9]+")
   if (id != "") { n = node("DEC", id); NTITLE[n] = headingtitle(line, id) }
   cur_comp = ""
@@ -376,7 +431,7 @@ ftype == "T" && cur_task != "" && line ~ /^\*\*Brief\*\*[ \t]*:/ {
   listedges("task-brief", cur_task, fieldrest(line), "^BRIEF-[0-9]+$", "Brief"); next
 }
 ftype == "T" && cur_task != "" && line ~ /^\*\*Realiza \(FRs\)\*\*[ \t]*:/ {
-  listedges("realiza", cur_task, fieldrest(line), "^FR-[0-9]+-[0-9]+$", "Realiza (FRs)"); next
+  listedges("realiza", cur_task, fieldrest(line), "^(FR|NFR)-[0-9]+-[0-9]+$", "Realiza (FRs)"); next
 }
 ftype == "T" && cur_task != "" && line ~ /^\*\*AC violado\*\*[ \t]*:/ {
   listedges("violates", cur_task, fieldrest(line), "^AC-[0-9]+-[0-9]+$", "AC violado"); next
@@ -459,6 +514,7 @@ ftype == "I" && sect == "wave" && curwave != "" && line ~ /TASK-[0-9]+-[0-9]+/ &
 }
 
 END {
+  coverflush()
   for (i = 1; i <= ND; i++) {
     a = ""
     if (i in NWAVE) a = "wave=" NWAVE[i]

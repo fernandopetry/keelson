@@ -441,7 +441,7 @@ sect == "cob" {
     v = line; sub(/^[^:]*:/, "", v)
     if (trim(v) != "") temSpecRef = 1
   }
-  if (line ~ /^\*\*FRs cobertos\*\*/) {
+  if (line ~ /^\*\*FRs cobertos( (integralmente|parcialmente|totalmente))?\*\*/) {
     v = line; sub(/^[^:]*:/, "", v)
     if (trim(v) != "") temFR = 1
     frmode = 1
@@ -868,7 +868,7 @@ lint_dir_cross() { # $1 = dir do slug
     b="$(basename "$f")"
     awk -v FILE="$b" '
       /^## / { on = ($0 ~ /^## Cobertura/) ? 1 : 0; frmode = 0 }
-      on && /^\*\*FRs cobertos\*\*/ {
+      on && /^\*\*FRs cobertos( (integralmente|parcialmente|totalmente))?\*\*/ {
         v = $0; sub(/^[^:]*:/, "", v)
         # fronteira a esquerda: NFR-x-y nunca conta como FR-x-y (awk POSIX sem \b — 4.254)
         while (match(v, /(^|[^A-Za-z0-9])FR-[0-9]+-[0-9]+/)) {

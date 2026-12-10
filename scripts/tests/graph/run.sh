@@ -69,6 +69,12 @@ runcase feat-verificacao-check   defeito-feat-verificacao 1 defeito-feat-verific
 # variação inócua — as arestas plan-covers saem inteiras e o --check fica limpo
 runcase bullet-lista-check       tolerancia-bullet-lista 0 tolerancia-bullet-lista--check.txt --check
 runcase bullet-lista-tsv         tolerancia-bullet-lista 0 tolerancia-bullet-lista--tsv.txt   --format=tsv
+# formas do acervo lidas sem ERROR falso (4.536): FR/NFR/AC sem "- " com a marca de
+# declaração, "#### COMP", rótulo de cobertura qualificado, lista inline que continua na
+# linha seguinte, "ID (nota, com vírgula)"; faixa em bullet de cobertura degrada com aviso.
+# Controles: nota em negrito que cita ID não vira nó nem duplicata
+runcase formas-acervo-check      tolerancia-formas-acervo 0 tolerancia-formas-acervo--check.txt --check
+runcase formas-acervo-tsv        tolerancia-formas-acervo 0 tolerancia-formas-acervo--tsv.txt   --format=tsv
 # --plan aceita MMM sem zero-padding (mesmo resultado do padded)
 runcase cobertura-plan-1         defeito-cobertura  1 defeito-cobertura--check-plan.txt --check --plan 1
 runcase cobertura-tables-plan-1  defeito-cobertura  0 defeito-cobertura--tables-plan.txt --format=tables --plan 1

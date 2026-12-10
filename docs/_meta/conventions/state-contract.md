@@ -96,12 +96,15 @@ execução continua `pronto` — o andamento está em `tasks`, nas waves e em `r
 
 | Campo | Tipo | Conteúdo |
 |---|---|---|
+| `id` | string | `BRIEF-NNN` do nome do arquivo; no `epico`, o nome do arquivo sem a extensão (o épico não tem número) |
+| `titulo` | string ou `null` | texto do H1 depois do ID; `null` sem H1 |
 | `arquivo` | string | caminho relativo ao slug |
 | `sabor` | string | `formal` · `avulso` · `epico` — pelo nome do arquivo (dono: `index-contract.md`) |
 | `status` | string | verbatim do cabeçalho; vazio se ausente. Cada sabor tem vocabulário próprio (`index-contract.md`) |
 | `estado` | string | o `status` no vocabulário único do §3.3, pela tabela do sabor |
 | `pausas_abertas` | inteiro ou `null` | pausas sem retomada marcada na Cronologia; `null` quando a leitura degradou |
-| `commit_pendente` | booleano | só no `avulso`: o brief traz `**Commit**: pendente` (a mesma leitura do `next-id.sh open-avulsos`). Avulso `concluido` com `false` é trabalho encerrado — o leitor pode recolhê-lo; com `true`, ainda espera o commit do Diretor |
+| `commit_pendente` | booleano | só no `avulso`: o brief traz `**Commit**: pendente` **e** ainda não foi commitado nesse estado (`git status` do arquivo não vazio; fora de git vale só o texto) — a mesma leitura do `next-id.sh open-avulsos` (4.536). Avulso `concluido` com `false` é trabalho encerrado — o leitor pode recolhê-lo; com `true`, ainda espera o commit do Diretor |
+| `dias_sem_commit` | inteiro ou `null` | só no `avulso` com Status `Aberto`: dias desde o último commit que mexeu no conteúdo do brief (commit de até 3 linhas — acerto de Status — não conta; sem nenhum maior, vale o mais antigo); `null` nos demais, fora de git ou sem commit. Avulso aberto há muitos dias sem commit costuma ser trabalho entregue cujo brief ninguém fechou — o leitor o mostra como parado, não como ativo; quem encerra é o `/keelson:repair`, com o OK do Diretor |
 | `fila` | lista | só no `epico`: `{n, slug, declarado, verificado, divergente}` por fatia — `declarado` é o que a fila diz, verbatim (pode trazer data ou caminho entre parênteses); `verificado` é o que os artefatos filhos provam (`-` = não verificável); `divergente` é o veredito do `epic-state.sh` (4.529): `true`/`false` na fatia `em ciclo` conferida contra os artefatos, `null` nas demais — o leitor usa este campo e nunca compara os dois textos |
 
 ### §3.5. Run
@@ -235,7 +238,7 @@ projeto e sai inteira.
 |---|---|---|
 | `docs_root` | `ficha.sh --get docsRoot` | ficha do projeto |
 | `specs`, `plans`, contagens, waves | `graph.sh --format=tsv` | `graph-contract.md` |
-| `titulo` | H1 do `INDEX.md`, da SPEC e do PLAN, lido pelo próprio `state.sh` | `index-contract.md` (forma do H1 de cada artefato) |
+| `titulo` | H1 do `INDEX.md`, da SPEC, do PLAN e do BRIEF, lido pelo próprio `state.sh` | `index-contract.md` (forma do H1 de cada artefato) |
 | `estado` | tradução do `status` no `state.sh` | `index-contract.md` ("Estado normalizado") |
 | `avisos.grafo` | `graph.sh --check` | `graph-contract.md` |
 | `avisos.index` | `index-check.sh` | `index-contract.md` |

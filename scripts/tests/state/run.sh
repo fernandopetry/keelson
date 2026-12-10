@@ -78,8 +78,9 @@ tem "schema versionado"          "$out" '"schema":1,'
 tem "ref é o working tree"       "$out" '"ref":"working-tree",'
 tem "spec com status"            "$out" '"status":"Approved","estado":"pronto","arquivo":"specs/SPEC-001-demo-auth.md"}'
 tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0,"waves":[{"wave":1,"tasks":{"total":2,"todo":0,"in_progress":1,"done":1,"blocked":0,"outro":0}},{"wave":2,"tasks":{"total":3,"todo":3,"in_progress":0,"done":0,"blocked":0,"outro":0}}]}'
-tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
-tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0,"commit_pendente":false}'
+tem "brief formal com pausa aberta" "$out" '{"id":"BRIEF-001","titulo":"Demo","arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
+tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null}'
+tem "brief avulso com id e título" "$out" '{"id":"BRIEF-002","titulo":"Ajuste","arquivo":"briefs/BRIEF-002-ajuste-avulso.md"'
 tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","estado":"em_andamento","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
 tem "fila: fatia não conferida sai divergente null (4.529)" "$out" '"declarado":"pendente","verificado":"-","divergente":null}'
 tem "fila: em ciclo que bate com os artefatos sai false" "$out" '"n":"2","slug":"alfa","declarado":"em ciclo (docs/alfa/briefs/BRIEF-001.md)","verificado":"parcial","divergente":false}'
@@ -298,8 +299,22 @@ tem "pendências: dúvida sem data" "$outp" '"id":"Q-03","bloqueia_nucleo":false
 nao_tem "pendências: pergunta respondida fica fora" "$outp" '"id":"Q-01"'
 nao_tem "pendências: item fora da subseção fica fora" "$outp" '"id":"Q-09"'
 tem "pendências: handoff com contagem" "$outp" '"slug":"alfa","id":"HANDOFF-2026-12-01-tela","worktree":".","branch":null,"pendentes":1,"total":2}'
-tem "avulso concluído com commit pendente → commit_pendente true" "$outp" '"arquivo":"briefs/BRIEF-007-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true}'
-tem "avulso concluído e commitado → commit_pendente false" "$outp" '"arquivo":"briefs/BRIEF-008-menu-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false}'
+tem "avulso concluído com commit pendente → commit_pendente true" "$outp" '"arquivo":"briefs/BRIEF-007-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true,"dias_sem_commit":null}'
+tem "avulso concluído e commitado → commit_pendente false" "$outp" '"arquivo":"briefs/BRIEF-008-menu-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null}'
+
+# ---------- commit pendente só vale com o brief ainda não commitado; avulso aberto diz há quantos dias ----------
+RG="$TMP/projg"; mkdir -p "$RG/docs/alfa/briefs"
+printf '{"docsRoot":"docs"}\n' > "$RG/keelson.config.json"
+printf '# BRIEF-001 \342\200\224 Cache\n\n**Status**: Conclu\303\255do\n\n## Execu\303\247\303\243o\n- **Commit**: pendente\n' > "$RG/docs/alfa/briefs/BRIEF-001-cache-avulso.md"
+printf '# BRIEF-002: Menu\n\n**Status**: Aberto\n' > "$RG/docs/alfa/briefs/BRIEF-002-menu-avulso.md"
+printf '# Epico grande\n\n**Status**: Emitido\n' > "$RG/docs/alfa/briefs/BRIEF-2026-01-02-grande-epic.md"
+( cd "$RG" && git init -q . && git add -A && GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" git -c user.name=t -c user.email=t@t commit -qm base ) >/dev/null 2>&1
+outg="$(st "$RG" --json --sem-processos --now 1769904000 2>&1)"
+tem "brief já commitado: texto 'pendente' envelhecido não vale" "$outg" '"id":"BRIEF-001","titulo":"Cache","arquivo":"briefs/BRIEF-001-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null}'
+tem "avulso aberto: dias desde o último commit do brief" "$outg" '"id":"BRIEF-002","titulo":"Menu","arquivo":"briefs/BRIEF-002-menu-avulso.md","sabor":"avulso","status":"Aberto","estado":"em_andamento","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":31}'
+tem "épico: id é o nome do arquivo, não o ano" "$outg" '{"id":"BRIEF-2026-01-02-grande-epic","titulo":"Epico grande","arquivo":"briefs/BRIEF-2026-01-02-grande-epic.md"'
+printf '\nnota\n' >> "$RG/docs/alfa/briefs/BRIEF-001-cache-avulso.md"
+tem "brief com mudança não commitada: o texto 'pendente' vale" "$(st "$RG" --json --sem-processos 2>&1)" '"status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true'
 tem "pendências: handoff sem item no formato → contagem null" "$outp" '"id":"HANDOFF-livre","worktree":".","branch":null,"pendentes":null,"total":null}'
 tem "pendências: dívida aberta de warroom" "$outp" '{"commit":"abc1234","data":"2026-12-03","sensivel":true,'
 nao_tem "pendências: dívida fechada fica fora" "$outp" 'def5678'

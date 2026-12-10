@@ -75,7 +75,7 @@ extract() { # $1 = arquivo → linhas "campo<TAB>ID" ordenadas e únicas
     }
     function rest(line,   p) { p = index(line, ":"); return (p ? substr(line, p + 1) : "") }
     { line = $0; sub(/\r$/, "", line) }
-    /^### COMP-[0-9]+-[0-9]+/ { if (match(line, /COMP-[0-9]+-[0-9]+/)) ctx = substr(line, RSTART, RLENGTH); next }
+    /^####? COMP-[0-9]+-[0-9]+/ { if (match(line, /COMP-[0-9]+-[0-9]+/)) ctx = substr(line, RSTART, RLENGTH); next }
     /^### /                    { ctx = "" }
     /^## /                     { ctx = ""
       if (line ~ /^## Crit/ || line ~ /^## Roteiro do gate 9/) sect = "crit"
@@ -91,8 +91,8 @@ extract() { # $1 = arquivo → linhas "campo<TAB>ID" ordenadas e únicas
     /^- \*\*Depende de\*\*[ \t]*:/     { ids("depende-de", rest(line)); next }
     /^- \*\*Bloqueia\*\*[ \t]*:/       { ids("bloqueia", rest(line)); next }
     /^\*\*SPEC referenciada\*\*[ \t]*:/ { ids("spec-ref", rest(line)); next }
-    /^\*\*FRs cobertos\*\*/            { ids("fr-coberto", rest(line)); cover = "fr"; next }
-    /^\*\*NFRs cobertos\*\*/           { ids("nfr-coberto", rest(line)); cover = "nfr"; next }
+    /^\*\*FRs cobertos( (integralmente|parcialmente|totalmente))?\*\*/ { ids("fr-coberto", rest(line)); cover = "fr"; next }
+    /^\*\*NFRs cobertos( (integralmente|parcialmente|totalmente))?\*\*/ { ids("nfr-coberto", rest(line)); cover = "nfr"; next }
     /^\*\*Realiza\*\*[ \t]*:/ && ctx != "" { ids("realiza(" ctx ")", rest(line)); next }
     /^\*\*Depend/ && ctx != "" && index($0, "ncias**") > 0 { ids("dep(" ctx ")", rest(line)); next }
     /^\*\*/                            { cover = "" }

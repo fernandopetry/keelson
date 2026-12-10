@@ -54,6 +54,7 @@ mk() { # monta o slug com os defeitos plantados em $1/docs/alfa
   printf '# BRIEF-004: C\n\n**Tipo**: avulso\n**Status**: Emitido\n\n## Critério de aceite\n- x\n\n## Execução\n- **Commit**: abc1234\n' > "$S/briefs/BRIEF-004-c-avulso.md"
   printf '# BRIEF-005: D\n\n**Slug**: alfa\nstatus: Aceito\n' > "$S/briefs/BRIEF-005.md"
   printf -- '---\nid: BRIEF-006\nstatus: Aceito\n---\n\n# BRIEF-006: E\n' > "$S/briefs/BRIEF-006.md"
+  printf -- '---\nid: BRIEF-007\nstatus: Aceito\nresponsavel: fulano\n---\n\n# BRIEF-007: F\n' > "$S/briefs/BRIEF-007.md"
   printf '**Realiza**: FR-001-001..002\n' > "$S/legacy/antigo.md"
 }
 
@@ -80,8 +81,8 @@ nao "prosa com crase não é tocada"        "$out" "AuthRepositoryInterface\` ex
 tem "prosa fica listada como pendência"   "$out" "LEFT	nao-parseavel	plans/PLAN-001-demo-auth.md campo \"Dependências\""
 nao "Done (sugerido) de PLAN não é promovido" "$out" "	**Status**: Done (sugerido)	"
 tem "Done (sugerido) fica listado"        "$out" "LEFT	plan-status-enum"
-nao "Status em frontmatter YAML não é negritado" "$out" "briefs/BRIEF-006.md:3	status: Aceito"
-tem "frontmatter fica listado"            "$out" "LEFT	status-frontmatter	briefs/BRIEF-006.md:3"
+tem "frontmatter de chaves conhecidas vira cabeçalho" "$out" "WOULD	status-cabecalho	briefs/BRIEF-006.md:3	status: Aceito (frontmatter YAML)	**Status**: Aceito"
+tem "frontmatter com chave desconhecida fica listado" "$out" "LEFT	status-frontmatter	briefs/BRIEF-007.md:3"
 nao "legacy/ fica fora"                   "$out" "legacy/"
 tem "linha DELTA do slug"                 "$out" "DELTA	alfa	"
 
@@ -101,7 +102,8 @@ nao "sem INDEX no slug não há linha NEXT" "$out" "NEXT	alfa"
 grep -q '^\*\*Realiza\*\*: FR-001-001, FR-001-002$' "$S/plans/PLAN-001-demo-auth.md" && ok "arquivo gravado com a lista" || bad "arquivo gravado com a lista"
 grep -q '^\*\*Observação do status\*\*: parcial — ver nota$' "$S/tasks/TASK-001-002-login-invalido.md" && ok "sufixo preservado em linha própria" || bad "sufixo preservado em linha própria" "$(sed -n 9,13p "$S/tasks/TASK-001-002-login-invalido.md")"
 grep -q '^\*\*Realiza\*\*: FR-001-001..002$' "$S/legacy/antigo.md" && ok "legacy/ intacto" || bad "legacy/ intacto"
-grep -q '^status: Aceito$' "$S/briefs/BRIEF-006.md" && ok "frontmatter intacto no disco" || bad "frontmatter intacto no disco"
+[ "$(sed -n 1,4p "$S/briefs/BRIEF-006.md" | tr '\n' '|')" = "# BRIEF-006: E||**Brief**: BRIEF-006|**Status**: Aceito|" ] && ok "frontmatter convertido no disco" || bad "frontmatter convertido no disco" "$(sed -n 1,5p "$S/briefs/BRIEF-006.md")"
+grep -q '^status: Aceito$' "$S/briefs/BRIEF-007.md" && ok "frontmatter de chave desconhecida intacto" || bad "frontmatter de chave desconhecida intacto"
 out="$(bash "$RA" "$S" --apply --allow-dirty 2>&1)"
 nao "2ª passada não conserta nada (idempotente)" "$out" "FIX	"
 
@@ -129,7 +131,7 @@ mkidx() { # $1 = dir do slug
 mk "$TMP/i"; S="$TMP/i/docs/alfa"
 NT=0; for t in "$S"/tasks/TASK-001-[0-9][0-9][0-9]*.md; do [ -f "$t" ] && NT=$((NT + 1)); done
 mkidx "$S" "$NT"
-[ "$(bash "$RA" "$S" --count 2>&1)" = "7" ] && ok "--count conta os Status a consertar" || bad "--count conta os Status a consertar" "$(bash "$RA" "$S" --count 2>&1)"
+[ "$(bash "$RA" "$S" --count 2>&1)" = "8" ] && ok "--count conta os Status a consertar" || bad "--count conta os Status a consertar" "$(bash "$RA" "$S" --count 2>&1)"
 antes="$(cksum < "$S/INDEX.md")"
 out="$(bash "$RA" "$S" 2>/dev/null)"
 tem "INDEX: ensaio anuncia a célula"      "$out" "WOULD	index-status	INDEX.md:"
@@ -216,5 +218,52 @@ bash "$RA" > /dev/null 2>&1; [ $? -eq 2 ] && ok "sem argumento sai 2" || bad "se
 bash "$RA" "$TMP/nao-existe" > /dev/null 2>&1; [ $? -eq 2 ] && ok "diretório inexistente sai 2" || bad "diretório inexistente sai 2"
 
 echo ""
+# ---------- faixa em bullet de cobertura, célula Tasks com texto a mais, avulso parado ----------
+mk "$TMP/n"; S="$TMP/n/docs/alfa"
+P="$(ls "$S"/plans/PLAN-001-*.md)"
+awk '/^\*\*FRs cobertos\*\*/ { print "**FRs cobertos**:"; print ""; print "- FR-001-001 a FR-001-003 (todos)"; next } { print }' "$P" > "$P.t" && mv "$P.t" "$P"
+NT=0; for t in "$S"/tasks/TASK-001-[0-9][0-9][0-9]*.md; do [ -f "$t" ] || continue; NT=$((NT + 1)); done
+mkidx "$S" "$NT"
+sed 's/| PLAN-001 | SPEC-001 | FR-001-001 | [^|]*|/| PLAN-001 | SPEC-001 | FR-001-001 | CELULA |/' "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+( cd "$TMP/n" && git init -q . && git add -A && GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" git -c user.email=t@t -c user.name=t commit -q -m base ) >/dev/null 2>&1
+out="$(bash "$RA" "$S" 2>/dev/null)"
+tem "bullet de cobertura com faixa é expandido" "$out" "WOULD	aresta-lista	plans/PLAN-001-demo-auth.md:"
+tem "bullet de cobertura: lista por vírgula"   "$out" "- FR-001-001, FR-001-002, FR-001-003"
+tem "avulso aberto parado é listado"           "$out" "LEFT	avulso-parado	briefs/"
+nao "sem --close-stale nada é encerrado"       "$out" "status-parado"
+out="$(bash "$RA" "$S" --close-stale 2>/dev/null)"
+tem "--close-stale encerra o avulso parado"    "$out" "WOULD	status-parado	briefs/"
+tem "--close-stale leva o motivo à observação" "$out" "**Status**: Concluído"
+out="$(bash "$RA" "$S" --stale-days 99999 2>/dev/null)"
+nao "abaixo do limiar o avulso não é listado"  "$out" "avulso-parado"
+# célula Tasks sem TASK consertada: só o texto a mais sai; contagem que diverge fica
+bash "$RA" "$S" --apply --close-stale >/dev/null 2>&1
+( cd "$TMP/n" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m reparo ) >/dev/null 2>&1
+cel="$(awk -F'|' '/^\| PLAN-001 /{gsub(/^ +| +$/, "", $5); print $5}' "$S/INDEX.md")"
+sed "s#| $cel |#| $cel Done |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+( cd "$TMP/n" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m celula ) >/dev/null 2>&1
+out="$(bash "$RA" "$S" 2>/dev/null)"
+tem "célula Tasks com texto a mais é normalizada" "$out" "WOULD	index-tasks	INDEX.md:"
+# o commit do próprio reparo (acerto de Status, poucas linhas) não zera a idade do avulso
+printf '# BRIEF-090: parado\n\n**Status**: Emitido\n\n## Pedido como dito\n\nx\n\ny\n\nz\n' > "$S/briefs/BRIEF-090-parado-avulso.md"
+( cd "$TMP/n" && git add -A && GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" git -c user.email=t@t -c user.name=t commit -q -m antigo ) >/dev/null 2>&1
+bash "$RA" "$S" --apply >/dev/null 2>&1
+grep -q '^\*\*Status\*\*: Aberto' "$S/briefs/BRIEF-090-parado-avulso.md" && ok "Emitido vira Aberto" || bad "Emitido vira Aberto"
+( cd "$TMP/n" && git add -A && git -c user.email=t@t -c user.name=t commit -q -m "reparo de status" ) >/dev/null 2>&1
+out="$(bash "$RA" "$S" 2>/dev/null)"
+tem "commit de acerto de Status não zera a idade" "$out" "LEFT	avulso-parado	briefs/BRIEF-090-parado-avulso.md"
+sed "s#| $cel Done |#| $cel (nota humana) |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+nao "célula Tasks com nota humana não é tocada" "$out" "index-tasks	INDEX.md"
+sed "s#| $cel (nota humana) |#| $cel Done |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+# frontmatter sem heading logo depois: os campos ficam no lugar do bloco
+printf -- '---\nid: BRIEF-091\nstatus: Aceito\n---\n\n**Jira**: X-1\n\n# BRIEF-091: G\n' > "$S/briefs/BRIEF-091.md"
+bash "$RA" "$S" --apply --allow-dirty >/dev/null 2>&1
+[ "$(sed -n 1,2p "$S/briefs/BRIEF-091.md" | tr '\n' '|')" = "**Brief**: BRIEF-091|**Status**: Aceito|" ] && ok "frontmatter sem heading: campos no lugar do bloco" || bad "frontmatter sem heading: campos no lugar do bloco" "$(sed -n 1,6p "$S/briefs/BRIEF-091.md")"
+
+sed "s#| $cel Done |#| 99/99 |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+nao "célula Tasks que diverge na contagem não é tocada" "$out" "index-tasks	INDEX.md"
+
 if [ "$fail" -gt 0 ]; then echo "repair-artifacts: $fail de $total falharam"; exit 1; fi
 echo "repair-artifacts: $total/$total verdes"

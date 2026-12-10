@@ -25,6 +25,37 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.248.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.536.
+
+### Added
+- `state.sh --json`: every brief now carries `id` and `titulo`; an open standalone brief
+  carries `dias_sem_commit` (days since the last commit that changed its content; a
+  commit of up to 3 lines, such as a Status fix, does not reset it).
+- `repair-artifacts.sh` converts a brief header written as YAML frontmatter into the
+  contract header, expands a range written in a PLAN coverage bullet, and strips a repeated
+  state word from an INDEX Tasks cell (`9/9 ✅ Done` → `9/9 ✅`).
+- `repair-artifacts.sh --close-stale [--stale-days N]` closes standalone briefs left open
+  whose content has not changed for N days (default 30). Never automatic: without the flag they are only
+  listed, and `/keelson:repair` asks before closing.
+
+### Changed
+- `commit_pendente` (and `next-id.sh open-avulsos` `PENDING`) is true only while the brief
+  that says `Commit: pendente` is itself uncommitted. A brief already committed no longer
+  shows as waiting for a commit. Outside git the text is still the only source.
+- The repair summary no longer calls the errors a fix would reveal "real defects".
+
+### Fixed
+- `graph.sh` no longer reports false errors on older, readable artifacts: requirements
+  declared without the leading `- `, components under `####`, a coverage label with a
+  qualifier (`FRs cobertos integralmente`), an inline coverage list that wraps to the next
+  line, a note in parentheses containing a comma, and an NFR in a task's `Realiza (FRs)`.
+  A coverage bullet holding a range used to be read as its first ID only, silently; it now
+  degrades with a warning and the repair expands it.
+
 ## [0.247.0] — 2026-12-10
 
 Re-init: required

@@ -10,6 +10,7 @@
 # Exit: 0 tudo verde · 1 alguma divergência. Bash 3.2-compatível.
 
 set -u
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
 LC_ALL=C
 export LC_ALL
 
@@ -133,6 +134,14 @@ else echo "FAIL alloc-avisa-no-stderr"; fail=$((fail + 1)); fi
 total=$((total + 1))
 if [ -z "$(bash "$NEXTID" "$S1" alloc 2>&1 >/dev/null)" ]; then echo "ok   alloc-stderr-vazio-sem-avulso"
 else echo "FAIL alloc-stderr-vazio-sem-avulso"; fail=$((fail + 1)); fi
+
+# --- PENDING só vale com o brief ainda não commitado: depois do commit o texto envelhece ---
+G="$TMP/git"; mkdir -p "$G/docs/alfa/briefs"
+printf '# BRIEF-003: cache local\n\n**Status**: Conclu\303\255do\n\n## Execu\303\247\303\243o\n- **Commit**: pendente\n' > "$G/docs/alfa/briefs/BRIEF-003-cache-avulso.md"
+( cd "$G" && git init -q . && git add -A && git -c user.name=t -c user.email=t@t commit -qm base ) >/dev/null 2>&1
+check open-avulsos-brief-commitado-sem-pending 0 "" -- "$G/docs/alfa" open-avulsos
+printf '\nnota\n' >> "$G/docs/alfa/briefs/BRIEF-003-cache-avulso.md"
+check open-avulsos-brief-sujo-pending 0 "$(printf 'PENDING\tBRIEF-003\tBRIEF-003: cache local')" -- "$G/docs/alfa" open-avulsos
 
 # --- uso incorreto ---
 total=$((total + 1))

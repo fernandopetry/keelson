@@ -18,7 +18,8 @@
 #   open-avulsos briefs avulsos do slug que um pedido novo CONTINUA em vez de abrir
 #                outro (index-contract.md, ciclo de vida do avulso): uma linha
 #                ESTADO<TAB>BRIEF-MMM<TAB>título por brief — OPEN = `Aberto`;
-#                PENDING = `Concluído` com `**Commit**: pendente` no arquivo. Vazio
+#                PENDING = `Concluído` com `**Commit**: pendente` no arquivo ainda não
+#                commitado (fora de git vale só o texto). Vazio
 #                quando não há nenhum. O `alloc` repete as mesmas linhas no STDERR
 #                (o stdout dele segue sendo só o número).
 #
@@ -34,8 +35,9 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; }
 
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
 DIR="${1:-}"
 [ -n "$DIR" ] || { usage >&2; exit 2; }
 case "$DIR" in -h|--help) usage; exit 0 ;; esac
@@ -71,13 +73,17 @@ scan() { # $1 = glob-dir, $2 = prefixo
 
 # Status lido como o state.sh lê: 1ª linha `**Status**:` do arquivo, valor nu.
 open_avulsos() {
+  in_git=0
+  command -v git >/dev/null 2>&1 && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 && in_git=1
   for f in "$DIR"/briefs/BRIEF-*-avulso.md; do
     [ -f "$f" ] || continue
     n="$(numof "$(basename "$f")" BRIEF)" || continue
     st="$(sed -n 's/^\*\*Status\*\*:[[:space:]]*//p' "$f" | sed -n 1p | sed 's/[[:space:]]*$//')"
     case "$st" in
       Aberto) est=OPEN ;;
-      "Concluído") grep -q '^[-* ]*\*\*Commit\*\*:[[:space:]]*pendente' "$f" || continue; est=PENDING ;;
+      "Concluído") # brief já commitado: o commit foi feito e o texto envelheceu
+                   [ "$in_git" = 1 ] && [ -z "$(git -C "$DIR" status --porcelain -- "$f" 2>/dev/null)" ] && continue
+                   grep -q '^[-* ]*\*\*Commit\*\*:[[:space:]]*pendente' "$f" || continue; est=PENDING ;;
       *) continue ;;
     esac
     t="$(sed -n 's/^# *//p' "$f" | sed -n 1p | tr '\t' ' ')"

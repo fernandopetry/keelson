@@ -36,6 +36,7 @@ usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCHEMA=1
 
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
 ROOT="${1:-}"
 [ -n "$ROOT" ] || { usage >&2; exit 2; }
 case "$ROOT" in -h|--help) usage; exit 0 ;; esac
@@ -61,6 +62,9 @@ done
 case "$ONLY" in */*|*" "*) die2 "slug inválido: $ONLY" ;; esac
 case "$STALE" in ''|*[!0-9]*) die2 "--stale-min inválido: $STALE" ;; esac
 case "$NOW" in *[!0-9]*) die2 "--now inválido: $NOW" ;; esac
+NOW_EPOCH="${NOW:-$(date +%s)}"
+IN_GIT=0
+command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 && IN_GIT=1
 
 # primeira linha de um texto, sem TAB (vira campo de registro)
 linha1() { sed -n 1p | tr '\t' ' '; }
@@ -188,9 +192,26 @@ emit_slug() {
     else
       ab="$(printf '%s\n' "$pr" | awk -F'\t' '$1=="pausa" && $5=="aberta"{n++} END{print n+0}')"
     fi
-    cp="-"   # avulso: o brief declara o commit pendente? (mesma leitura do next-id.sh open-avulsos)
-    if [ "$sabor" = "avulso" ]; then cp=0; grep -q '^[-* ]*\*\*Commit\*\*:[[:space:]]*pendente' "$f" 2>/dev/null && cp=1; fi
-    printf 'brief\t%s\t%s\t%s\t%s\t%s\n' "briefs/$(basename "$f")" "$sabor" "$st" "$ab" "$cp"
+    # avulso: o commit ainda está pendente? O texto do brief só vale enquanto o próprio brief
+    # não foi commitado — ninguém volta a ele depois do commit do Diretor (mesma leitura do
+    # next-id.sh open-avulsos); fora de git o texto é a única fonte
+    cp="-"; dsc="-"
+    if [ "$sabor" = "avulso" ]; then
+      cp=0
+      if grep -q '^[-* ]*\*\*Commit\*\*:[[:space:]]*pendente' "$f" 2>/dev/null; then
+        cp=1; [ "$IN_GIT" = 1 ] && [ -z "$(git -C "$ROOT" status --porcelain -- "$f" 2>/dev/null)" ] && cp=0
+      fi
+      if [ "$st" = "Aberto" ] && [ "$IN_GIT" = 1 ]; then
+        # último commit que mexeu no CONTEÚDO do brief: commit de até 3 linhas (acerto de
+        # Status — o do próprio reparo) não zera a conta; sem nenhum maior, o mais antigo
+        ct="$(git -C "$ROOT" log --format=@%ct --numstat -- "$f" 2>/dev/null | awk '/^@/ { t = substr($0, 2); next } NF >= 2 && !d { if ($1 + 0 > 3 || $2 + 0 > 3) { print t; d = 1 } } END { if (!d && t != "") print t }')"
+        case "$ct" in ''|*[!0-9]*) ;; *) dsc=$(( (NOW_EPOCH - ct) / 86400 )); [ "$dsc" -lt 0 ] && dsc=0 ;; esac
+      fi
+    fi
+    bn="$(basename "$f" .md)"
+    case "$sabor" in epico) bid="$bn" ;; *) bid="$(printf '%s' "$bn" | sed -n 's/^\(BRIEF-[0-9][0-9]*\).*/\1/p')"; [ -n "$bid" ] || bid="$bn" ;; esac
+    bt="$(sed -n 's/^# //p' "$f" 2>/dev/null | sed -n 1p | sed -e 's/^BRIEF-[0-9A-Za-z-]*[[:space:]]*:*[[:space:]]*//' -e 's/^—[[:space:]]*//' -e 's/^–[[:space:]]*//' | tr '\t' ' ' | sed 's/[[:space:]]*$//')"
+    printf 'brief\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "briefs/$(basename "$f")" "$sabor" "$st" "$ab" "$cp" "$bid" "${bt:--}" "$dsc"
     if [ "$sabor" = "epico" ]; then
       ep="$(bash "$HERE/epic-state.sh" "$f" --docs-root "$DOCS_ABS" 2>/dev/null)"; rc=$?
       if [ "$rc" -ne 0 ]; then
@@ -444,8 +465,8 @@ emit_all | awk -F'\t' '
   function tit(id) { return (id in T) ? q(T[id]) : "null" }
   function fecha_brief() {
     if (!tem_brief) return
-    item = "        {\"arquivo\":" q(b_arq) ",\"sabor\":" q(b_sab) ",\"status\":" q(b_st) ",\"estado\":" q(est_brief(b_sab, b_st)) ",\"pausas_abertas\":" (b_ab == "-" ? "null" : b_ab+0)
-    if (b_sab == "avulso") item = item ",\"commit_pendente\":" (b_cp == "1" ? "true" : "false")
+    item = "        {\"id\":" q(b_id) ",\"titulo\":" (b_tit == "-" ? "null" : q(b_tit)) ",\"arquivo\":" q(b_arq) ",\"sabor\":" q(b_sab) ",\"status\":" q(b_st) ",\"estado\":" q(est_brief(b_sab, b_st)) ",\"pausas_abertas\":" (b_ab == "-" ? "null" : b_ab+0)
+    if (b_sab == "avulso") item = item ",\"commit_pendente\":" (b_cp == "1" ? "true" : "false") ",\"dias_sem_commit\":" (b_dsc == "-" ? "null" : b_dsc+0)
     if (b_sab == "epico") item = item ",\"fila\":[" b_fila "]"
     briefs = add(briefs, item "}"); tem_brief = 0; b_fila = ""
   }
@@ -481,7 +502,7 @@ emit_all | awk -F'\t' '
   $1 == "soltas" { soltas = contagem($2,$3,$4,$5,$6,$7); next }
   $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
-  $1 == "brief" { fecha_brief(); tem_brief = 1; b_arq = $2; b_sab = $3; b_st = $4; b_ab = $5; b_cp = $6; next }
+  $1 == "brief" { fecha_brief(); tem_brief = 1; b_arq = $2; b_sab = $3; b_st = $4; b_ab = $5; b_cp = $6; b_id = $7; b_tit = $8; b_dsc = $9; next }
   $1 == "fatia" { b_fila = b_fila (b_fila == "" ? "" : ",") "{\"n\":" q($2) ",\"slug\":" q($3) ",\"declarado\":" q($4) ",\"verificado\":" q($5) ",\"divergente\":" ($6 == "true" || $6 == "false" ? $6 : "null") "}"; next }
   $1 == "run"   {
     ev = $8; dona = (ev == "processo-vivo" || ev == "ativa") ? "viva" : ((ev == "reportada" || ev == "inativa") ? "morta" : "incerta")

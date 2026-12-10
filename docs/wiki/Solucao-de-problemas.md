@@ -1025,7 +1025,7 @@ de antes e depois. Só grava depois do seu "sim". Ao terminar, deixa o diff para
 revisar — não faz commit. Para reparar um slug só, passe o nome dele
 (`/keelson:repair pedidos`). Para desfazer tudo, `git checkout -- docs`.
 
-Três coisas que você pode ver no relatório:
+Quatro coisas que você pode ver no relatório:
 
 - **Slug segurado**: consertar as listas daquele slug faria aparecer um erro real que o
   campo ilegível estava escondendo (por exemplo, uma referência a um requisito que não
@@ -1033,6 +1033,9 @@ Três coisas que você pode ver no relatório:
   sua decisão.
 - **Pontos que pedem juízo**: campo com texto solto no lugar de IDs, por exemplo. O
   comando não adivinha; lista para você.
+- **Avulsos parados**: brief avulso que continua `Aberto` e cujo conteúdo não muda há 30
+  dias ou mais. Quase sempre é trabalho entregue cujo brief ninguém fechou. O comando mostra a
+  lista e pergunta se encerra todos; ele nunca encerra sozinho.
 - **INDEX a reconstruir**: o comando acerta sozinho a célula de `Status` do INDEX quando
   ela repetia o valor antigo. Quando o INDEX já estava diferente do documento, ele
   oferece rodar o `/keelson:rebuild-index` daquele slug.

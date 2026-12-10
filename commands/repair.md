@@ -41,9 +41,10 @@ Em linguagem de quem não conhece o script:
 
 - quantos consertos, separados em listas de IDs, Status e células de INDEX;
 - dois ou três exemplos de antes → depois (linhas `WOULD` do TSV);
-- o que vai ficar de fora e por quê (slugs segurados, pontos que pedem juízo).
+- o que vai ficar de fora e por quê (slugs segurados, pontos que pedem juízo);
+- **avulsos parados** (linhas `LEFT avulso-parado`), se houver: brief avulso `Aberto` cujo conteúdo não muda há 30 dias ou mais — quase sempre trabalho entregue cujo brief ninguém fechou. Mostre a lista (brief, título, dias).
 
-Pergunte uma vez (AskUserQuestion): **Aplicar** · **Não aplicar**.
+Pergunte uma vez (AskUserQuestion): **Aplicar** · **Não aplicar**. Havendo avulsos parados, a mesma chamada leva a segunda pergunta: **Encerrar os parados** · **Deixar abertos** — o "Encerrar" acrescenta `--close-stale` ao comando do Passo 4, numa gravação só. Para encerrar só alguns, o Diretor os fecha à mão (`**Status**: Concluído`); o script não escolhe.
 
 ## Passo 4 — aplicar
 
@@ -55,7 +56,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/repair-artifacts.sh" <alvo> --apply --summar
 
 Mesmo timeout. Exit 3 é "algum slug ficou segurado", não falha.
 
-- **Slug segurado por erro revelado** (linhas `REVEALED`): os Status foram gravados, as listas não. Não é para forçar: são defeitos reais de conteúdo. Liste-os no relatório.
+- **Slug segurado por erro revelado** (linhas `REVEALED`): os Status foram gravados, as listas não. Não force: liste os erros no relatório para o Diretor conferir — podem ser defeito de conteúdo ou forma que o grafo ainda não lê.
 - **Linhas `NEXT`**: o INDEX daquele slug não pôde ser alinhado pelo script. Ofereça rodar `/keelson:rebuild-index <slug>` para cada um — só com o OK do Diretor, um por vez.
 
 ## Passo 5 — relatório
@@ -66,6 +67,7 @@ Mesmo timeout. Exit 3 é "algum slug ficou segurado", não falha.
 - Gravado: <N consertos — listas · Status · células de INDEX> em <M arquivos>
 - Segurados: <slug — motivo em uma linha; "nenhum">
 - Defeitos reais revelados: <N — por slug; "nenhum">
+- Avulsos parados: <N encerrados · N deixados abertos; "nenhum">
 - Pedem juízo: <N pontos, agrupados por tipo; "nenhum">
 - INDEX a reconstruir: <slugs; "nenhum">
 - Desfazer: `git checkout -- {docsRoot}`

@@ -32,6 +32,18 @@ separados por vírgula** ou a palavra **`nenhuma`**:
   a lista inline (`- FR-001-001, FR-001-002`) e o bullet `- nenhuma` são variação inócua
   (decisão 4.367). A forma canônica segue: lista
   inline no campo, ou um ID por bullet.
+- Formas do acervo lidas sem ERROR (4.536) — a forma canônica segue a do template:
+  - FR/NFR declarado sem o `- `, desde que traga a prioridade (`**FR-001-001** [MUST] …`),
+    e AC sem o `- `, desde que traga o `(cobre …)`. Linha em negrito que só cita o ID não
+    é declaração, e nunca vira segunda declaração do mesmo arquivo.
+  - Componente e decisão em `####` além de `###`.
+  - Rótulo de cobertura com qualificador (`**FRs cobertos integralmente**`,
+    `parcialmente`, `totalmente`): cobertura parcial declarada é cobertura.
+  - Lista inline de cobertura que continua na linha seguinte (a anterior termina em vírgula).
+  - Nota entre parênteses depois do ID, inclusive com vírgula dentro: o token é o ID.
+  - `**Realiza (FRs)**` da TASK aceita NFR na lista.
+  - Bullet de cobertura com mais de um ID fora de parênteses (`- FR-001-001 a FR-001-012`)
+    **não** é lido pela metade: degrada com `nao-parseavel`, e o `/keelson:repair` expande.
 - O `(cobre …)` do AC segue a mesma régua em forma parentética:
   `(cobre FR-NNN-XXX, NFR-NNN-YYY)` — IDs completos, separados por vírgula; sem
   barra-abreviação (`FR-x/y`) nem sub-item (`FR-x-001a`).

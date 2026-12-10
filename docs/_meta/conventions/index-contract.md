@@ -217,7 +217,8 @@ da Story `standalone` no tracker (protocolo Jira §7). Esqueleto literal:
   bastou — é **iteração dele**: o pedido entra verbatim e datado no
   `## Pedido como dito`, o `## Critério de aceite` cresce e o trabalho segue sob o
   mesmo card.
-- **`PENDING` reabre**: brief `Concluído` com `Commit: pendente` que recebe a iteração
+- **`PENDING` reabre**: brief `Concluído` com `Commit: pendente` ainda não commitado (o
+  texto envelhece depois do commit do Diretor — o `next-id.sh` confere no git) que recebe a iteração
   volta a `Aberto`, e a linha dele na tabela `## Avulsas` acompanha. O card não regride
   de coluna (não-regressão do protocolo do tracker, §9). Avulso já commitado não reabre —
   brief novo, citando o anterior.
