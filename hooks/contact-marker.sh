@@ -11,6 +11,10 @@
 #     outra sessão) não é contato e fica fora.
 #   - Stop (wrapper contact-stop-marker.sh) → `<epoch> <iso> fim <última fala>`: o
 #     fim da última fala do agente — a dúvida que a próxima mensagem responde.
+#   - PreToolUse de AskUserQuestion (wrapper contact-ask-open-marker.sh, 4.531) →
+#     `<epoch> <iso> aberta <perguntas>`: a sessão parou à espera da resposta. Fica
+#     aberta até a próxima linha `pergunta` ou `humano` da mesma casa — é o que o
+#     `ledger.sh pending` lê.
 #   - PostToolUse de AskUserQuestion (wrapper contact-ask-marker.sh) →
 #     `<epoch> <iso> pergunta <perguntas> <respostas> <espera em s>`.
 # O `ledger.sh export` casa `fim` com o `humano` seguinte e grava
@@ -49,6 +53,11 @@ elif ev == "Stop":
     m = d.get("last_assistant_message")
     if isinstance(m, str) and m.strip():
         campos = ["fim", flat(m, 600, True)]
+elif ev == "PreToolUse" and d.get("tool_name") == "AskUserQuestion":
+    ti = d.get("tool_input") if isinstance(d.get("tool_input"), dict) else {}
+    qs = [q.get("question", "") for q in (ti.get("questions") or []) if isinstance(q, dict)]
+    if any(q.strip() for q in qs):
+        campos = ["aberta", flat(" | ".join(qs), 600)]
 elif ev == "PostToolUse" and d.get("tool_name") == "AskUserQuestion":
     ti = d.get("tool_input") if isinstance(d.get("tool_input"), dict) else {}
     qs = [q.get("question", "") for q in (ti.get("questions") or []) if isinstance(q, dict)]

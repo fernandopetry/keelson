@@ -70,7 +70,8 @@ EOF
 if [ -z "$bad" ]; then ok comando-canonico-existente-executavel-timeout; else falha "comando-canonico-existente-executavel-timeout:$bad"; fi
 
 # 4. tabela congelada evento/matcher por hook
-expect="PreToolUse	Edit|Write|NotebookEdit	worktree-guard.sh
+expect="PreToolUse	AskUserQuestion	contact-ask-open-marker.sh
+PreToolUse	Edit|Write|NotebookEdit	worktree-guard.sh
 PreToolUse	Task|Agent	agent-guard.sh
 PreToolUse	Bash	noverify-guard.sh
 PreToolUse	Bash	stash-guard.sh

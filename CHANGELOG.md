@@ -25,6 +25,29 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.244.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.531 (minor) — the project state now says what is open and waiting on someone.
+
+### Added
+- `state.sh --json`: new root block `pendencias` with six lists — `riscos` (active risks from
+  each INDEX), `duvidas_produto` (questions pending with product, from the BRIEF),
+  `handoffs` (screen-verification handoffs still pending), `dividas` (open warroom debts),
+  `aguardando` (pending ledger events, with who they wait for) and `perguntas_abertas`
+  (a session stopped on a structured question that has no answer yet). The last two are read
+  from this machine's session ledger.
+- `state.sh --json`: each PLAN carries `waves`, the task counts per wave.
+- `ledger.sh append pendencia --aguarda diretor|produto|time` records who a pending item waits
+  for; `ledger.sh pending` lists what is still open across all sessions on the machine.
+- A structured question to the human is now recorded when it is asked, not only when it is
+  answered.
+
+### Changed
+- `/keelson:auto`: an escalation the team follows by its default is recorded as a pending event
+  waiting for the Director at the moment the default is taken.
+
 ## [0.243.0] — 2026-12-10
 
 Re-init: none

@@ -792,6 +792,27 @@ out="$(lg nnnn1111-nat "$RN" export --ativos --out "$TMP/natureza-out" 2>&1)"
 total=$((total + 1)); if [ "$(cksum < "$TMP/natureza-out/$NN.contato.tsv")" = "$antes" ] && ! printf '%s' "$out" | grep -q 'contatos humanos'; then ok contato-sem-mudanca-nao-regrava; else falha "contato-sem-mudanca-nao-regrava: [$out]"; fi
 total=$((total + 1)); if ! lg nnnn1111-nat "$RN" export --pendentes --out "$TMP/natureza-pend" 2>&1 | grep -q contato && [ ! -f "$TMP/natureza-pend/$NN.contato.tsv" ]; then ok contato-pendentes-nao-escreve; else falha contato-pendentes-nao-escreve; fi
 
+# --- quem a pendência aguarda e a lista do que segue aberto (4.531) ---
+RA="$TMP/aguarda"; mkdir -p "$RA"
+printf 'apago a coluna legada? senha=abcdefghijkl\naguarda: time\n' | lg aaaa2222-agu "$RA" append pendencia po s1 --ts "2026-12-04T10:00:00-0300" --aguarda diretor >/dev/null 2>&1
+printf 'achado menor\n' | lg aaaa2222-agu "$RA" append pendencia qa s2 --ts "2026-12-04T10:01:00-0300" >/dev/null 2>&1
+printf 'aprovado\n' | lg aaaa2222-agu "$RA" append gate qa s1 --ts "2026-12-04T10:02:00-0300" --veredito aprovado >/dev/null 2>&1
+printf 'legado\n' | env -u CLAUDE_CODE_SESSION_ID -u KEELSON_SESSAO bash "$LG" "$RA" append pendencia po s3 --ts "2026-12-04T10:03:00-0300" --aguarda produto >/dev/null 2>&1
+total=$((total + 1)); printf 'x\n' | lg aaaa2222-agu "$RA" append decisao po s1 --aguarda diretor >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok aguarda-so-em-pendencia; else falha aguarda-so-em-pendencia; fi
+total=$((total + 1)); printf 'x\n' | lg aaaa2222-agu "$RA" append pendencia po s1 --aguarda alguem >/dev/null 2>&1; if [ "$?" -eq 2 ]; then ok aguarda-fora-do-enum-recusa; else falha aguarda-fora-do-enum-recusa; fi
+caso pending-lista-todas-as-casas "$(lg zzzz9999-outra "$RA" pending | cut -f1-5,7)" "pendencia	2026-12-04T10:00:00-0300	po	s1	diretor	apago a coluna legada? senha=[redigido]
+pendencia	2026-12-04T10:01:00-0300	qa	s2		achado menor
+pendencia	2026-12-04T10:03:00-0300	po	s3	produto	legado"
+CA=""; for c in "$RA"/thoughts/local/sessions/*aaaa2222/; do [ -d "$c" ] && { CA="$c"; break; }; done
+printf '1\t2026-12-04T10:04:00-0300\tfim\tterminei\n2\t2026-12-04T10:05:00-0300\taberta\tQual banco?\n' > "${CA}contact.log"
+caso pending-pergunta-aberta "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta"' | cut -f1,2,4,5)" "aberta	2026-12-04T10:05:00-0300	s1	Qual banco?"
+printf '3\t2026-12-04T10:06:00-0300\thumano\tPostgres\n' >> "${CA}contact.log"
+caso pending-pergunta-fecha-na-resposta "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta"')" ""
+lg aaaa2222-agu "$RA" archive --ts "2026-12-04T11:00:00-0300" >/dev/null 2>&1
+caso pending-some-ao-arquivar "$(lg aaaa2222-agu "$RA" pending | cut -f2)" ""
+lg aaaa2222-agu "$RA" export --casa "${CA%/}" --out "$TMP/aguarda-out" >/dev/null 2>&1
+caso aguarda-fica-fora-do-texto-exportado "$(cat "$TMP/aguarda-out"/*.tsv 2>/dev/null | grep -c 'aguarda: ')" "0"
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "ledger: $fail de $total casos falharam"

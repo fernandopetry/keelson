@@ -77,7 +77,7 @@ out="$(st "$R" --json --docs-root docs)"; rc=$?
 tem "schema versionado"          "$out" '"schema":1,'
 tem "ref é o working tree"       "$out" '"ref":"working-tree",'
 tem "spec com status"            "$out" '"status":"Approved","estado":"pronto","arquivo":"specs/SPEC-001-demo-auth.md"}'
-tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0}'
+tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0,"waves":[{"wave":1,"tasks":{"total":2,"todo":0,"in_progress":1,"done":1,"blocked":0,"outro":0}},{"wave":2,"tasks":{"total":3,"todo":3,"in_progress":0,"done":0,"blocked":0,"outro":0}}]}'
 tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
 tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0}'
 tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","estado":"em_andamento","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
@@ -122,7 +122,7 @@ tem "sem ficha: slugs lidos de docs" "$outnf" '{"slug":"alfa",'
 # wave 1 inteira Done → 1 wave concluída
 sed 's/^\*\*Status\*\*: In Progress$/**Status**: Done/' "$D/alfa/tasks/TASK-001-004-fix-sessao.md" > "$TMP/t" && mv "$TMP/t" "$D/alfa/tasks/TASK-001-004-fix-sessao.md"
 out2="$(st "$R" --json --docs-root docs)"
-tem "wave concluída quando todas as TASKs dela estão Done" "$out2" '"done":2,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":1}'
+tem "wave concluída quando todas as TASKs dela estão Done" "$out2" '"done":2,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":1,"waves":[{"wave":1,"tasks":{"total":2,"todo":0,"in_progress":0,"done":2,'
 
 # ---------- filtro, JSON, determinismo, read-only ----------
 outs="$(st "$R" --json --docs-root docs --slug alfa)"
@@ -272,6 +272,40 @@ tem "--slug inexistente: degradação declarada" "$outx" '{"fonte":"slug"'
 
 st "$R" >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "sem --json → 2" || bad "sem --json → 2"
 st "$TMP/inexistente" --json >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "raiz inexistente → 2" || bad "raiz inexistente → 2"
+# ---------- pendências (4.531) ----------
+tem "pendências: bloco presente e vazio sem fonte" "$out" '"pendencias":{"riscos":[],"duvidas_produto":[],"handoffs":[],"dividas":[],"aguardando":[],"perguntas_abertas":[]}'
+RP="$TMP/pend"; DP="$RP/docs"; mkdir -p "$DP/alfa/briefs" "$DP/alfa/handoffs" "$DP/beta/briefs"
+cp -R "$FIX/specs" "$FIX/plans" "$FIX/tasks" "$DP/alfa/"
+printf '{"docsRoot": "docs"}\n' > "$RP/keelson.config.json"
+printf '# Alfa\n\n## Riscos ativos\n\n| ID | Risco | Mitiga\303\247\303\243o | Origem |\n|----|-------|-----------|--------|\n| RISK-001-001 | Fila pode atrasar | medir no gate 10 | PLAN-001 |\n\n## Hist\303\263rico recente\n\n| x | y |\n' > "$DP/alfa/INDEX.md"
+printf '# BRIEF-001: A\n\n**Status**: aguardando-produto\n\n## Perguntas\n### Respondidas\n- **Q-01** \342\200\224 a? \302\267 **Resposta** (Diretor, 2026-12-01): sim\n### Pendentes a produto\n- **Q-02** `[bloqueia-n\303\272cleo]` \342\200\224 destrava: FR-1 \302\267 qual o limite? \302\267 **Resposta**: \342\200\224 (pendente desde 2026-12-02)\n- **Q-03** \342\200\224 qual a cor? \302\267 **Resposta**: \342\200\224\n\n## Riscos declarados\n- **Q-09** fora da se\303\247\303\243o\n' > "$DP/alfa/briefs/BRIEF-001.md"
+printf -- '---\nid: HANDOFF-2026-12-01-tela\nslug: alfa\nstatus: Pendente\n---\n\n### V1 \342\200\224 abre\n**Evid\303\252ncia**:\n\n### V2 \342\200\224 salva\n**Evid\303\252ncia**: \342\234\205 ok\n' > "$DP/alfa/handoffs/HANDOFF-2026-12-01-tela.md"
+printf '# DEBT\n\n- [ ] `abc1234` \302\267 2026-12-03 \302\267 branch `fix/x` \302\267 gates n\303\243o rodados: 1-7 \302\267 1 arquivo(s): a.php \302\267 sensivel: sim \302\267 janela: w (motivo: urgente)\n- [x] `def5678` \302\267 2026-12-01 \302\267 fechada\n' > "$DP/DEBT.md"
+LG="$HERE/../../ledger.sh"
+printf 'posso apagar a coluna legada?\n' | env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=pppp1111-pend bash "$LG" "$RP" append pendencia po alfa --aguarda diretor --ts "2026-12-04T10:00:00-0300" >/dev/null 2>&1
+printf 'achado menor\n' | env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=pppp1111-pend bash "$LG" "$RP" append pendencia qa beta --ts "2026-12-04T10:01:00-0300" >/dev/null 2>&1
+casa=""; for c in "$RP"/thoughts/local/sessions/*/; do [ -d "$c" ] && { casa="$c"; break; }; done
+printf '1\t2026-12-04T10:02:00-0300\taberta\tQual banco?\n' > "${casa}contact.log"
+outp="$(st "$RP" --json --sem-processos 2>&1)"
+tem "pendências: risco do INDEX" "$outp" '{"slug":"alfa","id":"RISK-001-001","risco":"Fila pode atrasar","mitigacao":"medir no gate 10","origem":"PLAN-001"}'
+nao_tem "pendências: tabela de outra seção não é risco" "$outp" '"id":"x"'
+tem "pendências: dúvida a produto com bloqueio e data" "$outp" '"brief":"briefs/BRIEF-001.md","id":"Q-02","bloqueia_nucleo":true,"desde":"2026-12-02"'
+tem "pendências: dúvida sem data" "$outp" '"id":"Q-03","bloqueia_nucleo":false,"desde":null'
+nao_tem "pendências: pergunta respondida fica fora" "$outp" '"id":"Q-01"'
+nao_tem "pendências: item fora da subseção fica fora" "$outp" '"id":"Q-09"'
+tem "pendências: handoff com contagem" "$outp" '"slug":"alfa","id":"HANDOFF-2026-12-01-tela","worktree":".","branch":null,"pendentes":1,"total":2}'
+tem "pendências: dívida aberta de warroom" "$outp" '{"commit":"abc1234","data":"2026-12-03","sensivel":true,'
+nao_tem "pendências: dívida fechada fica fora" "$outp" 'def5678'
+tem "pendências: evento que aguarda o Diretor" "$outp" '"origem":"po","slug":"alfa","aguarda":"diretor"'
+tem "pendências: evento sem destinatário declarado" "$outp" '"origem":"qa","slug":"beta","aguarda":null'
+tem "pendências: pergunta estruturada sem resposta" "$outp" '"slug":"beta","texto":"Qual banco?"}'
+printf '2\t2026-12-04T10:03:00-0300\tpergunta\tQual banco?\tPostgres\t60\n' >> "${casa}contact.log"
+outp="$(st "$RP" --json --sem-processos 2>&1)"
+tem "pendências: pergunta respondida fecha" "$outp" '"perguntas_abertas":[]'
+outp="$(st "$RP" --json --sem-processos --slug alfa 2>&1)"
+nao_tem "pendências: --slug filtra os eventos" "$outp" '"slug":"beta"'
+tem "pendências: --slug mantém as dívidas do projeto" "$outp" '"commit":"abc1234"'
+
 st "$R" --json --slug "a/b" >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "slug inválido → 2" || bad "slug inválido → 2"
 st "$R" --json --stale-min x >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "--stale-min inválido → 2" || bad "--stale-min inválido → 2"
 limpo bash "$RS" "$R" list --bogus >/dev/null 2>&1; [ "$?" -eq 2 ] && ok "run-state list: opção desconhecida → 2" || bad "run-state list: opção desconhecida → 2"

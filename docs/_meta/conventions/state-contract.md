@@ -51,6 +51,7 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
 | `slugs` | lista | um objeto por slug (§3.2), ordenados pelo nome |
 | `runs` | lista | execuções em andamento na máquina (§3.5) |
 | `telemetria` | objeto ou `null` | resumo dos lotes de telemetria commitados (§3.7); `null` quando `docs_root` não existe |
+| `pendencias` | objeto ou `null` | o que está aberto e espera alguém (§3.9); `null` quando a coleta não rodou |
 | `estimativa` | objeto ou `null` | estimativas gravadas nos BRIEFs e linhas de calibração do projeto (§3.8); `null` quando a leitura degradou |
 | `degradacoes` | lista | fontes globais que falharam: `{fonte, motivo}` (§3.6) |
 
@@ -82,6 +83,7 @@ Slug é todo diretório de `docs_root` com `specs/`, `plans/`, `tasks/`, `briefs
 | `tasks` | objeto | `{total, todo, in_progress, done, blocked, outro}` — TASKs ligadas ao PLAN por `belongs-to`, contadas pelo `Status` do cabeçalho; `outro` é status fora do enum |
 | `waves_total` | inteiro | waves distintas declaradas nas TASKs do PLAN |
 | `waves_concluidas` | inteiro | waves em que toda TASK está `Done` |
+| `waves` | lista | um objeto por wave de número inteiro, em ordem: `{wave, tasks}` — `tasks` no mesmo formato da contagem do PLAN (4.531) |
 
 `in_progress` conta o `Status` commitado, que o ciclo raramente grava: a TASK passa de
 `Todo` a `Done` na closure. O sinal de trabalho em voo é `runs` (§3.5).
@@ -196,6 +198,32 @@ geral; o leitor que precisa da linha do tempo lê os TSVs da referência
 Com `--slug`, as duas listas trazem só aquele slug. Duração escrita fora da forma
 `<H>h<MM>min` (decimal, faixa, sem rótulo) sai `null`.
 
+### §3.9. Pendências
+
+`{riscos, duvidas_produto, handoffs, dividas, aguardando, perguntas_abertas}` (decisão
+4.531) — seis listas, cada item com o `slug` a que pertence quando há um. Lista vazia é
+"nada aberto naquela fonte". Com `--slug`, só os itens daquele slug; `dividas` é do
+projeto e sai inteira.
+
+| Lista | Item | Conteúdo |
+|---|---|---|
+| `riscos` | `{slug, id, risco, mitigacao, origem}` | linhas da tabela `## Riscos ativos` do INDEX, células como escritas |
+| `duvidas_produto` | `{slug, brief, id, bloqueia_nucleo, desde, texto}` | itens de `### Pendentes a produto` do BRIEF; `desde` é a data de `pendente desde <data>` ou `null` |
+| `handoffs` | `{slug, id, worktree, branch, pendentes, total}` | handoffs de verificação com `status: Pendente`; `pendentes` de `total` itens sem evidência; `worktree` relativo à raiz (`.` = a própria) |
+| `dividas` | `{commit, data, sensivel, texto}` | linhas abertas do `DEBT.md` — commit feito em janela de warroom ainda sem verificação |
+| `aguardando` | `{ts, origem, slug, aguarda, casa, texto}` | eventos `pendencia` ainda ativos no ledger desta máquina; `aguarda` é `diretor` · `produto` · `time` ou `null` (não declarado) |
+| `perguntas_abertas` | `{ts, casa, slug, texto}` | sessão parada numa pergunta estruturada ao humano, ainda sem resposta |
+
+- `aguardando` e `perguntas_abertas` vêm de `thoughts/local`, que não é versionado: valem
+  para a máquina em que o script roda. As outras quatro vêm de arquivos versionados.
+- `aguardando` com `aguarda: "diretor"` é a pergunta que o time estacionou e seguiu pelo
+  default; ela sai da lista quando o relatório seguinte a arquiva como respondida.
+- `perguntas_abertas` fecha na resposta. Sessão morta com a pergunta na tela deixa o item
+  na lista: o leitor envelhece pelo `ts` e cruza com `runs[].dona`.
+- Pergunta feita em texto corrido, fora da pergunta estruturada, só aparece quando o time
+  a registra como `pendencia`.
+- `texto` de `aguardando` e `perguntas_abertas` passa pela redação de credencial do §6.2.
+
 ## §4. Fontes — quem é dono de cada fato
 
 | Campo | Fonte | Dono da régua |
@@ -212,6 +240,10 @@ Com `--slug`, as duas listas trazem só aquele slug. Duração escrita fora da f
 | `telemetria` | arquivos de `ledger.sh export` | §6 deste contrato (formato); `sdd-conventions.md` ("Ledger de sessão") para o catálogo de eventos |
 | `telemetria.custos` | `context-cost.sh --facts`, gravado pelo `ledger.sh export` | §6 deste contrato (formato); `report-contract.md` para o que cada grandeza mede |
 | `estimativa` | `estimate-facts.sh` | `estimate-contract.md` (§3 bloco, §4 linha de calibração) |
+| `pendencias.riscos`, `.duvidas_produto` | INDEX e BRIEF, lidos pelo próprio `state.sh` | `index-contract.md` (tabela de riscos; seção `## Perguntas` do BRIEF) |
+| `pendencias.handoffs` | `handoff-scan.sh` | `handoff-protocol.md` |
+| `pendencias.dividas` | `warroom.sh open-debts` | `warroom-contract.md` |
+| `pendencias.aguardando`, `.perguntas_abertas` | `ledger.sh pending` | `sdd-conventions.md` ("Ledger de sessão"); cabeçalho do `hooks/contact-marker.sh` |
 
 Fato que falta a um leitor entra aqui pela fonte: o script dono passa a emiti-lo e este
 contrato o expõe. Leitor que parseia markdown por fora perde a garantia do §5.

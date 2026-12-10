@@ -63,6 +63,12 @@ prova pergunta-registra '[ "$(sed -n 3p "$L" | cut -f3-6)" = "pergunta	Qual banc
 roda contact-ask-marker.sh "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"AskUserQuestion\", \"cwd\": \"$P\", \"session_id\": \"$SID\", \"tool_input\": {\"questions\": [{\"question\": \"Segue?\"}]}, \"tool_response\": \"sim, pode\"}"
 prova pergunta-resposta-em-outro-formato '[ "$(sed -n 4p "$L" | cut -f3-6)" = "pergunta	Segue?	sim, pode	" ]'
 
+# 3b. pergunta aberta (wrapper do PreToolUse, 4.531): a sessão parou à espera
+roda contact-ask-open-marker.sh "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"AskUserQuestion\", \"cwd\": \"$P\", \"session_id\": \"$SID\", \"tool_input\": {\"questions\": [{\"question\": \"Posso apagar a tabela?\"}]}}"
+prova pergunta-aberta-registra '[ "$(sed -n 5p "$L" | cut -f3-4)" = "aberta	Posso apagar a tabela?" ] && [ "$st" -eq 0 ] && [ ! -s "$TMP/out" ]'
+roda contact-ask-open-marker.sh "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Bash\", \"cwd\": \"$P\", \"session_id\": \"$SID\", \"tool_input\": {\"command\": \"ls\"}}"
+prova pre-de-outra-ferramenta-nao-entra '[ "$(wc -l < "$L" | tr -d " ")" = "5" ]'
+
 # 4. o que não é contato não entra
 n="$(wc -l < "$L" | tr -d ' ')"
 roda contact-marker.sh "{\"hook_event_name\": \"UserPromptSubmit\", \"cwd\": \"$P\", \"session_id\": \"$SID\", \"prompt\": \"<task-notification>fim</task-notification>\"}"

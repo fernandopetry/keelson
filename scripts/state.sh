@@ -123,6 +123,7 @@ emit_slug() {
           for (i = 1; i <= nt; i++) {
             t = TID[i]; p = (t in TPL) ? TPL[t] : "-"
             C[p, "total"]++; C[p, TST[t]]++
+            if (p != "-" && TWV[t] ~ /^[0-9]+$/) { w = TWV[t] + 0; WN[p, w]++; WC[p, w, TST[t]]++; if (w > WMAX[p]) WMAX[p] = w }
             if (p != "-" && TWV[t] != "") {
               if (!((p, TWV[t]) in WSEEN)) { WSEEN[p, TWV[t]] = 1; WT[p]++; WOPEN[p, TWV[t]] = 0 }
               if (TST[t] != "done") WOPEN[p, TWV[t]]++
@@ -130,6 +131,8 @@ emit_slug() {
           }
           for (k in WSEEN) { split(k, kk, SUBSEP); if (WOPEN[k] == 0) WD[kk[1]]++ }
           for (i = 1; i <= np; i++) { p = PID[i]
+            for (w = 1; w <= WMAX[p]; w++) if ((p, w) in WN)
+              printf "wave\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", p, w, WN[p, w], WC[p, w, "todo"], WC[p, w, "in_progress"], WC[p, w, "done"], WC[p, w, "blocked"], WC[p, w, "outro"]
             printf "plan\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", p, PST[i], PAR[i], C[p, "total"], C[p, "todo"], C[p, "in_progress"], C[p, "done"], C[p, "blocked"], C[p, "outro"], WT[p], WD[p] }
           printf "soltas\t%d\t%d\t%d\t%d\t%d\t%d\n", C["-", "total"], C["-", "todo"], C["-", "in_progress"], C["-", "done"], C["-", "blocked"], C["-", "outro"]
         }'
@@ -148,6 +151,32 @@ emit_slug() {
   else
     printf '%s\n' "$idx" | awk -F'\t' '$1=="ERROR"{e++} $1=="WARNING"{w++} $1=="INFO"{i++} END{printf "aviso\tindex\t%d\t%d\t%d\n", e, w, i}'
   fi
+
+  # pendências do slug (4.531): o que os artefatos já registram como aberto
+  # riscos = linhas da tabela "Riscos ativos" do INDEX (index-contract.md)
+  [ ! -f "$d/INDEX.md" ] || awk -v s="$s" '
+    function cel(x) { gsub(/\t/, " ", x); sub(/^[ ]+/, "", x); sub(/[ ]+$/, "", x); return x }
+    { sub(/\r$/, "") }
+    /^## / { dentro = ($0 ~ /^## Riscos ativos[ ]*$/); next }
+    dentro && /^\|/ {
+      n = split($0, c, "|"); id = cel(c[2])
+      if (id == "" || id == "ID" || id ~ /^:?-+:?$/) next
+      printf "risco\t%s\t%s\t%s\t%s\t%s\n", s, id, cel(c[3]), cel(c[4]), cel(c[5])
+    }' "$d/INDEX.md"
+  # dúvidas = itens de "### Pendentes a produto" dos briefs (index-contract.md)
+  for f in "$d"/briefs/BRIEF-*.md; do
+    [ -f "$f" ] || continue
+    awk -v s="$s" -v arq="briefs/$(basename "$f")" '
+      { sub(/\r$/, "") }
+      /^##+ / { dentro = ($0 ~ /^### Pendentes a produto[ ]*$/); next }
+      dentro && match($0, /^- \*\*Q-[0-9A-Za-z-]+\*\*/) {
+        id = substr($0, 5, RLENGTH - 6); t = substr($0, RLENGTH + 1)
+        nuc = (t ~ /\[bloqueia-n\303\272cleo\]/) ? 1 : 0
+        desde = "-"; if (match(t, /pendente desde [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) desde = substr(t, RSTART + 15, 10)
+        gsub(/\t/, " ", t); sub(/^[ ]*`\[[^]]*\]`[ ]*/, "", t); sub(/^[ ]*\342\200\224[ ]*/, "", t); sub(/^[ ]+/, "", t)
+        printf "duvida\t%s\t%s\t%s\t%d\t%s\t%s\n", s, arq, id, nuc, desde, t
+      }' "$f"
+  done
 
   for f in "$d"/briefs/BRIEF-*.md; do
     [ -f "$f" ] || continue
@@ -285,6 +314,37 @@ emit_telemetria() {
   [ -z "$ttmp" ] || rm -rf "$ttmp"
 }
 
+# pendências do projeto (4.531): handoffs de verificação, dívidas de warroom e o que o
+# ledger registra como esperando alguém — fatos de scripts que já existem
+emit_pendencias() {
+  printf 'pendok\n'
+  if [ -f "$HERE/handoff-scan.sh" ]; then
+    hs="$(bash "$HERE/handoff-scan.sh" --repo "$ROOT" 2>/dev/null)"; rc=$?
+    if [ "$rc" -ne 0 ]; then printf 'gdegr\thandoffs\t%s\n' "handoff-scan.sh saiu $rc"
+    elif [ -n "$hs" ]; then printf '%s\n' "$hs" | awk -F'\t' -v only="$ONLY" -v root="$ROOT" '
+      $1 == "handoff" && (only == "" || $4 == only) {
+        wt = $2; if (index(wt, root) == 1) wt = "." substr(wt, length(root) + 1)
+        split($6, pt, "/"); printf "phand\t%s\t%s\t%s\t%s\t%d\t%d\n", $4, $5, wt, $3, pt[1], pt[2] }'
+    fi
+  fi
+  if [ -f "$HERE/warroom.sh" ]; then
+    wd="$(bash "$HERE/warroom.sh" "$ROOT" open-debts 2>/dev/null)"; rc=$?
+    if [ "$rc" -ne 0 ]; then printf 'gdegr\tdividas\t%s\n' "warroom.sh open-debts saiu $rc"
+    elif [ -n "$wd" ]; then printf '%s\n' "$wd" | awk '
+      { sub(/\r$/, ""); gsub(/\t/, " "); l = $0; sub(/^- \[ \][ ]*/, "", l)
+        h = "-"; if (match(l, /^`[^`]+`/)) h = substr(l, 2, RLENGTH - 2)
+        dt = "-"; if (match(l, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) dt = substr(l, RSTART, 10)
+        printf "pdiv\t%s\t%s\t%d\t%s\n", h, dt, (l ~ /sensivel: sim/), l }'
+    fi
+  fi
+  lp="$(bash "$HERE/ledger.sh" "$ROOT" pending 2>/dev/null)"; rc=$?
+  if [ "$rc" -ne 0 ]; then printf 'gdegr\tledger-pendente\t%s\n' "ledger.sh pending saiu $rc"
+  elif [ -n "$lp" ]; then printf '%s\n' "$lp" | awk -F'\t' -v only="$ONLY" '
+    $1 == "pendencia" && (only == "" || $4 == only) { printf "pagu\t%s\t%s\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5, $6, $7 }
+    $1 == "aberta" && (only == "" || $4 == only) { printf "pabe\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5 }'
+  fi
+}
+
 # estimativa e calibração (estimate-contract.md): fatos do estimate-facts.sh
 emit_estimativa() {
   est="$(bash "$HERE/estimate-facts.sh" "$ROOT" --docs-root "$DOCS" ${ONLY:+--slug "$ONLY"} 2>/dev/null)"; rc=$?
@@ -328,6 +388,7 @@ emit_all() {
 
   emit_telemetria
   emit_estimativa
+  emit_pendencias
 
   runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} ${SEMPROC_ARG:+"$SEMPROC_ARG"} 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -405,7 +466,15 @@ emit_all | awk -F'\t' '
   $1 == "tit"   { T[$2] = $3; next }
   $1 == "spec"  { specs = add(specs, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) "}"); next }
   $1 == "plan"  {
-    plans = add(plans, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) ",\"tasks\":" contagem($5,$6,$7,$8,$9,$10) ",\"waves_total\":" ($11+0) ",\"waves_concluidas\":" ($12+0) "}"); next }
+    plans = add(plans, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) ",\"tasks\":" contagem($5,$6,$7,$8,$9,$10) ",\"waves_total\":" ($11+0) ",\"waves_concluidas\":" ($12+0) ",\"waves\":[" WV[$2] "]}"); delete WV[$2]; next }
+  $1 == "wave"  { WV[$2] = WV[$2] (WV[$2] == "" ? "" : ",") "{\"wave\":" ($3+0) ",\"tasks\":" contagem($4,$5,$6,$7,$8,$9) "}"; next }
+  $1 == "pendok" { pendok = 1; next }
+  $1 == "risco"  { riscos = add(riscos, "      {\"slug\":" q($2) ",\"id\":" q($3) ",\"risco\":" q($4) ",\"mitigacao\":" q($5) ",\"origem\":" q($6) "}"); next }
+  $1 == "duvida" { duvs = add(duvs, "      {\"slug\":" q($2) ",\"brief\":" q($3) ",\"id\":" q($4) ",\"bloqueia_nucleo\":" ($5+0 ? "true" : "false") ",\"desde\":" ($6 == "-" ? "null" : q($6)) ",\"texto\":" q($7) "}"); next }
+  $1 == "phand"  { hands = add(hands, "      {\"slug\":" q($2) ",\"id\":" q($3) ",\"worktree\":" q($4) ",\"branch\":" ($5 == "" || $5 == "-" ? "null" : q($5)) ",\"pendentes\":" ($6+0) ",\"total\":" ($7+0) "}"); next }
+  $1 == "pdiv"   { divs = add(divs, "      {\"commit\":" ($2 == "-" ? "null" : q($2)) ",\"data\":" ($3 == "-" ? "null" : q($3)) ",\"sensivel\":" ($4+0 ? "true" : "false") ",\"texto\":" q($5) "}"); next }
+  $1 == "pagu"   { agus = add(agus, "      {\"ts\":" q($2) ",\"origem\":" q($3) ",\"slug\":" q($4) ",\"aguarda\":" ($5 == "" ? "null" : q($5)) ",\"casa\":" q($6) ",\"texto\":" q($7) "}"); next }
+  $1 == "pabe"   { abes = add(abes, "      {\"ts\":" q($2) ",\"casa\":" q($3) ",\"slug\":" ($4 == "" ? "null" : q($4)) ",\"texto\":" q($5) "}"); next }
   $1 == "soltas" { soltas = contagem($2,$3,$4,$5,$6,$7); next }
   $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
@@ -447,6 +516,8 @@ emit_all | awk -F'\t' '
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
     print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "]}") ","
     print "  \"estimativa\":" (estok ? "{\"previstas\":[" (ests == "" ? "" : "\n" ests "\n    ") "],\"calibracao\":[" (cals == "" ? "" : "\n" cals "\n    ") "],\"ilegiveis\":" (estparse+0) "}" : "null") ","
+    lst = "\"riscos\":[" (riscos == "" ? "" : "\n" riscos "\n    ") "],\"duvidas_produto\":[" (duvs == "" ? "" : "\n" duvs "\n    ") "],\"handoffs\":[" (hands == "" ? "" : "\n" hands "\n    ") "],\"dividas\":[" (divs == "" ? "" : "\n" divs "\n    ") "],\"aguardando\":[" (agus == "" ? "" : "\n" agus "\n    ") "],\"perguntas_abertas\":[" (abes == "" ? "" : "\n" abes "\n    ") "]"
+    print "  \"pendencias\":" (pendok ? "{" lst "}" : "null") ","
     print "  \"degradacoes\":[" gdegr "]"
     print "}"
   }'

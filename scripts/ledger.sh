@@ -13,6 +13,7 @@
 #      ledger.sh <raiz-do-repo> mark-read despacho <agent> <slug> <task-id> [--consume]
 #      ledger.sh <raiz-do-repo> list [--archived] [--casa <pasta-da-sessão>]
 #      ledger.sh <raiz-do-repo> count
+#      ledger.sh <raiz-do-repo> pending
 #      ledger.sh <raiz-do-repo> last <tipo> <origem>
 #      ledger.sh <raiz-do-repo> archive [--keep <arquivo>]… [--ts <iso>] [--casa <pasta-da-sessão>]
 #      ledger.sh <raiz-do-repo> export [--casa <pasta-da-sessão> | --all] [--ativos] [--pendentes] [--ineditos] [--out <dir>] [--abandonada-dias N]
@@ -50,6 +51,7 @@
 #              --task <id>       repetível — as TASKs que o veredito cobre
 #              --marco largada|etapa|baseline|wave|entrega|pausa|retomada|warroom|outro  (só `marco`)
 #              --natureza veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro  (só `intervencao`, 4.526)
+#              --aguarda diretor|produto|time   de quem a pendência espera resposta  (só `pendencia`, 4.531)
 #            `gate` sem --veredito → aviso em stderr, exit 0 (nunca é gate). Linha com uma
 #            dessas chaves vinda pelo stdin é descartada, como `ts:` e `diff_id:`.
 #   mark     grava a marca do despacho: mede AGORA a identidade do escopo do guard da
@@ -81,6 +83,13 @@
 #            Leitor: os stop-guards (review-guard/security-guard) comparam o `diff_id:`
 #            dele com a identidade atual do diff — "o veredito cobre a árvore?" (4.378);
 #            evento sem `diff_id:` cai na comparação por mtime (4.365).
+#   pending  o que espera alguém, em TODAS as casas (4.531), TSV no stdout:
+#            `pendencia<TAB>ts<TAB>origem<TAB>slug<TAB>aguarda<TAB>casa<TAB>texto` — cada
+#            evento `pendencia` ainda ativo (o report arquiva o que foi resolvido e
+#            preserva o que segue pendente); `aguarda` vazio = não declarado.
+#            `aberta<TAB>ts<TAB>casa<TAB>slug<TAB>texto` — casa cuja última linha do log
+#            de contatos é uma pergunta estruturada ainda sem resposta. `texto` passa
+#            pela redação de credencial do export. Read-only; nada a listar = saída vazia.
 #   archive  move os ativos para reported-<yyyymmdd-hhmmss>/, preservando os --keep —
 #            só `pendencia` e `tracker` (em voo) podem ser preservados (4.479); outro tipo
 #            em --keep é recusado (exit 2, nada movido): evento reportado é consumido
@@ -212,6 +221,32 @@ stamp() { # $1 = iso opcional; ecoa "yyyymmdd-hhmmss<TAB>iso"
   printf '%s\t%s\n' "$compact" "$iso"
 }
 
+# troca por `[redigido]` o valor com forma de credencial — uma função para eventos e contatos
+AWK_REDIGE='
+      function redige(t,   l, out, pre) {
+        out = ""
+        while (1) {
+          l = tolower(t)
+          if (match(l, /(token|senha|password|passwd|secret|api[_-]?key)[ ]*[=:][ ]*[^ ][^ ][^ ][^ ][^ ][^ ][^ ][^ ][^ ]*/)) {
+            pre = substr(t, RSTART, RLENGTH); sub(/[=:][ ]*[^ ]*$/, "", pre)
+            out = out substr(t, 1, RSTART - 1) pre "=[redigido]"; t = substr(t, RSTART + RLENGTH); continue
+          }
+          if (match(l, /bearer +[a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-]+/)) {
+            out = out substr(t, 1, RSTART - 1) "Bearer [redigido]"; t = substr(t, RSTART + RLENGTH); continue
+          }
+          if (match(t, /eyJ[A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_.-]+/)) {
+            out = out substr(t, 1, RSTART - 1) "[redigido]"; t = substr(t, RSTART + RLENGTH); continue
+          }
+          break
+        }
+        return out t
+      }
+      function campo(h, k,   p, r, q) {
+        p = index(h, k ": "); if (p == 0) return ""
+        r = substr(h, p + length(k) + 2); q = index(r, SEP); if (q > 0) r = substr(r, 1, q - 1)
+        return r
+      }'
+
 case "$ACTION" in
   append)
     TIPO="${1:-}"; ORIGEM="${2:-}"; SLUG="${3:-}"
@@ -223,7 +258,7 @@ case "$ACTION" in
     esac
     case "$ORIGEM" in */*|*" "*) die2 "origem inválida (sem espaço/barra): $ORIGEM" ;; esac
     REF=""; TS=""; DIFFID=""; DIFFID_SET=0
-    VERED=""; TENT=""; GATEID=""; TASKS=""; MARCO=""; NATUR=""
+    VERED=""; TENT=""; GATEID=""; TASKS=""; MARCO=""; NATUR=""; AGUARDA=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --veredito) shift; [ $# -gt 0 ] || die2 "--veredito exige um valor."
@@ -242,6 +277,9 @@ case "$ACTION" in
         --natureza) shift; [ $# -gt 0 ] || die2 "--natureza exige um valor."
                     case "$1" in veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro) NATUR="$1" ;;
                       *) die2 "--natureza fora do enum (veto|ambiguidade|escopo|irreversivel|diretriz|correcao|handoff|outro): $1" ;; esac ;;
+        --aguarda) shift; [ $# -gt 0 ] || die2 "--aguarda exige um valor."
+                    case "$1" in diretor|produto|time) AGUARDA="$1" ;;
+                      *) die2 "--aguarda fora do enum (diretor|produto|time): $1" ;; esac ;;
         --ref) shift; [ $# -gt 0 ] || die2 "--ref exige um caminho."; REF="$1" ;;
         --ts)  shift; [ $# -gt 0 ] || die2 "--ts exige um ISO 8601."; TS="$1" ;;
         --diff-id) shift; [ $# -gt 0 ] || die2 "--diff-id exige um hash (ou none)."; DIFFID="$1"; DIFFID_SET=1 ;;
@@ -252,6 +290,7 @@ case "$ACTION" in
     if [ "$TIPO" != "gate" ] && [ -n "$VERED$TENT$GATEID$TASKS" ]; then die2 "--veredito/--tentativa/--gate/--task só valem para o tipo gate."; fi
     if [ "$TIPO" != "marco" ] && [ -n "$MARCO" ]; then die2 "--marco só vale para o tipo marco."; fi
     if [ "$TIPO" != "intervencao" ] && [ -n "$NATUR" ]; then die2 "--natureza só vale para o tipo intervencao."; fi
+    if [ "$TIPO" != "pendencia" ] && [ -n "$AGUARDA" ]; then die2 "--aguarda só vale para o tipo pendencia."; fi
     if [ "$TIPO" = "gate" ] && [ -z "$VERED" ]; then
       echo "ledger: gate sem --veredito (aprovado|reprovado|parcial|pendente) — o evento entra, mas fica fora da contagem da telemetria; --tentativa, --gate e --task completam (4.518)." >&2
     fi
@@ -309,7 +348,7 @@ case "$ACTION" in
       "ts: "*|"ts:"*) corpo="$(printf '%s\n' "$corpo" | sed 1d)" ;;
     esac
     # campos fixos (4.518) também são do script: chave vinda pelo stdin sai
-    corpo="$(printf '%s\n' "$corpo" | sed -e '/^diff_id:/d' -e '/^veredito: /d' -e '/^tentativa: /d' -e '/^gate: /d' -e '/^task: /d' -e '/^marco: /d' -e '/^natureza: /d')"
+    corpo="$(printf '%s\n' "$corpo" | sed -e '/^diff_id:/d' -e '/^veredito: /d' -e '/^tentativa: /d' -e '/^gate: /d' -e '/^task: /d' -e '/^marco: /d' -e '/^natureza: /d' -e '/^aguarda: /d')"
     {
       printf 'ts: %s · tipo: %s · origem: %s · slug: %s\n' "$iso" "$TIPO" "$ORIGEM" "$SLUG"
       if [ -n "$corpo" ]; then printf '%s\n' "$corpo"; fi
@@ -319,6 +358,7 @@ case "$ACTION" in
       if [ -n "$TASKS" ]; then printf 'task: %s\n' "$TASKS"; fi
       if [ -n "$MARCO" ]; then printf 'marco: %s\n' "$MARCO"; fi
       if [ -n "$NATUR" ]; then printf 'natureza: %s\n' "$NATUR"; fi
+      if [ -n "$AGUARDA" ]; then printf 'aguarda: %s\n' "$AGUARDA"; fi
       if [ -n "$DIFFID" ] && [ -n "$NOTA" ]; then printf '%s\n' "$NOTA"; fi
       if [ -n "$REF" ]; then printf 'ref: %s\n' "$REF"; fi
       if [ -n "$DIFFID" ]; then printf 'diff_id: %s\n' "$DIFFID"; fi
@@ -477,6 +517,40 @@ case "$ACTION" in
     em_cada_casa list_casa
     exit 0 ;;
 
+  pending)
+    [ $# -eq 0 ] || die2 "pending não aceita argumento."
+    # shellcheck disable=SC2329,SC2317
+    pend_casa() { # $1 = pasta do ledger · $2 = rótulo da casa
+      for ef in "$1"/*-pendencia-*.md; do
+        [ -f "$ef" ] || continue
+        awk -v casa="$2" "$AWK_REDIGE"'
+          BEGIN { SEP = " \302\267 " }
+          { sub(/\r$/, "") }
+          NR == 1 { ts = campo($0, "ts"); tipo = campo($0, "tipo"); origem = campo($0, "origem"); slug = campo($0, "slug"); next }
+          /^(ref|diff_id|diff_id_nota): / { next }
+          /^aguarda: / { ag = substr($0, 10); next }
+          { gsub(/\t/, " "); sub(/^[ ]+/, ""); sub(/[ ]+$/, ""); if ($0 != "") txt = txt (txt == "" ? "" : " ") $0 }
+          END { if (ts != "" && tipo == "pendencia") printf "pendencia\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, origem, slug, ag, casa, redige(txt) }' "$ef"
+      done
+    }
+    {
+      pend_casa "$LDIR_LEG" "legado"
+      for c in "$ROOT"/thoughts/local/sessions/*/; do
+        [ -d "$c" ] || continue
+        c="${c%/}"; nome="$(basename "$c")"
+        pend_casa "$c/ledger" "$nome"
+        [ -f "$c/contact.log" ] || continue
+        # slug = o do evento mais recente da casa (ativo ou já reportado)
+        ult="$(for ef in "$c"/ledger/*.md "$c"/ledger/reported-*/*.md; do [ -f "$ef" ] && printf '%s\t%s\n' "$(basename "$ef")" "$ef"; done | sort | tail -1 | cut -f2)"
+        sl=""; [ -z "$ult" ] || sl="$(sed -n 1p "$ult" | sed -n 's/.* slug: \(.*\)$/\1/p' | tr -d '\r')"
+        awk -F'\t' -v casa="$nome" -v slug="$sl" "$AWK_REDIGE"'
+          $3 == "aberta" { ab = 1; ts = $2; q = $4; next }
+          $3 == "pergunta" || $3 == "humano" { ab = 0 }
+          END { if (ab) printf "aberta\t%s\t%s\t%s\t%s\n", ts, casa, slug, redige(q) }' "$c/contact.log" 2>/dev/null
+      done
+    } | sort -t "$(printf '\t')" -k1,1 -k2,2
+    exit 0 ;;
+
   count)
     # shellcheck disable=SC2329,SC2317  # invocada indiretamente via em_cada_casa (SC2317: shellcheck novo re-acusa o corpo)
     count_casa() {
@@ -606,31 +680,6 @@ case "$ACTION" in
     fi
     # resto de export interrompido: temporário parado há um dia ou mais não é de ninguém
     [ "$PEND" -eq 1 ] || [ ! -d "$OUT" ] || find "$OUT" -maxdepth 1 -type f -name '*.tsv.tmp.*' -mtime +0 -exec rm -f {} + 2>/dev/null || true
-    # troca por `[redigido]` o valor com forma de credencial — uma função para eventos e contatos
-    AWK_REDIGE='
-          function redige(t,   l, out, pre) {
-            out = ""
-            while (1) {
-              l = tolower(t)
-              if (match(l, /(token|senha|password|passwd|secret|api[_-]?key)[ ]*[=:][ ]*[^ ][^ ][^ ][^ ][^ ][^ ][^ ][^ ][^ ]*/)) {
-                pre = substr(t, RSTART, RLENGTH); sub(/[=:][ ]*[^ ]*$/, "", pre)
-                out = out substr(t, 1, RSTART - 1) pre "=[redigido]"; t = substr(t, RSTART + RLENGTH); continue
-              }
-              if (match(l, /bearer +[a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-][a-z0-9._-]+/)) {
-                out = out substr(t, 1, RSTART - 1) "Bearer [redigido]"; t = substr(t, RSTART + RLENGTH); continue
-              }
-              if (match(t, /eyJ[A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_-][A-Za-z0-9_.-]+/)) {
-                out = out substr(t, 1, RSTART - 1) "[redigido]"; t = substr(t, RSTART + RLENGTH); continue
-              }
-              break
-            }
-            return out t
-          }
-          function campo(h, k,   p, r, q) {
-            p = index(h, k ": "); if (p == 0) return ""
-            r = substr(h, p + length(k) + 2); q = index(r, SEP); if (q > 0) r = substr(r, 1, q - 1)
-            return r
-          }'
     # consolida os .md de um diretório em TSV no stdout (cabeçalho de formato + colunas)
     consolida() {
       printf '# keelson-telemetry\t1\n'
@@ -648,6 +697,7 @@ case "$ACTION" in
           /^task: /      { task = substr($0, 7); next }
           /^marco: /     { marco = substr($0, 8); next }
           /^natureza: /  { natur = substr($0, 11); next }
+          /^aguarda: /   { next }
           { gsub(/\t/, " "); sub(/^[ ]+/, ""); sub(/[ ]+$/, ""); if ($0 != "") txt = txt (txt == "" ? "" : " ") $0 }
           END {
             if (ts == "" || tipo == "") exit
@@ -800,5 +850,5 @@ case "$ACTION" in
     printf 'telemetria: %d arquivo(s) novo(s) · %d já exportado(s) · destino %s\n' "$novos" "$ja" "$OUT"
     exit 0 ;;
 
-  *) die2 "ação desconhecida: $ACTION (use append, mark, mark-read, last, list, count, archive ou export)" ;;
+  *) die2 "ação desconhecida: $ACTION (use append, mark, mark-read, last, list, count, pending, archive ou export)" ;;
 esac
