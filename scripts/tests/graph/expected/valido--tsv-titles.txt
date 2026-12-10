@@ -1,0 +1,90 @@
+edge	ac-covers	AC-001-001	FR-001-001	specs/SPEC-001-demo-auth.md:30
+edge	ac-covers	AC-001-002	FR-001-002	specs/SPEC-001-demo-auth.md:32
+edge	ac-covers	AC-001-003	FR-001-003	specs/SPEC-001-demo-auth.md:34
+edge	ac-covers	AC-001-003	NFR-001-001	specs/SPEC-001-demo-auth.md:34
+edge	belongs-to	TASK-001-001	PLAN-001	tasks/TASK-001-001-setup-auth.md:4
+edge	belongs-to	TASK-001-002	PLAN-001	tasks/TASK-001-002-login-invalido.md:4
+edge	belongs-to	TASK-001-003	PLAN-001	tasks/TASK-001-003-relatorio.md:4
+edge	belongs-to	TASK-001-004	PLAN-001	tasks/TASK-001-004-fix-sessao.md:4
+edge	belongs-to	TASK-001-005	PLAN-001	tasks/TASK-001-005-transversal.md:4
+edge	blocks	TASK-001-001	TASK-001-002	tasks/TASK-001-001-setup-auth.md:16
+edge	blocks	TASK-001-001	TASK-001-003	tasks/TASK-001-001-setup-auth.md:16
+edge	blocks	TASK-001-001	TASK-001-005	tasks/TASK-001-001-setup-auth.md:16
+edge	comp-dep	COMP-001-002	COMP-001-001	plans/PLAN-001-demo-auth.md:34
+edge	comp-realiza	COMP-001-001	FR-001-001	plans/PLAN-001-demo-auth.md:26
+edge	comp-realiza	COMP-001-001	FR-001-002	plans/PLAN-001-demo-auth.md:26
+edge	comp-realiza	COMP-001-002	FR-001-003	plans/PLAN-001-demo-auth.md:32
+edge	covers-ac	TASK-001-001	AC-001-001	tasks/TASK-001-001-setup-auth.md:32
+edge	covers-ac	TASK-001-002	AC-001-002	tasks/TASK-001-002-login-invalido.md:33
+edge	covers-ac	TASK-001-003	AC-001-003	tasks/TASK-001-003-relatorio.md:37
+edge	covers-ac	TASK-001-004	AC-001-001	tasks/TASK-001-004-fix-sessao.md:25
+edge	covers-ac	TASK-001-005	AC-001-002	tasks/TASK-001-005-transversal.md:24
+edge	declares-feat	TASK-001-001	FEAT-001-001	tasks/TASK-001-001-setup-auth.md:6
+edge	declares-feat	TASK-001-002	FEAT-001-001	tasks/TASK-001-002-login-invalido.md:6
+edge	declares-feat	TASK-001-003	FEAT-001-002	tasks/TASK-001-003-relatorio.md:6
+edge	declares-feat	TASK-001-004	FEAT-001-001	tasks/TASK-001-004-fix-sessao.md:7
+edge	declares-feat	TASK-001-005	FEAT-001-001	tasks/TASK-001-005-transversal.md:6
+edge	declares-feat	TASK-001-005	FEAT-001-002	tasks/TASK-001-005-transversal.md:6
+edge	feat-of	FR-001-001	FEAT-001-001	specs/SPEC-001-demo-auth.md:16
+edge	feat-of	FR-001-002	FEAT-001-001	specs/SPEC-001-demo-auth.md:17
+edge	feat-of	FR-001-003	FEAT-001-002	specs/SPEC-001-demo-auth.md:22
+edge	feat-primaria	TASK-001-001	FEAT-001-001	tasks/TASK-001-001-setup-auth.md:6
+edge	feat-primaria	TASK-001-002	FEAT-001-001	tasks/TASK-001-002-login-invalido.md:6
+edge	feat-primaria	TASK-001-003	FEAT-001-002	tasks/TASK-001-003-relatorio.md:6
+edge	feat-primaria	TASK-001-004	FEAT-001-001	tasks/TASK-001-004-fix-sessao.md:7
+edge	implements	TASK-001-001	COMP-001-001	tasks/TASK-001-001-setup-auth.md:7
+edge	implements	TASK-001-002	COMP-001-001	tasks/TASK-001-002-login-invalido.md:7
+edge	implements	TASK-001-003	COMP-001-002	tasks/TASK-001-003-relatorio.md:7
+edge	implements	TASK-001-004	COMP-001-001	tasks/TASK-001-004-fix-sessao.md:8
+edge	implements	TASK-001-005	COMP-001-001	tasks/TASK-001-005-transversal.md:7
+edge	implements	TASK-001-005	COMP-001-002	tasks/TASK-001-005-transversal.md:7
+edge	plan-covers	PLAN-001	FR-001-001	plans/PLAN-001-demo-auth.md:15
+edge	plan-covers	PLAN-001	FR-001-002	plans/PLAN-001-demo-auth.md:16
+edge	plan-covers	PLAN-001	FR-001-003	plans/PLAN-001-demo-auth.md:17
+edge	plan-covers	PLAN-001	NFR-001-001	plans/PLAN-001-demo-auth.md:20
+edge	realiza	TASK-001-001	FR-001-001	tasks/TASK-001-001-setup-auth.md:5
+edge	realiza	TASK-001-002	FR-001-002	tasks/TASK-001-002-login-invalido.md:5
+edge	realiza	TASK-001-003	FR-001-003	tasks/TASK-001-003-relatorio.md:5
+edge	realiza	TASK-001-004	FR-001-001	tasks/TASK-001-004-fix-sessao.md:5
+edge	realiza	TASK-001-005	FR-001-002	tasks/TASK-001-005-transversal.md:5
+edge	realiza	TASK-001-005	FR-001-003	tasks/TASK-001-005-transversal.md:5
+edge	spec-ref	PLAN-001	SPEC-001	plans/PLAN-001-demo-auth.md:11
+edge	task-dep	TASK-001-002	TASK-001-001	tasks/TASK-001-002-login-invalido.md:15
+edge	task-dep	TASK-001-003	TASK-001-001	tasks/TASK-001-003-relatorio.md:15
+edge	task-dep	TASK-001-005	TASK-001-001	tasks/TASK-001-005-transversal.md:15
+edge	violates	TASK-001-004	AC-001-001	tasks/TASK-001-004-fix-sessao.md:6
+node	AC	AC-001-001	specs/SPEC-001-demo-auth.md	
+node	AC	AC-001-002	specs/SPEC-001-demo-auth.md	
+node	AC	AC-001-003	specs/SPEC-001-demo-auth.md	
+node	COMP	COMP-001-001	plans/PLAN-001-demo-auth.md	
+node	COMP	COMP-001-002	plans/PLAN-001-demo-auth.md	
+node	DEC	DEC-001-001	plans/PLAN-001-demo-auth.md	
+node	FEAT	FEAT-001-001	specs/SPEC-001-demo-auth.md	
+node	FEAT	FEAT-001-002	specs/SPEC-001-demo-auth.md	
+node	FR	FR-001-001	specs/SPEC-001-demo-auth.md	
+node	FR	FR-001-002	specs/SPEC-001-demo-auth.md	
+node	FR	FR-001-003	specs/SPEC-001-demo-auth.md	
+node	NFR	NFR-001-001	specs/SPEC-001-demo-auth.md	
+node	PLAN	PLAN-001	plans/PLAN-001-demo-auth.md	status=Approved
+node	SPEC	SPEC-001	specs/SPEC-001-demo-auth.md	status=Approved
+node	TASK	TASK-001-001	tasks/TASK-001-001-setup-auth.md	wave=1 status=Todo tipo=feature
+node	TASK	TASK-001-002	tasks/TASK-001-002-login-invalido.md	wave=2 status=Todo tipo=feature
+node	TASK	TASK-001-003	tasks/TASK-001-003-relatorio.md	wave=2 status=Todo tipo=feature
+node	TASK	TASK-001-004	tasks/TASK-001-004-fix-sessao.md	wave=1 status=Todo tipo=bugfix
+node	TASK	TASK-001-005	tasks/TASK-001-005-transversal.md	wave=2 status=Todo tipo=feature
+title	COMP	COMP-001-001	plans/PLAN-001-demo-auth.md	AuthService
+title	COMP	COMP-001-002	plans/PLAN-001-demo-auth.md	AccessReport
+title	DEC	DEC-001-001	plans/PLAN-001-demo-auth.md	sessão por cookie
+title	FEAT	FEAT-001-001	specs/SPEC-001-demo-auth.md	Login no portal
+title	FEAT	FEAT-001-002	specs/SPEC-001-demo-auth.md	Relatório de acessos
+title	FR	FR-001-001	specs/SPEC-001-demo-auth.md	[MUST] Quando o usuário submete credenciais válidas, o sistema DEVE iniciar sessão.
+title	FR	FR-001-002	specs/SPEC-001-demo-auth.md	[MUST] Quando as credenciais são inválidas, o sistema DEVE recusar com mensagem.
+title	FR	FR-001-003	specs/SPEC-001-demo-auth.md	[MUST] Enquanto autenticado, o usuário DEVE poder listar os próprios acessos.
+title	NFR	NFR-001-001	specs/SPEC-001-demo-auth.md	[MUST] O login responde em menos de 1s.
+title	PLAN	PLAN-001	plans/PLAN-001-demo-auth.md	Autenticação de demonstração
+title	SPEC	SPEC-001	specs/SPEC-001-demo-auth.md	Autenticação de demonstração
+title	TASK	TASK-001-001	tasks/TASK-001-001-setup-auth.md	Preparar o esqueleto de autenticação
+title	TASK	TASK-001-002	tasks/TASK-001-002-login-invalido.md	Recusar credenciais inválidas
+title	TASK	TASK-001-003	tasks/TASK-001-003-relatorio.md	Listar acessos do usuário
+title	TASK	TASK-001-004	tasks/TASK-001-004-fix-sessao.md	Corrigir expiração de sessão
+title	TASK	TASK-001-005	tasks/TASK-001-005-transversal.md	Front único de login e relatório

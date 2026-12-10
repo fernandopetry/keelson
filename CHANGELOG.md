@@ -25,6 +25,18 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.242.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.528 (minor) — the artifact graph can hand node titles to external readers.
+
+### Added
+- `scripts/graph.sh --format=tsv --titles` adds one `title` line per node that has a title
+  (`SPEC`, `FEAT`, `FR`, `NFR`, `PLAN`, `COMP`, `DEC`, `TASK`, `BRIEF`), so a dashboard can show
+  human labels without parsing markdown. Without the flag the TSV is byte-for-byte what it was;
+  with any other format the flag exits `2`. The line format is in `graph-contract.md` §4.
+
 ## [0.241.1] — 2026-12-09
 
 Re-init: none

@@ -2,7 +2,7 @@
 # graph.sh — extrai, verifica e desenha o grafo dos artefatos SDD de um slug (decisão 4.82).
 #
 # Uso: graph.sh <dir-do-slug> ( --check | --format=tsv|mermaid|mermaid-comp|tables )
-#               [--stage=plan|tasks] [--plan MMM]
+#               [--stage=plan|tasks] [--plan MMM] [--titles]
 #
 #   <dir-do-slug>  diretório já resolvido ({docsRoot}/<slug> — quem resolve docsRoot
 #                  é o chamador; este script não lê a ficha)
@@ -11,6 +11,7 @@
 #   --stage=tasks  todos os checks (gate do /keelson:tasks) — igual ao default
 #   --plan MMM     restringe os achados ao PLAN-MMM e suas TASKs (ex.: --plan 001)
 #   --format=tsv   emite o grafo (node/edge/warn) em TSV determinístico
+#   --titles       (só com --format=tsv) emite também "title<TAB>TIPO<TAB>ID<TAB>arquivo<TAB>titulo"
 #   --format=mermaid       flowchart das TASKs por wave (status no rótulo)
 #   --format=mermaid-comp  flowchart FR → COMP (de **Realiza**) + dependências COMP → COMP
 #   --format=tables        markdown derivado por PLAN: cobertura agregada, mapeamento
@@ -29,11 +30,12 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; }
 
 MODE=""
 STAGE="all"
 PLANF=""
+TITLES=0
 SLUG_DIR=""
 
 while [ $# -gt 0 ]; do
@@ -54,6 +56,7 @@ while [ $# -gt 0 ]; do
       shift; [ $# -gt 0 ] || die2 "--plan exige o MMM (ex.: 001)."
       PLANF="${1#PLAN-}"
       case "$PLANF" in ''|*[!0-9]*) die2 "--plan exige MMM numérico (ex.: 001)." ;; esac ;;
+    --titles) TITLES=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) die2 "opção desconhecida: $1 (use --help)" ;;
     *)
@@ -65,6 +68,9 @@ done
 
 [ -n "$SLUG_DIR" ] || { usage >&2; exit 2; }
 [ -n "$MODE" ] || { usage >&2; exit 2; }
+if [ "$TITLES" = "1" ] && [ "$MODE" != "tsv" ]; then
+  die2 "--titles só vale com --format=tsv."
+fi
 [ -d "$SLUG_DIR" ] || die2 "diretório não existe: $SLUG_DIR"
 
 cd "$SLUG_DIR" || die2 "não consegui entrar em $SLUG_DIR"
@@ -135,6 +141,26 @@ function grabid(line, re) {
   if (match(line, re)) return substr(line, RSTART, RLENGTH)
   return ""
 }
+function cleantitle(s) {
+  gsub(/\t/, " ", s)
+  sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s)
+  return s
+}
+function headingtitle(line, id,   p, s) {
+  p = index(line, id)
+  if (p == 0) return ""
+  s = substr(line, p + length(id))
+  sub(/^[ \t]*(:|-|\342\200\224|\342\200\223)[ \t]*/, "", s)
+  return cleantitle(s)
+}
+function bullettitle(line, id,   p, s) {
+  p = index(line, id)
+  if (p == 0) return ""
+  s = substr(line, p + length(id))
+  sub(/^\*\*/, "", s)
+  sub(/^[ \t]*(:|-|\342\200\224|\342\200\223)?[ \t]*/, "", s)
+  return cleantitle(s)
+}
 # extrai todos os IDs que casam re e emite covers-ac dedupado
 function allac(line, from,   s, id) {
   s = line
@@ -182,7 +208,9 @@ FNR == 1 {
 
 # ---------- SPEC ----------
 ftype == "S" && line ~ /^# SPEC-[0-9]+/ {
-  id = grabid(line, "SPEC-[0-9]+"); if (id != "") cur_spec_nd = node("SPEC", id); next
+  id = grabid(line, "SPEC-[0-9]+")
+  if (id != "") { cur_spec_nd = node("SPEC", id); NTITLE[cur_spec_nd] = headingtitle(line, id) }
+  next
 }
 ftype == "S" && cur_spec_nd > 0 && line ~ /^\*\*Status\*\*[ \t]*:/ {
   if (!(cur_spec_nd in NSTAT)) NSTAT[cur_spec_nd] = trimtok(fieldrest(line))
@@ -191,7 +219,7 @@ ftype == "S" && cur_spec_nd > 0 && line ~ /^\*\*Status\*\*[ \t]*:/ {
 ftype == "S" && line ~ /^## / { cur_feat = ""; next }
 ftype == "S" && line ~ /^### FEAT-[0-9]+-[0-9]+/ {
   id = grabid(line, "FEAT-[0-9]+-[0-9]+")
-  if (id != "") { cur_feat_nd = node("FEAT", id); cur_feat = id }
+  if (id != "") { cur_feat_nd = node("FEAT", id); cur_feat = id; NTITLE[cur_feat_nd] = headingtitle(line, id) }
   next
 }
 # linha de verificacao do gate 9 sob o heading da FEAT (4.90); presenca basta,
@@ -209,11 +237,13 @@ ftype == "S" && cur_spec_nd > 0 && line ~ /^\*\*Veredito de m[^*]*\*\*[ \t]*:/ {
 }
 ftype == "S" && line ~ /^- \*\*FR-[0-9]+-[0-9]+\*\*/ {
   id = grabid(line, "FR-[0-9]+-[0-9]+")
-  if (id != "") { node("FR", id); if (cur_feat != "") edge("feat-of", id, cur_feat) }
+  if (id != "") { n = node("FR", id); NTITLE[n] = bullettitle(line, id); if (cur_feat != "") edge("feat-of", id, cur_feat) }
   next
 }
 ftype == "S" && line ~ /^- \*\*NFR-[0-9]+-[0-9]+\*\*/ {
-  id = grabid(line, "NFR-[0-9]+-[0-9]+"); if (id != "") node("NFR", id); next
+  id = grabid(line, "NFR-[0-9]+-[0-9]+")
+  if (id != "") { n = node("NFR", id); NTITLE[n] = bullettitle(line, id) }
+  next
 }
 ftype == "S" && line ~ /^- \*\*AC-[0-9]+-[0-9]+\*\*/ {
   id = grabid(line, "AC-[0-9]+-[0-9]+")
@@ -232,7 +262,7 @@ ftype == "S" && line ~ /^- \*\*AC-[0-9]+-[0-9]+\*\*/ {
 # ---------- PLAN ----------
 ftype == "P" && line ~ /^# PLAN-[0-9]+/ {
   id = grabid(line, "PLAN-[0-9]+")
-  if (id != "") cur_nd = node("PLAN", id)
+  if (id != "") { cur_nd = node("PLAN", id); NTITLE[cur_nd] = headingtitle(line, id) }
   next
 }
 ftype == "P" && line ~ /^## / {
@@ -283,11 +313,12 @@ ftype == "P" && sect == "cob" && covermode != "" && line ~ /^- / {
 }
 ftype == "P" && line ~ /^### COMP-[0-9]+-[0-9]+/ {
   id = grabid(line, "COMP-[0-9]+-[0-9]+")
-  if (id != "") { node("COMP", id); cur_comp = id }
+  if (id != "") { n = node("COMP", id); NTITLE[n] = headingtitle(line, id); cur_comp = id }
   next
 }
 ftype == "P" && line ~ /^### DEC-[0-9]+-[0-9]+/ {
-  id = grabid(line, "DEC-[0-9]+-[0-9]+"); if (id != "") node("DEC", id)
+  id = grabid(line, "DEC-[0-9]+-[0-9]+")
+  if (id != "") { n = node("DEC", id); NTITLE[n] = headingtitle(line, id) }
   cur_comp = ""
   next
 }
@@ -303,7 +334,7 @@ ftype == "P" && cur_comp != "" && line ~ /^\*\*Depend/ && index(line, "ncias**")
 # ---------- BRIEF avulso (só briefs/BRIEF-*-avulso.md entram no SRC — 4.86) ----------
 ftype == "B" && line ~ /^# BRIEF-[0-9]+/ {
   id = grabid(line, "BRIEF-[0-9]+")
-  if (id != "") { cur_nd = node("BRIEF", id); NCRIT[cur_nd] = 0 }
+  if (id != "") { cur_nd = node("BRIEF", id); NTITLE[cur_nd] = headingtitle(line, id); NCRIT[cur_nd] = 0 }
   next
 }
 ftype == "B" && cur_nd > 0 && line ~ /^\*\*Status\*\*[ \t]*:/ {
@@ -321,7 +352,7 @@ ftype == "B" && cur_nd == 0 && line ~ /^(\*\*(Status|Tipo|Origem)\*\*[ \t]*:|## 
 # ---------- TASK ----------
 ftype == "T" && line ~ /^# TASK-[0-9]+-[0-9]+/ {
   id = grabid(line, "TASK-[0-9]+-[0-9]+")
-  if (id != "") { cur_nd = node("TASK", id); cur_task = id }
+  if (id != "") { cur_nd = node("TASK", id); NTITLE[cur_nd] = headingtitle(line, id); cur_task = id }
   next
 }
 ftype == "T" && line ~ /^## / {
@@ -440,12 +471,14 @@ END {
     if (i in NMETR) a = a (a == "" ? "" : " ") "metrica=" NMETR[i]
     if (i in NVERD) a = a (a == "" ? "" : " ") "verd=" NVERD[i]
     print "node\t" NDT[i] "\t" NDI[i] "\t" NDF[i] "\t" a
+    if (EMIT_TITLES == 1 && (i in NTITLE) && NTITLE[i] != "")
+      print "title\t" NDT[i] "\t" NDI[i] "\t" NDF[i] "\t" NTITLE[i]
   }
 }
 AWK
 
 # shellcheck disable=SC2086
-awk -f "$TMP/extract.awk" $SRC $IDX > "$TMP/raw.tsv" || die2 "extração falhou."
+awk -v EMIT_TITLES="$TITLES" -f "$TMP/extract.awk" $SRC $IDX > "$TMP/raw.tsv" || die2 "extração falhou."
 sort "$TMP/raw.tsv" > "$TMP/graph.tsv"
 
 if [ -n "$PLANF" ]; then

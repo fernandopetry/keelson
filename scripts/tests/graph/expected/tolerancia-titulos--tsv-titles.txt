@@ -1,0 +1,24 @@
+edge	ac-covers	AC-001-001	FR-001-001	specs/SPEC-001-titulos.md:30
+edge	ac-covers	AC-001-001	FR-001-002	specs/SPEC-001-titulos.md:30
+edge	ac-covers	AC-001-001	FR-001-003	specs/SPEC-001-titulos.md:30
+edge	ac-covers	AC-001-001	FR-001-004	specs/SPEC-001-titulos.md:30
+edge	feat-of	FR-001-001	FEAT-001-001	specs/SPEC-001-titulos.md:16
+edge	feat-of	FR-001-002	FEAT-001-001	specs/SPEC-001-titulos.md:17
+edge	feat-of	FR-001-003	FEAT-001-002	specs/SPEC-001-titulos.md:22
+edge	feat-of	FR-001-004	FEAT-001-003	specs/SPEC-001-titulos.md:26
+node	AC	AC-001-001	specs/SPEC-001-titulos.md	
+node	FEAT	FEAT-001-001	specs/SPEC-001-titulos.md	
+node	FEAT	FEAT-001-002	specs/SPEC-001-titulos.md	
+node	FEAT	FEAT-001-003	specs/SPEC-001-titulos.md	
+node	FR	FR-001-001	specs/SPEC-001-titulos.md	
+node	FR	FR-001-002	specs/SPEC-001-titulos.md	
+node	FR	FR-001-003	specs/SPEC-001-titulos.md	
+node	FR	FR-001-004	specs/SPEC-001-titulos.md	
+node	SPEC	SPEC-001	specs/SPEC-001-titulos.md	status=Draft
+title	FEAT	FEAT-001-001	specs/SPEC-001-titulos.md	Separador meia-risca
+title	FEAT	FEAT-001-002	specs/SPEC-001-titulos.md	Título com TAB no meio
+title	FR	FR-001-001	specs/SPEC-001-titulos.md	[MUST] Bullet com dois-pontos depois do negrito.
+title	FR	FR-001-002	specs/SPEC-001-titulos.md	[MUST] Requisito que continua,
+title	FR	FR-001-003	specs/SPEC-001-titulos.md	[SHOULD] Requisito comum.
+title	FR	FR-001-004	specs/SPEC-001-titulos.md	[MAY] Requisito sob heading sem título.
+title	SPEC	SPEC-001	specs/SPEC-001-titulos.md	Títulos em formas toleradas

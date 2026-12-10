@@ -49,6 +49,7 @@ echo "ok   bash -n graph.sh"
 
 runcase valido-check             valido             0 valido--check.txt               --check
 runcase valido-tsv               valido             0 valido--tsv.txt                 --format=tsv
+runcase valido-tsv-titles        valido             0 valido--tsv-titles.txt          --format=tsv --titles
 runcase valido-mermaid           valido             0 valido--mermaid.txt             --format=mermaid
 runcase valido-mermaid-comp      valido             0 valido--mermaid-comp.txt        --format=mermaid-comp
 runcase valido-tables            valido             0 valido--tables.txt              --format=tables
@@ -75,6 +76,8 @@ runcase cobertura-tables-plan-1  defeito-cobertura  0 defeito-cobertura--tables-
 # cobrem brief-sem-criterio, task-ancora-dupla, ref-quebrada e pertence-vs-arquivo
 runcase valido-avulso-check      valido-avulso      0 valido-avulso--check.txt        --check
 runcase valido-avulso-tsv        valido-avulso      0 valido-avulso--tsv.txt          --format=tsv
+runcase valido-avulso-tsv-titles valido-avulso      0 valido-avulso--tsv-titles.txt   --format=tsv --titles
+runcase titulos-borda-tsv-titles tolerancia-titulos 0 tolerancia-titulos--tsv-titles.txt --format=tsv --titles
 runcase defeito-avulso-check     defeito-avulso     1 defeito-avulso--check.txt       --check
 # metrica-sem-veredito (decisão 4.99): SPEC-001 com fonte declarada + PLAN Done e sem
 # veredito → INFO (exit 0 — INFO nunca reprova); SPEC-002 com veredito prova o silêncio
@@ -118,6 +121,10 @@ total=$((total + 1))
 bash "$GRAPH" "$FIX/valido" --check --plan 999 > /dev/null 2>&1
 if [ $? -eq 2 ]; then echo "ok   plan-inexistente-exit-2"
 else echo "FAIL plan-inexistente-exit-2 (filtro inválido não pode sair verde)"; fail=$((fail + 1)); fi
+total=$((total + 1))
+bash "$GRAPH" "$FIX/valido" --check --titles > /dev/null 2>&1
+if [ $? -eq 2 ]; then echo "ok   titles-sem-tsv-exit-2"
+else echo "FAIL titles-sem-tsv-exit-2 (--titles só vale com --format=tsv)"; fail=$((fail + 1)); fi
 
 echo ""
 if [ "$fail" -gt 0 ]; then
