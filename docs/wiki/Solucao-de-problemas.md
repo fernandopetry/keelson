@@ -1006,6 +1006,32 @@ podar sem perder nada.** O `/keelson:init` aponta o problema
 do humano. Atenção a notas do próprio mapa que pedem a anotação ("lacuna declarada"):
 lacuna de ledger não é lacuna, é o sintoma se perpetuando.
 
+### O painel mostra centenas de avisos e "Status fora do padrão" em trabalho antigo
+
+Documentos escritos em versões antigas do keelson (ou editados à mão) costumam ter dois
+desvios de forma: listas de IDs escritas como faixa ou com `;` (`FR-001-001..005`,
+`FR-001-001; NFR-001-002`) e `Status` com texto a mais (`Aceito (com ressalvas…)`,
+`Concluído (2026-08-12)`). O conteúdo está certo, mas os scripts não conseguem ler o
+campo, e cada campo ilegível gera mais dois ou três avisos em cascata.
+
+Há um reparador para isso. Rode primeiro sem gravar, para ver o que mudaria:
+
+```bash
+bash <keelson>/scripts/repair-artifacts.sh --all docs
+```
+
+Cada linha `WOULD` mostra o antes e o depois. Linhas `LEFT` são o que ele **não** conserta
+(campo com texto solto, por exemplo) e pede uma decisão sua. Para gravar, commite o que
+estiver pendente e acrescente `--apply`. Um slug sai com `HOLD` quando o conserto faria
+aparecer um erro que o campo ilegível estava escondendo (linhas `REVEALED`): confira e,
+se quiser gravar assim mesmo, use `--force`. Para desfazer, `git checkout -- docs`.
+
+Quando o `Status` de algum documento muda, o reparador termina com a linha `NEXT`
+indicando o `/keelson:rebuild-index <slug>` — o INDEX repete o Status e precisa acompanhar.
+
+Brief avulso que estava como `Emitido` vira `Aberto` quando o documento não traz prova de
+que a mudança fechou. Se o trabalho já foi entregue, troque para `Concluído` à mão.
+
 ## Nada disso resolveu
 
 - `/keelson:status <slug>` mostra o estado real do slug.

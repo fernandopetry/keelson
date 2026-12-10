@@ -110,7 +110,7 @@ fecho (`report-contract.md`) e a linha de calibração em `guidelines/project/es
 Sem a seção, nada disso existe. A estimativa jamais preenche `Largada`/`Cronologia` —
 esses campos seguem medidos.
 
-Ciclo de vida: `Emitido` na largada (antes da SPEC) → `Aceito` na Entrega, junto do
+Ciclo de vida do brief pareado: `Emitido` na largada (antes da SPEC) → `Aceito` na Entrega, junto do
 relatório de aceitação do PO. As marcas de `Largada` e `Cronologia` são **medidas**
 (`TZ=America/Sao_Paulo date`) e alimentam a linha de duração do report da Entrega —
 a regra (formato, degradação sem marca) é do `report-contract.md` §2, linha `Duração`,
@@ -200,6 +200,17 @@ da Story `standalone` no tracker (protocolo Jira §7). Esqueleto literal:
 - **Revisado por**: <cada gate aplicável com estado declarado — régua simétrica (4.85)>
 - **Commit**: <SHA | pendente — commit é ato do Diretor>
 ```
+
+**Ciclo de vida do avulso (decisão 4.529)**: o vocabulário é só `Aberto | Concluído` —
+`Emitido` e `Aceito` são do brief pareado.
+
+- **`Aberto`**: quem cria o arquivo grava, na criação.
+- **`Concluído`**: quem fecha a mudança grava, no mesmo ato em que preenche o
+  `## Execução` (sem TASKs) ou fecha a última TASK — a Entrega do `/keelson:auto` na rota
+  com aceitação do PO, a main session no modo sob demanda. `Commit: pendente` não segura
+  o `Concluído`: o campo diz que o trabalho fechou, o commit é ato do Diretor.
+- O valor vai nu: ressalva, data e "aguarda X" moram no `## Execução` ou no Histórico
+  recente do INDEX.
 
 **`## Cronologia` no avulso (decisão 4.382)**: o brief avulso nasce sem a seção; a
 primeira pausa (`/keelson:pause`) a cria no fim do arquivo, aditiva, só para as linhas

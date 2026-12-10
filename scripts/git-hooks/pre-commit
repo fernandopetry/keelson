@@ -410,13 +410,13 @@ run_suite() {
   fi
 }
 for par in "ficha:ficha diff-facts jira-preview state telemetry-export" "jira-preview:jira-preview" "next-id:next-id" "index-check:index close-task state" "close-task:close-task" "scope-scan:scope-scan" \
-           "diff-facts:diff-facts review-guard security-guard ledger" "artifact-lint:artifact-lint" \
+           "diff-facts:diff-facts review-guard security-guard ledger" "artifact-lint:artifact-lint repair-artifacts" \
            "run-state:run-state session-cycle state" "ledger:ledger review-guard security-guard session-cycle session-dir state telemetry-export warroom" \
            "telemetry-ref:telemetry-export ledger session-dir session-cycle state" \
            "init-selfcheck:init-selfcheck update" "probe-env:probe-env" \
            "epic-state:epic-state state" "handoff-scan:handoff-scan" \
            "legacy-move:legacy-move" "postmortem-facts:postmortem-facts" \
-           "edge-diff:edge-diff" "e2e-coverage:e2e-coverage" \
+           "edge-diff:edge-diff repair-artifacts" "repair-artifacts:repair-artifacts" "e2e-coverage:e2e-coverage" \
            "update:release update" "check-release:release" "doctrine-growth:doctrine-growth release" "check-refs:refs" \
            "publish-wiki:wiki" \
            "check-frontmatter:frontmatter" "context-cost:context-cost ledger state" "estimate-facts:estimate-facts state" \
@@ -479,6 +479,7 @@ fi
 # fixture `valido` como base — mudança no motor ou nela roda a suíte dele.
 if printf '%s\n' "$staged" | grep -qE '^scripts/(graph\.sh$|tests/graph/fixtures/valido/)'; then
   run_suite state
+  run_suite repair-artifacts
 fi
 
 # Propriedades dos parsers (4.388): transformação inócua de arquivo nunca muda o grafo,

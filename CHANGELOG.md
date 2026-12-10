@@ -25,6 +25,33 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.243.0] — 2026-12-10
+
+Re-init: none
+
+Decisions 4.529, 4.530 (minor) — old artifacts written off-contract can be repaired mechanically,
+the standalone brief gets a named Status writer, and the epic queue says when it diverges.
+
+### Added
+- `scripts/repair-artifacts.sh <slug-dir> | --all <docsRoot> [--apply] [--force]` repairs the
+  *form* of SDD artifacts where there is a single right answer: ID ranges, slash lists, `;` or
+  ` e ` separators in edge fields become comma lists; an unbolded `Status:` becomes
+  `**Status**:`; a parenthesised suffix leaves the Status and is kept on an
+  `**Observação do status**:` line; a standalone brief written with the paired vocabulary moves
+  to `Aberto`/`Concluído`. Without `--apply` it only reports. With `--apply` it refuses a slug
+  (`HOLD`) that has uncommitted changes or whose repair would reveal graph errors the unreadable
+  field was hiding. What still needs a human decision is listed as `LEFT`. It never rewrites
+  prose and never promotes a SPEC or PLAN.
+- `state.sh --json`: each epic queue row carries `divergente` (`true`/`false` for a row in
+  cycle that was checked against the child artifacts, `null` otherwise). Readers should use it
+  instead of comparing `declarado` with `verificado`, since `declarado` may carry a date.
+
+### Fixed
+- The standalone brief's Status now has a named writer: `Aberto` when the file is created,
+  `Concluído` when the change is closed. The `/keelson:auto` delivery writes the closing Status
+  of the brief's flavor (`Aceito` for a paired brief, `Concluído` for a standalone one), always
+  the bare value — a reservation from the PO's acceptance stays in the acceptance report.
+
 ## [0.242.0] — 2026-12-10
 
 Re-init: none

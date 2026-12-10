@@ -165,7 +165,15 @@ emit_slug() {
       if [ "$rc" -ne 0 ]; then
         printf 'degr\tepico\t%s\n' "epic-state.sh saiu $rc em briefs/$(basename "$f")"
       else
-        printf '%s\n' "$ep" | awk -F'\t' '$1=="fatia"{printf "fatia\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5}'
+        # divergente (4.529): transcreve o veredito do epic-state — só a fatia "em ciclo"
+        # é conferida contra os artefatos; nas demais o fato não foi medido (null)
+        printf '%s\n' "$ep" | awk -F'\t' '
+          $1 == "fatia" { k++; N[k] = $2; S[k] = $3; E[k] = $4; V[k] = $5; next }
+          $1 == "divergencia" { D[$2] = 1 }
+          END { for (i = 1; i <= k; i++) {
+            d = "null"
+            if (E[i] ~ /^em ciclo/ && V[i] != "-" && V[i] != "sem-artefatos") d = (N[i] in D) ? "true" : "false"
+            printf "fatia\t%s\t%s\t%s\t%s\t%s\n", N[i], S[i], E[i], V[i], d } }'
       fi
     fi
   done
@@ -402,7 +410,7 @@ emit_all | awk -F'\t' '
   $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
   $1 == "brief" { fecha_brief(); tem_brief = 1; b_arq = $2; b_sab = $3; b_st = $4; b_ab = $5; next }
-  $1 == "fatia" { b_fila = b_fila (b_fila == "" ? "" : ",") "{\"n\":" q($2) ",\"slug\":" q($3) ",\"declarado\":" q($4) ",\"verificado\":" q($5) "}"; next }
+  $1 == "fatia" { b_fila = b_fila (b_fila == "" ? "" : ",") "{\"n\":" q($2) ",\"slug\":" q($3) ",\"declarado\":" q($4) ",\"verificado\":" q($5) ",\"divergente\":" ($6 == "true" || $6 == "false" ? $6 : "null") "}"; next }
   $1 == "run"   {
     ev = $8; dona = (ev == "processo-vivo" || ev == "ativa") ? "viva" : ((ev == "reportada" || ev == "inativa") ? "morta" : "incerta")
     # sem visão de processos, inatividade sozinha não prova morte (4.521)

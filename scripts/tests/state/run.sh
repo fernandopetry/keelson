@@ -65,9 +65,11 @@ printf '# BRIEF-002: Ajuste\n\n**Slug**: alfa\n**Tipo**: avulso\n**Status**: Abe
 limpo bash "$PS" "$R" mark-pause alfa --ponto "fim da wave 1" --brief "$D/alfa/briefs/BRIEF-001.md" --ts "2026-08-01T10:00:00-0300" --host maq >/dev/null 2>&1
 {
   printf '# BRIEF épico: Plataforma\n\n**Slug**: ancora\n**Status**: em execução\n**Data**: 2026-08-06\n**Branch**: feat/ancora-plataforma\n**Estratégia**: unica\n\n## Fila\n\n'
-  printf '| # | Fatia | Slug de destino | Estado |\n|---|---|---|---|\n| 1 | Autenticação | alfa | pendente |\n'
+  printf '| # | Fatia | Slug de destino | Estado |\n|---|---|---|---|\n| 1 | Autenticação | alfa | pendente |\n| 2 | Sessão | alfa | em ciclo (docs/alfa/briefs/BRIEF-001.md) |\n| 3 | Forja | beta | em ciclo (docs/beta/briefs/BRIEF-001.md) |\n'
 } > "$D/ancora/briefs/BRIEF-2026-08-06-plataforma-epic.md"
 
+mkdir -p "$D/beta/briefs"
+printf '# BRIEF-001: Forja\n\n**Slug**: beta\n**Status**: aguardando-produto\n**Data**: 2026-08-07\n' > "$D/beta/briefs/BRIEF-001.md"
 out="$(st "$R" --json --docs-root docs)"; rc=$?
 [ "$rc" -eq 0 ] && ok "exit 0 com JSON" || bad "exit 0 com JSON" "rc=$rc"
 
@@ -79,6 +81,9 @@ tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"t
 tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
 tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0}'
 tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","estado":"em_andamento","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
+tem "fila: fatia não conferida sai divergente null (4.529)" "$out" '"declarado":"pendente","verificado":"-","divergente":null}'
+tem "fila: em ciclo que bate com os artefatos sai false" "$out" '"n":"2","slug":"alfa","declarado":"em ciclo (docs/alfa/briefs/BRIEF-001.md)","verificado":"parcial","divergente":false}'
+tem "fila: em ciclo que os artefatos desmentem sai true" "$out" '"n":"3","slug":"beta","declarado":"em ciclo (docs/beta/briefs/BRIEF-001.md)","verificado":"aguardando-produto","divergente":true}'
 tem "slug só com INDEX entra, com o título do H1" "$out" '{"slug":"so-index","titulo":"Slug Só Índice",'
 tem "slug sem INDEX: título nulo" "$out" '{"slug":"ancora","titulo":null,'
 tem "título da SPEC vem do H1"   "$(printf '%s' "$out" | grep -c '{"id":"SPEC-001","titulo":"[^"]')" '1'
