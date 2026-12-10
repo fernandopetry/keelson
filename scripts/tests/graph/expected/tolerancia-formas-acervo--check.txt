@@ -1,2 +1,3 @@
 WARNING	comp-realiza-fora-cobertura	COMP-002-001 realiza FR-001-002 mas PLAN-002 nao o cobre [parse]
 WARNING	nao-parseavel	plans/PLAN-002-faixa.md campo "FRs cobertos": - FR-001-001 a FR-001-003 (todos)
+WARNING	nao-parseavel	tasks/TASK-001-002-campo-plan.md campo "Cobre (ACs)": AC-001-009 com sufixo (sub-item)

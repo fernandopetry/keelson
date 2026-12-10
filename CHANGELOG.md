@@ -25,6 +25,22 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.248.1] — 2026-12-10
+
+Re-init: none
+
+Decision 4.537.
+
+### Fixed
+- `graph.sh` reads `**PLAN**: PLAN-NNN` in a task as its plan, so a plan whose tasks use
+  that field no longer shows zero tasks; a task-local criterion such as `AC-006-001-01` is
+  no longer read as `AC-006-001` and reported as a broken reference.
+- `repair-artifacts.sh` converts a frontmatter header with capitalized keys or a bold line
+  inside it, and closes a standalone brief whose Status says `Implementado`, `Entregue`,
+  `Finalizado` or `Done`.
+- `state.sh` no longer lists a brief attachment (`BRIEF-NNN-<name>.md` with no Status, next
+  to `BRIEF-NNN.md`) as a brief, and an epic's `titulo` comes without the `BRIEF épico:` label.
+
 ## [0.248.0] — 2026-12-10
 
 Re-init: none

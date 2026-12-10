@@ -200,6 +200,11 @@ function allac(line, from,   s, id) {
   s = line
   while (match(s, /AC-[0-9]+-[0-9]+/)) {
     id = substr(s, RSTART, RLENGTH)
+    # "AC-006-001-01" é sub-item, não o AC-006-001: ler o prefixo inventaria a referência
+    if (substr(s, RSTART + RLENGTH) ~ /^-[0-9]/) {
+      if (!((from SUBSEP "sub") in SEENAC)) { SEENAC[from, "sub"] = 1; warnout("Cobre (ACs)", id " com sufixo (sub-item)") }
+      s = substr(s, RSTART + RLENGTH); continue
+    }
     if (!((from SUBSEP id) in SEENAC)) {
       SEENAC[from, id] = 1
       edge("covers-ac", from, id)
@@ -417,13 +422,13 @@ ftype == "T" && line ~ /^## / {
   else sect = ""
   next
 }
-ftype == "T" && cur_task == "" && line ~ /^\*\*(Pertence a|Brief|Realiza \(FRs\)|Componente|Wave|Status|Tipo)\*\*[ \t]*:/ {
+ftype == "T" && cur_task == "" && line ~ /^\*\*(Pertence a|PLAN|Brief|Realiza \(FRs\)|Componente|Wave|Status|Tipo)\*\*[ \t]*:/ {
   # campo de TASK num arquivo cujo H1 não foi reconhecido: degrada declaradamente,
   # nunca herda a task do arquivo anterior
   if (!warned_headless) { warnout("heading", "arquivo de TASK sem heading '# TASK-MMM-XXX:' reconhecivel"); warned_headless = 1 }
   next
 }
-ftype == "T" && cur_task != "" && line ~ /^\*\*Pertence a\*\*[ \t]*:/ {
+ftype == "T" && cur_task != "" && line ~ /^\*\*(Pertence a|PLAN)\*\*[ \t]*:/ {
   listedges("belongs-to", cur_task, fieldrest(line), "^PLAN-[0-9]+$", "Pertence a"); next
 }
 ftype == "T" && cur_task != "" && line ~ /^\*\*Brief\*\*[ \t]*:/ {

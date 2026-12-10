@@ -42,6 +42,9 @@ separados por vírgula** ou a palavra **`nenhuma`**:
   - Lista inline de cobertura que continua na linha seguinte (a anterior termina em vírgula).
   - Nota entre parênteses depois do ID, inclusive com vírgula dentro: o token é o ID.
   - `**Realiza (FRs)**` da TASK aceita NFR na lista.
+  - `**PLAN**: PLAN-NNN` na TASK vale como `**Pertence a**` (4.537).
+  - ID de AC seguido de sufixo numérico (`AC-006-001-01`, critério local da TASK) **não** é
+    lido pelo prefixo: degrada com `nao-parseavel` (4.537).
   - Bullet de cobertura com mais de um ID fora de parênteses (`- FR-001-001 a FR-001-012`)
     **não** é lido pela metade: degrada com `nao-parseavel`, e o `/keelson:repair` expande.
 - O `(cobre …)` do AC segue a mesma régua em forma parentética:

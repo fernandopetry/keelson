@@ -37,7 +37,8 @@
 #   status-sufixo   `**Status**: <valor do enum> (…)` ou `— …` → valor nu; o sufixo vai para a
 #                   linha `**Observação do status**:` logo abaixo. `Done (…)` de SPEC/PLAN não
 #                   é tocado: tirar o sufixo seria promover (ato do Diretor)
-#   status-sabor    BRIEF avulso com vocabulário do pareado: `Aceito` → `Concluído`;
+#   status-sabor    BRIEF avulso com vocabulário do pareado: `Aceito` (e `Implementado`,
+#                   `Entregue`, `Finalizado`, `Done`) → `Concluído`;
 #                   `Emitido` → `Concluído` quando há prova de fecho (SHA do commit no
 #                   `## Execução`, ou 1+ TASK ancorada no brief e todas Done), senão
 #                   `Aberto`. TASK `Concluída`/`Concluído` → `Done`
@@ -121,7 +122,7 @@ st == 1 {
   if ($0 ~ /^---[ \t]*$/) { st = 2; next }
   p = index($0, ":")
   if (p < 2) { ok = 0; next }
-  k = tolower(trim(substr($0, 1, p - 1))); v = trim(substr($0, p + 1))
+  k = substr($0, 1, p - 1); gsub(/\*/, "", k); k = tolower(trim(k)); v = trim(substr($0, p + 1))
   if (v ~ /^".*"$/ || v ~ /^'.*'$/) v = substr(v, 2, length(v) - 2)
   if (!(k in L) || v == "") { ok = 0; next }
   if (k == "status") { hasst = 1; stline = NR; stold = $0; if (tolower(v) in S) v = S[tolower(v)] }
@@ -275,7 +276,7 @@ BEGIN {
     else if (match(val, /[ \t]+(\342\200\224|\342\200\223|-)[ \t]+/)) { base = trim(substr(val, 1, RSTART - 1)); suf = trim(substr(val, RSTART + RLENGTH)) }
     if (suf ~ /^\(.*\)$/) suf = substr(suf, 2, length(suf) - 2)
     nb = base; cls = ""
-    if (KIND == "avulso" && base == "Aceito") { nb = "Conclu\303\255do"; cls = "status-sabor" }
+    if (KIND == "avulso" && (base == "Aceito" || base == "Implementado" || base == "Entregue" || base == "Finalizado" || base == "Done")) { nb = "Conclu\303\255do"; cls = "status-sabor" }
     else if (KIND == "avulso" && base == "Emitido") { nb = (HASSHA == "1") ? "Conclu\303\255do" : "Aberto"; cls = "status-sabor" }
     # avulso aberto sem commit há STALE dias: só o Diretor encerra (--close-stale); sem ele, listado
     if (KIND == "avulso" && nb == "Aberto" && STALE != "" && STALE != "-") {

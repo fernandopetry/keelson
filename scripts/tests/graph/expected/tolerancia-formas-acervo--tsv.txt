@@ -3,6 +3,7 @@ edge	ac-covers	AC-001-001	FR-001-002	specs/SPEC-001-formas.md:24
 edge	ac-covers	AC-001-002	FR-001-003	specs/SPEC-001-formas.md:27
 edge	ac-covers	AC-001-002	NFR-001-001	specs/SPEC-001-formas.md:27
 edge	belongs-to	TASK-001-001	PLAN-001	tasks/TASK-001-001-nucleo.md:4
+edge	belongs-to	TASK-001-002	PLAN-001	tasks/TASK-001-002-campo-plan.md:4
 edge	comp-realiza	COMP-001-001	FR-001-001	plans/PLAN-001-formas.md:23
 edge	comp-realiza	COMP-001-001	FR-001-002	plans/PLAN-001-formas.md:23
 edge	comp-realiza	COMP-001-001	FR-001-003	plans/PLAN-001-formas.md:23
@@ -11,6 +12,7 @@ edge	comp-realiza	COMP-002-001	FR-001-002	plans/PLAN-002-faixa.md:20
 edge	covers-ac	TASK-001-001	AC-001-001	tasks/TASK-001-001-nucleo.md:18
 edge	covers-ac	TASK-001-001	AC-001-002	tasks/TASK-001-001-nucleo.md:19
 edge	implements	TASK-001-001	COMP-001-001	tasks/TASK-001-001-nucleo.md:6
+edge	implements	TASK-001-002	COMP-001-001	tasks/TASK-001-002-campo-plan.md:6
 edge	plan-covers	PLAN-001	FR-001-001	plans/PLAN-001-formas.md:11
 edge	plan-covers	PLAN-001	FR-001-002	plans/PLAN-001-formas.md:11
 edge	plan-covers	PLAN-001	FR-001-003	plans/PLAN-001-formas.md:14
@@ -19,6 +21,7 @@ edge	realiza	TASK-001-001	FR-001-001	tasks/TASK-001-001-nucleo.md:5
 edge	realiza	TASK-001-001	FR-001-002	tasks/TASK-001-001-nucleo.md:5
 edge	realiza	TASK-001-001	FR-001-003	tasks/TASK-001-001-nucleo.md:5
 edge	realiza	TASK-001-001	NFR-001-001	tasks/TASK-001-001-nucleo.md:5
+edge	realiza	TASK-001-002	FR-001-003	tasks/TASK-001-002-campo-plan.md:5
 edge	spec-ref	PLAN-001	SPEC-001	plans/PLAN-001-formas.md:8
 edge	spec-ref	PLAN-002	SPEC-001	plans/PLAN-002-faixa.md:8
 node	AC	AC-001-001	specs/SPEC-001-formas.md	
@@ -33,4 +36,6 @@ node	PLAN	PLAN-001	plans/PLAN-001-formas.md	status=Approved
 node	PLAN	PLAN-002	plans/PLAN-002-faixa.md	status=Approved
 node	SPEC	SPEC-001	specs/SPEC-001-formas.md	status=Approved
 node	TASK	TASK-001-001	tasks/TASK-001-001-nucleo.md	wave=1 status=Todo tipo=feature
+node	TASK	TASK-001-002	tasks/TASK-001-002-campo-plan.md	wave=1 status=Todo tipo=feature
 warn	nao-parseavel	plans/PLAN-002-faixa.md	FRs cobertos	- FR-001-001 a FR-001-003 (todos)
+warn	nao-parseavel	tasks/TASK-001-002-campo-plan.md	Cobre (ACs)	AC-001-009 com sufixo (sub-item)

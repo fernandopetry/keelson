@@ -105,6 +105,11 @@ nao_tem "estado: vocabulário do lint nunca cai em outro" "$outv" '"estado":"out
 for par in "rascunho:preparando" "aguardando-produto:aguardando" "pronto:pronto" "Emitido:em_andamento" "Aceito:concluido" "Vetado:cancelado" "decomposto docs/x/briefs/BRIEF-epic.md:substituido"; do
   tem "estado formal: ${par%%:*}" "$outv" "\"sabor\":\"formal\",\"status\":\"${par%%:*}\",\"estado\":\"${par#*:}\""
 done
+tem "título do épico sem o prefixo" "$outv" '"id":"BRIEF-2026-01-01-a-epic","titulo":"x"'
+printf '# BRIEF-070: formal\n\n**Status**: Aceito\n' > "$V/briefs/BRIEF-070.md"
+printf '# Plano anexo\n\ntexto\n' > "$V/briefs/BRIEF-070-plano-anexo.md"
+outa="$(st "$RV" --json --docs-root docs)"
+nao_tem "anexo do brief não vira brief" "$outa" 'BRIEF-070-plano-anexo.md'
 tem "estado épico: Emitido é pronto" "$outv" '"sabor":"epico","status":"Emitido","estado":"pronto"'
 tem "estado avulso: Aberto" "$outv" '"sabor":"avulso","status":"Aberto","estado":"em_andamento"'
 printf '# BRIEF-030: x\n\n**Status**: Aceito (falta homologar)\n' > "$V/briefs/BRIEF-030-x.md"

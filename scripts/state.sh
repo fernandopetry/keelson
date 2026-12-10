@@ -186,6 +186,11 @@ emit_slug() {
     [ -f "$f" ] || continue
     case "$f" in *-avulso.md) sabor="avulso" ;; *-epic.md) sabor="epico" ;; *) sabor="formal" ;; esac
     st="$(sed -n 's/^\*\*Status\*\*:[[:space:]]*//p' "$f" 2>/dev/null | sed -n 1p | tr '\t' ' ' | sed 's/[[:space:]]*$//')"
+    # anexo do brief (BRIEF-NNN-<algo>.md sem Status, ao lado do BRIEF-NNN.md) não é outro brief
+    if [ "$sabor" = "formal" ] && [ -z "$st" ]; then
+      an="$(basename "$f" .md | sed -n 's/^\(BRIEF-[0-9][0-9]*\)-..*$/\1/p')"
+      [ -n "$an" ] && [ -f "$d/briefs/$an.md" ] && continue
+    fi
     pr="$(bash "$HERE/pause.sh" "$ROOT" report "$f" 2>/dev/null)"; rc=$?
     if [ "$rc" -ne 0 ]; then
       ab="-"; printf 'degr\tpausa\t%s\n' "pause.sh report saiu $rc em briefs/$(basename "$f")"
@@ -210,7 +215,7 @@ emit_slug() {
     fi
     bn="$(basename "$f" .md)"
     case "$sabor" in epico) bid="$bn" ;; *) bid="$(printf '%s' "$bn" | sed -n 's/^\(BRIEF-[0-9][0-9]*\).*/\1/p')"; [ -n "$bid" ] || bid="$bn" ;; esac
-    bt="$(sed -n 's/^# //p' "$f" 2>/dev/null | sed -n 1p | sed -e 's/^BRIEF-[0-9A-Za-z-]*[[:space:]]*:*[[:space:]]*//' -e 's/^—[[:space:]]*//' -e 's/^–[[:space:]]*//' | tr '\t' ' ' | sed 's/[[:space:]]*$//')"
+    bt="$(sed -n 's/^# //p' "$f" 2>/dev/null | sed -n 1p | sed -e 's/^BRIEF-[0-9A-Za-z-]*[[:space:]]*:*[[:space:]]*//' -e 's/^BRIEF[[:space:]]*(*épico)*[[:space:]]*:[[:space:]]*//' -e 's/^—[[:space:]]*//' -e 's/^–[[:space:]]*//' | tr '\t' ' ' | sed 's/[[:space:]]*$//')"
     printf 'brief\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "briefs/$(basename "$f")" "$sabor" "$st" "$ab" "$cp" "$bid" "${bt:--}" "$dsc"
     if [ "$sabor" = "epico" ]; then
       ep="$(bash "$HERE/epic-state.sh" "$f" --docs-root "$DOCS_ABS" 2>/dev/null)"; rc=$?

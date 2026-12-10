@@ -256,6 +256,12 @@ sed "s#| $cel Done |#| $cel (nota humana) |#" "$S/INDEX.md" > "$S/INDEX.t" && mv
 out="$(bash "$RA" "$S" 2>/dev/null)"
 nao "célula Tasks com nota humana não é tocada" "$out" "index-tasks	INDEX.md"
 sed "s#| $cel (nota humana) |#| $cel Done |#" "$S/INDEX.md" > "$S/INDEX.t" && mv "$S/INDEX.t" "$S/INDEX.md"
+# frontmatter com chave em maiúscula e linha já em negrito; avulso "Implementado"
+printf -- '---\nBrief: BRIEF-092\nStatus: Aceito\n**Jira**: X-2\n---\n\n# BRIEF-092: H\n' > "$S/briefs/BRIEF-092.md"
+printf '# BRIEF-093: I\n\n**Tipo**: avulso\n**Status**: Implementado (aguarda commit)\n\n## Crit\303\251rio de aceite\n- x\n' > "$S/briefs/BRIEF-093-i-avulso.md"
+out="$(bash "$RA" "$S" 2>/dev/null)"
+tem "frontmatter: chave maiúscula e linha em negrito" "$out" "WOULD	status-cabecalho	briefs/BRIEF-092.md:3"
+tem "avulso Implementado vira Concluído" "$out" "briefs/BRIEF-093-i-avulso.md:4	**Status**: Implementado (aguarda commit)	**Status**: Concluído"
 # frontmatter sem heading logo depois: os campos ficam no lugar do bloco
 printf -- '---\nid: BRIEF-091\nstatus: Aceito\n---\n\n**Jira**: X-1\n\n# BRIEF-091: G\n' > "$S/briefs/BRIEF-091.md"
 bash "$RA" "$S" --apply --allow-dirty >/dev/null 2>&1

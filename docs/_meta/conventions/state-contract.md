@@ -94,10 +94,12 @@ execução continua `pronto` — o andamento está em `tasks`, nas waves e em `r
 
 ### §3.4. BRIEF
 
+Arquivo `BRIEF-NNN-<algo>.md` sem `**Status**`, ao lado do `BRIEF-NNN.md`, é anexo do brief e não entra na lista (4.537).
+
 | Campo | Tipo | Conteúdo |
 |---|---|---|
 | `id` | string | `BRIEF-NNN` do nome do arquivo; no `epico`, o nome do arquivo sem a extensão (o épico não tem número) |
-| `titulo` | string ou `null` | texto do H1 depois do ID; `null` sem H1 |
+| `titulo` | string ou `null` | texto do H1 depois do ID (no `epico`, depois do rótulo `BRIEF épico:`); `null` sem H1 |
 | `arquivo` | string | caminho relativo ao slug |
 | `sabor` | string | `formal` · `avulso` · `epico` — pelo nome do arquivo (dono: `index-contract.md`) |
 | `status` | string | verbatim do cabeçalho; vazio se ausente. Cada sabor tem vocabulário próprio (`index-contract.md`) |

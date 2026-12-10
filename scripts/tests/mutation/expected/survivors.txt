@@ -1,6 +1,6 @@
-graph ac-sem-task@1005
-graph feat-divergente@1044
-graph fr-sem-comp@1102
-graph index-desatualizado@1085
-graph pertence-vs-arquivo@1073
-graph realiza-fora-cobertura@1020
+graph ac-sem-task@1010
+graph feat-divergente@1049
+graph fr-sem-comp@1107
+graph index-desatualizado@1090
+graph pertence-vs-arquivo@1078
+graph realiza-fora-cobertura@1025

@@ -82,7 +82,7 @@ extract() { # $1 = arquivo → linhas "campo<TAB>ID" ordenadas e únicas
       else sect = ""
       next
     }
-    /^\*\*Pertence a\*\*[ \t]*:/       { ids("pertence-a", rest(line)); next }
+    /^\*\*(Pertence a|PLAN)\*\*[ \t]*:/ { ids("pertence-a", rest(line)); next }
     /^\*\*Brief\*\*[ \t]*:/            { ids("brief", rest(line)); next }
     /^\*\*Realiza \(FRs\)\*\*[ \t]*:/  { ids("realiza", rest(line)); next }
     /^\*\*AC violado\*\*[ \t]*:/       { ids("ac-violado", rest(line)); next }
