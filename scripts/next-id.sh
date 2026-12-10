@@ -94,7 +94,8 @@ case "$ACTION" in
 
   alloc)
     [ $# -eq 0 ] || die2 "alloc não recebe argumentos extras."
-    open_avulsos >&2
+    oa="$(open_avulsos)"
+    [ -z "$oa" ] || printf 'next-id: avulso(s) do slug que um pedido novo continua em vez de abrir outro (index-contract.md):\n%s\n' "$oa" >&2
     scan "$DIR/specs" SPEC
     scan "$DIR/plans" PLAN
     scan "$DIR/briefs" BRIEF
