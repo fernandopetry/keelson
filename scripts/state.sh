@@ -171,9 +171,9 @@ emit_slug() {
       /^##+ / { dentro = ($0 ~ /^### Pendentes a produto[ ]*$/); next }
       dentro && match($0, /^- \*\*Q-[0-9A-Za-z-]+\*\*/) {
         id = substr($0, 5, RLENGTH - 6); t = substr($0, RLENGTH + 1)
-        nuc = (t ~ /\[bloqueia-n\303\272cleo\]/) ? 1 : 0
+        nuc = (index(t, "[bloqueia-n\303\272cleo]") > 0) ? 1 : 0
         desde = "-"; if (match(t, /pendente desde [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) desde = substr(t, RSTART + 15, 10)
-        gsub(/\t/, " ", t); sub(/^[ ]*`\[[^]]*\]`[ ]*/, "", t); sub(/^[ ]*\342\200\224[ ]*/, "", t); sub(/^[ ]+/, "", t)
+        gsub(/\t/, " ", t); sub(/^[ ]*`\[[^]]*\]`[ ]*/, "", t); sub(/^[ ]+/, "", t); if (index(t, "\342\200\224") == 1) t = substr(t, 4); sub(/^[ ]+/, "", t)
         printf "duvida\t%s\t%s\t%s\t%d\t%s\t%s\n", s, arq, id, nuc, desde, t
       }' "$f"
   done
@@ -340,8 +340,8 @@ emit_pendencias() {
   lp="$(bash "$HERE/ledger.sh" "$ROOT" pending 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then printf 'gdegr\tledger-pendente\t%s\n' "ledger.sh pending saiu $rc"
   elif [ -n "$lp" ]; then printf '%s\n' "$lp" | awk -F'\t' -v only="$ONLY" '
-    $1 == "pendencia" && (only == "" || $4 == only) { printf "pagu\t%s\t%s\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5, $6, $7 }
-    $1 == "aberta" && (only == "" || $4 == only) { printf "pabe\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5 }'
+    $1 == "pendencia" && (only == "" || $4 == only) { printf "pagu\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5, $6, $7, $8 }
+    $1 == "aberta" && (only == "" || $4 == only) { printf "pabe\t%s\t%s\t%s\t%s\t%s\n", $2, $3, $4, $5, $6 }'
   fi
 }
 
@@ -473,8 +473,8 @@ emit_all | awk -F'\t' '
   $1 == "duvida" { duvs = add(duvs, "      {\"slug\":" q($2) ",\"brief\":" q($3) ",\"id\":" q($4) ",\"bloqueia_nucleo\":" ($5+0 ? "true" : "false") ",\"desde\":" ($6 == "-" ? "null" : q($6)) ",\"texto\":" q($7) "}"); next }
   $1 == "phand"  { hands = add(hands, "      {\"slug\":" q($2) ",\"id\":" q($3) ",\"worktree\":" q($4) ",\"branch\":" ($5 == "" || $5 == "-" ? "null" : q($5)) ",\"pendentes\":" ($6+0) ",\"total\":" ($7+0) "}"); next }
   $1 == "pdiv"   { divs = add(divs, "      {\"commit\":" ($2 == "-" ? "null" : q($2)) ",\"data\":" ($3 == "-" ? "null" : q($3)) ",\"sensivel\":" ($4+0 ? "true" : "false") ",\"texto\":" q($5) "}"); next }
-  $1 == "pagu"   { agus = add(agus, "      {\"ts\":" q($2) ",\"origem\":" q($3) ",\"slug\":" q($4) ",\"aguarda\":" ($5 == "" ? "null" : q($5)) ",\"casa\":" q($6) ",\"texto\":" q($7) "}"); next }
-  $1 == "pabe"   { abes = add(abes, "      {\"ts\":" q($2) ",\"casa\":" q($3) ",\"slug\":" ($4 == "" ? "null" : q($4)) ",\"texto\":" q($5) "}"); next }
+  $1 == "pagu"   { agus = add(agus, "      {\"ts\":" q($2) ",\"origem\":" q($3) ",\"slug\":" q($4) ",\"aguarda\":" ($5 == "" ? "null" : q($5)) ",\"casa\":" q($6) ",\"casa_parada\":" ($8 == "1" ? "true" : "false") ",\"texto\":" q($7) "}"); next }
+  $1 == "pabe"   { abes = add(abes, "      {\"ts\":" q($2) ",\"casa\":" q($3) ",\"slug\":" ($4 == "" ? "null" : q($4)) ",\"casa_parada\":" ($6 == "1" ? "true" : "false") ",\"texto\":" q($5) "}"); next }
   $1 == "soltas" { soltas = contagem($2,$3,$4,$5,$6,$7); next }
   $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }

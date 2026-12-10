@@ -211,15 +211,19 @@ projeto e sai inteira.
 | `duvidas_produto` | `{slug, brief, id, bloqueia_nucleo, desde, texto}` | itens de `### Pendentes a produto` do BRIEF; `desde` é a data de `pendente desde <data>` ou `null` |
 | `handoffs` | `{slug, id, worktree, branch, pendentes, total}` | handoffs de verificação com `status: Pendente`; `pendentes` de `total` itens sem evidência; `worktree` relativo à raiz (`.` = a própria) |
 | `dividas` | `{commit, data, sensivel, texto}` | linhas abertas do `DEBT.md` — commit feito em janela de warroom ainda sem verificação |
-| `aguardando` | `{ts, origem, slug, aguarda, casa, texto}` | eventos `pendencia` ainda ativos no ledger desta máquina; `aguarda` é `diretor` · `produto` · `time` ou `null` (não declarado) |
-| `perguntas_abertas` | `{ts, casa, slug, texto}` | sessão parada numa pergunta estruturada ao humano, ainda sem resposta |
+| `aguardando` | `{ts, origem, slug, aguarda, casa, casa_parada, texto}` | eventos `pendencia` ainda ativos no ledger desta máquina; `aguarda` é `diretor` · `produto` · `time` ou `null` (não declarado) |
+| `perguntas_abertas` | `{ts, casa, slug, casa_parada, texto}` | sessão parada numa pergunta estruturada ao humano, ainda sem resposta |
 
 - `aguardando` e `perguntas_abertas` vêm de `thoughts/local`, que não é versionado: valem
   para a máquina em que o script roda. As outras quatro vêm de arquivos versionados.
 - `aguardando` com `aguarda: "diretor"` é a pergunta que o time estacionou e seguiu pelo
   default; ela sai da lista quando o relatório seguinte a arquiva como respondida.
-- `perguntas_abertas` fecha na resposta. Sessão morta com a pergunta na tela deixa o item
-  na lista: o leitor envelhece pelo `ts` e cruza com `runs[].dona`.
+- `casa_parada` é `true` quando nada foi escrito na pasta da sessão há um dia ou mais.
+  Sessão que nunca fechou relatório deixa as pendências dela ativas: o leitor mostra por
+  padrão só `casa_parada: false` e trata as demais como resíduo a revisar.
+- `perguntas_abertas` fecha na resposta ou na fala seguinte do agente (pergunta
+  dispensada). Sessão morta com a pergunta na tela deixa o item na lista, com
+  `casa_parada: true` no dia seguinte.
 - Pergunta feita em texto corrido, fora da pergunta estruturada, só aparece quando o time
   a registra como `pendencia`.
 - `texto` de `aguardando` e `perguntas_abertas` passa pela redação de credencial do §6.2.

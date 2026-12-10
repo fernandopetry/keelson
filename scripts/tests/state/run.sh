@@ -296,9 +296,9 @@ nao_tem "pendências: item fora da subseção fica fora" "$outp" '"id":"Q-09"'
 tem "pendências: handoff com contagem" "$outp" '"slug":"alfa","id":"HANDOFF-2026-12-01-tela","worktree":".","branch":null,"pendentes":1,"total":2}'
 tem "pendências: dívida aberta de warroom" "$outp" '{"commit":"abc1234","data":"2026-12-03","sensivel":true,'
 nao_tem "pendências: dívida fechada fica fora" "$outp" 'def5678'
-tem "pendências: evento que aguarda o Diretor" "$outp" '"origem":"po","slug":"alfa","aguarda":"diretor"'
+tem "pendências: evento que aguarda o Diretor" "$outp" '"origem":"po","slug":"alfa","aguarda":"diretor","casa":'
 tem "pendências: evento sem destinatário declarado" "$outp" '"origem":"qa","slug":"beta","aguarda":null'
-tem "pendências: pergunta estruturada sem resposta" "$outp" '"slug":"beta","texto":"Qual banco?"}'
+tem "pendências: pergunta estruturada sem resposta" "$outp" '"slug":"beta","casa_parada":false,"texto":"Qual banco?"}'
 printf '2\t2026-12-04T10:03:00-0300\tpergunta\tQual banco?\tPostgres\t60\n' >> "${casa}contact.log"
 outp="$(st "$RP" --json --sem-processos 2>&1)"
 tem "pendências: pergunta respondida fecha" "$outp" '"perguntas_abertas":[]'

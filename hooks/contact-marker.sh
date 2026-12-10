@@ -13,7 +13,7 @@
 #     fim da última fala do agente — a dúvida que a próxima mensagem responde.
 #   - PreToolUse de AskUserQuestion (wrapper contact-ask-open-marker.sh, 4.531) →
 #     `<epoch> <iso> aberta <perguntas>`: a sessão parou à espera da resposta. Fica
-#     aberta até a próxima linha `pergunta` ou `humano` da mesma casa — é o que o
+#     aberta até a próxima linha `pergunta`, `humano` ou `fim` da mesma casa — é o que o
 #     `ledger.sh pending` lê.
 #   - PostToolUse de AskUserQuestion (wrapper contact-ask-marker.sh) →
 #     `<epoch> <iso> pergunta <perguntas> <respostas> <espera em s>`.

@@ -84,11 +84,13 @@
 #            dele com a identidade atual do diff — "o veredito cobre a árvore?" (4.378);
 #            evento sem `diff_id:` cai na comparação por mtime (4.365).
 #   pending  o que espera alguém, em TODAS as casas (4.531), TSV no stdout:
-#            `pendencia<TAB>ts<TAB>origem<TAB>slug<TAB>aguarda<TAB>casa<TAB>texto` — cada
+#            `pendencia<TAB>ts<TAB>origem<TAB>slug<TAB>aguarda<TAB>casa<TAB>texto<TAB>parada` — cada
 #            evento `pendencia` ainda ativo (o report arquiva o que foi resolvido e
 #            preserva o que segue pendente); `aguarda` vazio = não declarado.
-#            `aberta<TAB>ts<TAB>casa<TAB>slug<TAB>texto` — casa cuja última linha do log
-#            de contatos é uma pergunta estruturada ainda sem resposta. `texto` passa
+#            `aberta<TAB>ts<TAB>casa<TAB>slug<TAB>texto<TAB>parada` — casa cuja pergunta
+#            estruturada mais recente ainda não teve resposta nem fala seguinte do agente.
+#            `parada` é `1` quando nada na casa foi escrito há um dia ou mais (sessão que
+#            não fechou relatório deixa as pendências ativas), senão `0`. `texto` passa
 #            pela redação de credencial do export. Read-only; nada a listar = saída vazia.
 #   archive  move os ativos para reported-<yyyymmdd-hhmmss>/, preservando os --keep —
 #            só `pendencia` e `tracker` (em voo) podem ser preservados (4.479); outro tipo
@@ -520,33 +522,35 @@ case "$ACTION" in
   pending)
     [ $# -eq 0 ] || die2 "pending não aceita argumento."
     # shellcheck disable=SC2329,SC2317
-    pend_casa() { # $1 = pasta do ledger · $2 = rótulo da casa
+    pend_casa() { # $1 = pasta do ledger · $2 = rótulo da casa · $3 = parada (0|1)
       for ef in "$1"/*-pendencia-*.md; do
         [ -f "$ef" ] || continue
-        awk -v casa="$2" "$AWK_REDIGE"'
+        awk -v casa="$2" -v par="$3" "$AWK_REDIGE"'
           BEGIN { SEP = " \302\267 " }
           { sub(/\r$/, "") }
           NR == 1 { ts = campo($0, "ts"); tipo = campo($0, "tipo"); origem = campo($0, "origem"); slug = campo($0, "slug"); next }
           /^(ref|diff_id|diff_id_nota): / { next }
           /^aguarda: / { ag = substr($0, 10); next }
           { gsub(/\t/, " "); sub(/^[ ]+/, ""); sub(/[ ]+$/, ""); if ($0 != "") txt = txt (txt == "" ? "" : " ") $0 }
-          END { if (ts != "" && tipo == "pendencia") printf "pendencia\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, origem, slug, ag, casa, redige(txt) }' "$ef"
+          END { if (ts != "" && tipo == "pendencia") printf "pendencia\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, origem, slug, ag, casa, redige(txt), par }' "$ef"
       done
     }
     {
-      pend_casa "$LDIR_LEG" "legado"
+      par=1; [ -z "$(find "$LDIR_LEG" -maxdepth 1 -type f -mtime -1 2>/dev/null | sed -n 1p)" ] || par=0
+      pend_casa "$LDIR_LEG" "legado" "$par"
       for c in "$ROOT"/thoughts/local/sessions/*/; do
         [ -d "$c" ] || continue
         c="${c%/}"; nome="$(basename "$c")"
-        pend_casa "$c/ledger" "$nome"
+        par=1; [ -z "$(find "$c" -maxdepth 2 -type f -mtime -1 2>/dev/null | sed -n 1p)" ] || par=0
+        pend_casa "$c/ledger" "$nome" "$par"
         [ -f "$c/contact.log" ] || continue
         # slug = o do evento mais recente da casa (ativo ou já reportado)
         ult="$(for ef in "$c"/ledger/*.md "$c"/ledger/reported-*/*.md; do [ -f "$ef" ] && printf '%s\t%s\n' "$(basename "$ef")" "$ef"; done | sort | tail -1 | cut -f2)"
         sl=""; [ -z "$ult" ] || sl="$(sed -n 1p "$ult" | sed -n 's/.* slug: \(.*\)$/\1/p' | tr -d '\r')"
-        awk -F'\t' -v casa="$nome" -v slug="$sl" "$AWK_REDIGE"'
+        awk -F'\t' -v casa="$nome" -v slug="$sl" -v par="$par" "$AWK_REDIGE"'
           $3 == "aberta" { ab = 1; ts = $2; q = $4; next }
-          $3 == "pergunta" || $3 == "humano" { ab = 0 }
-          END { if (ab) printf "aberta\t%s\t%s\t%s\t%s\n", ts, casa, slug, redige(q) }' "$c/contact.log" 2>/dev/null
+          $3 == "pergunta" || $3 == "humano" || $3 == "fim" { ab = 0 }
+          END { if (ab) printf "aberta\t%s\t%s\t%s\t%s\t%s\n", ts, casa, slug, redige(q), par }' "$c/contact.log" 2>/dev/null
       done
     } | sort -t "$(printf '\t')" -k1,1 -k2,2
     exit 0 ;;

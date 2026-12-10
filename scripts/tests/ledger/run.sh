@@ -805,7 +805,12 @@ pendencia	2026-12-04T10:01:00-0300	qa	s2		achado menor
 pendencia	2026-12-04T10:03:00-0300	po	s3	produto	legado"
 CA=""; for c in "$RA"/thoughts/local/sessions/*aaaa2222/; do [ -d "$c" ] && { CA="$c"; break; }; done
 printf '1\t2026-12-04T10:04:00-0300\tfim\tterminei\n2\t2026-12-04T10:05:00-0300\taberta\tQual banco?\n' > "${CA}contact.log"
-caso pending-pergunta-aberta "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta"' | cut -f1,2,4,5)" "aberta	2026-12-04T10:05:00-0300	s1	Qual banco?"
+caso pending-pergunta-aberta "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta"' | cut -f1,2,4,5,6)" "aberta	2026-12-04T10:05:00-0300	s1	Qual banco?	0"
+touch -t 202601010000 "${CA}contact.log" "${CA}"ledger/*.md "${CA}"session.meta 2>/dev/null
+caso pending-casa-parada "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta" { print $6 } $1 == "pendencia" && $4 == "s1" { print $8 }' | sort -u)" "1"
+printf '3\t2026-12-04T10:05:30-0300\tfim\tsegui sem a resposta\n' >> "${CA}contact.log"
+caso pending-pergunta-fecha-na-fala-seguinte "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta"')" ""
+printf '4\t2026-12-04T10:05:40-0300\taberta\tQual banco?\n' >> "${CA}contact.log"
 printf '3\t2026-12-04T10:06:00-0300\thumano\tPostgres\n' >> "${CA}contact.log"
 caso pending-pergunta-fecha-na-resposta "$(lg zzzz9999-outra "$RA" pending | awk -F'\t' '$1 == "aberta"')" ""
 lg aaaa2222-agu "$RA" archive --ts "2026-12-04T11:00:00-0300" >/dev/null 2>&1
