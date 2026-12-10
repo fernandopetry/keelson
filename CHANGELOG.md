@@ -25,6 +25,17 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.246.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.534.
+
+### Added
+- `state.sh --json`: standalone briefs carry `commit_pendente` — whether the brief still says
+  its commit is pending. A concluded standalone brief with `false` is finished work a reader
+  can collapse; with `true` it is still waiting for the Director's commit.
+
 ## [0.245.0] — 2026-12-10
 
 Re-init: required

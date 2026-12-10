@@ -79,7 +79,7 @@ tem "ref é o working tree"       "$out" '"ref":"working-tree",'
 tem "spec com status"            "$out" '"status":"Approved","estado":"pronto","arquivo":"specs/SPEC-001-demo-auth.md"}'
 tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0,"waves":[{"wave":1,"tasks":{"total":2,"todo":0,"in_progress":1,"done":1,"blocked":0,"outro":0}},{"wave":2,"tasks":{"total":3,"todo":3,"in_progress":0,"done":0,"blocked":0,"outro":0}}]}'
 tem "brief formal com pausa aberta" "$out" '{"arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
-tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0}'
+tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0,"commit_pendente":false}'
 tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","estado":"em_andamento","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
 tem "fila: fatia não conferida sai divergente null (4.529)" "$out" '"declarado":"pendente","verificado":"-","divergente":null}'
 tem "fila: em ciclo que bate com os artefatos sai false" "$out" '"n":"2","slug":"alfa","declarado":"em ciclo (docs/alfa/briefs/BRIEF-001.md)","verificado":"parcial","divergente":false}'
@@ -280,6 +280,9 @@ printf '{"docsRoot": "docs"}\n' > "$RP/keelson.config.json"
 printf '# Alfa\n\n## Riscos ativos\n\n| ID | Risco | Mitiga\303\247\303\243o | Origem |\n|----|-------|-----------|--------|\n| RISK-001-001 | Fila pode atrasar | medir no gate 10 | PLAN-001 |\n\n## Hist\303\263rico recente\n\n| x | y |\n' > "$DP/alfa/INDEX.md"
 printf '# BRIEF-001: A\n\n**Status**: aguardando-produto\n\n## Perguntas\n### Respondidas\n- **Q-01** \342\200\224 a? \302\267 **Resposta** (Diretor, 2026-12-01): sim\n### Pendentes a produto\n- **Q-02** `[bloqueia-n\303\272cleo]` \342\200\224 destrava: FR-1 \302\267 qual o limite? \302\267 **Resposta**: \342\200\224 (pendente desde 2026-12-02)\n- **Q-03** \342\200\224 qual a cor? \302\267 **Resposta**: \342\200\224\n\n## Riscos declarados\n- **Q-09** fora da se\303\247\303\243o\n' > "$DP/alfa/briefs/BRIEF-001.md"
 printf -- '---\nid: HANDOFF-2026-12-01-tela\nslug: alfa\nstatus: Pendente\n---\n\n### V1 \342\200\224 abre\n**Evid\303\252ncia**:\n\n### V2 \342\200\224 salva\n**Evid\303\252ncia**: \342\234\205 ok\n' > "$DP/alfa/handoffs/HANDOFF-2026-12-01-tela.md"
+mkdir -p "$DP/alfa/briefs"
+printf '# BRIEF-007: Cache\n\n**Status**: Concluído\n\n## Execução\n- **Commit**: pendente — commit é ato do Diretor\n' > "$DP/alfa/briefs/BRIEF-007-cache-avulso.md"
+printf '# BRIEF-008: Menu\n\n**Status**: Concluído\n\n## Execução\n- **Commit**: abc1234\n' > "$DP/alfa/briefs/BRIEF-008-menu-avulso.md"
 printf -- '---\nid: HANDOFF-livre\nslug: alfa\nstatus: Pendente\n---\n\n## 1. Relato em formato livre\n' > "$DP/alfa/handoffs/HANDOFF-livre.md"
 printf '# DEBT\n\n- [ ] `abc1234` \302\267 2026-12-03 \302\267 branch `fix/x` \302\267 gates n\303\243o rodados: 1-7 \302\267 1 arquivo(s): a.php \302\267 sensivel: sim \302\267 janela: w (motivo: urgente)\n- [x] `def5678` \302\267 2026-12-01 \302\267 fechada\n' > "$DP/DEBT.md"
 LG="$HERE/../../ledger.sh"
@@ -295,6 +298,8 @@ tem "pendências: dúvida sem data" "$outp" '"id":"Q-03","bloqueia_nucleo":false
 nao_tem "pendências: pergunta respondida fica fora" "$outp" '"id":"Q-01"'
 nao_tem "pendências: item fora da subseção fica fora" "$outp" '"id":"Q-09"'
 tem "pendências: handoff com contagem" "$outp" '"slug":"alfa","id":"HANDOFF-2026-12-01-tela","worktree":".","branch":null,"pendentes":1,"total":2}'
+tem "avulso concluído com commit pendente → commit_pendente true" "$outp" '"arquivo":"briefs/BRIEF-007-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true}'
+tem "avulso concluído e commitado → commit_pendente false" "$outp" '"arquivo":"briefs/BRIEF-008-menu-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false}'
 tem "pendências: handoff sem item no formato → contagem null" "$outp" '"id":"HANDOFF-livre","worktree":".","branch":null,"pendentes":null,"total":null}'
 tem "pendências: dívida aberta de warroom" "$outp" '{"commit":"abc1234","data":"2026-12-03","sensivel":true,'
 nao_tem "pendências: dívida fechada fica fora" "$outp" 'def5678'

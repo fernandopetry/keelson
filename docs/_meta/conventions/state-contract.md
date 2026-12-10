@@ -101,6 +101,7 @@ execução continua `pronto` — o andamento está em `tasks`, nas waves e em `r
 | `status` | string | verbatim do cabeçalho; vazio se ausente. Cada sabor tem vocabulário próprio (`index-contract.md`) |
 | `estado` | string | o `status` no vocabulário único do §3.3, pela tabela do sabor |
 | `pausas_abertas` | inteiro ou `null` | pausas sem retomada marcada na Cronologia; `null` quando a leitura degradou |
+| `commit_pendente` | booleano | só no `avulso`: o brief traz `**Commit**: pendente` (a mesma leitura do `next-id.sh open-avulsos`). Avulso `concluido` com `false` é trabalho encerrado — o leitor pode recolhê-lo; com `true`, ainda espera o commit do Diretor |
 | `fila` | lista | só no `epico`: `{n, slug, declarado, verificado, divergente}` por fatia — `declarado` é o que a fila diz, verbatim (pode trazer data ou caminho entre parênteses); `verificado` é o que os artefatos filhos provam (`-` = não verificável); `divergente` é o veredito do `epic-state.sh` (4.529): `true`/`false` na fatia `em ciclo` conferida contra os artefatos, `null` nas demais — o leitor usa este campo e nunca compara os dois textos |
 
 ### §3.5. Run

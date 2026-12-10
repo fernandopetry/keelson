@@ -188,7 +188,9 @@ emit_slug() {
     else
       ab="$(printf '%s\n' "$pr" | awk -F'\t' '$1=="pausa" && $5=="aberta"{n++} END{print n+0}')"
     fi
-    printf 'brief\t%s\t%s\t%s\t%s\n' "briefs/$(basename "$f")" "$sabor" "$st" "$ab"
+    cp="-"   # avulso: o brief declara o commit pendente? (mesma leitura do next-id.sh open-avulsos)
+    if [ "$sabor" = "avulso" ]; then cp=0; grep -q '^[-* ]*\*\*Commit\*\*:[[:space:]]*pendente' "$f" 2>/dev/null && cp=1; fi
+    printf 'brief\t%s\t%s\t%s\t%s\t%s\n' "briefs/$(basename "$f")" "$sabor" "$st" "$ab" "$cp"
     if [ "$sabor" = "epico" ]; then
       ep="$(bash "$HERE/epic-state.sh" "$f" --docs-root "$DOCS_ABS" 2>/dev/null)"; rc=$?
       if [ "$rc" -ne 0 ]; then
@@ -443,6 +445,7 @@ emit_all | awk -F'\t' '
   function fecha_brief() {
     if (!tem_brief) return
     item = "        {\"arquivo\":" q(b_arq) ",\"sabor\":" q(b_sab) ",\"status\":" q(b_st) ",\"estado\":" q(est_brief(b_sab, b_st)) ",\"pausas_abertas\":" (b_ab == "-" ? "null" : b_ab+0)
+    if (b_sab == "avulso") item = item ",\"commit_pendente\":" (b_cp == "1" ? "true" : "false")
     if (b_sab == "epico") item = item ",\"fila\":[" b_fila "]"
     briefs = add(briefs, item "}"); tem_brief = 0; b_fila = ""
   }
@@ -478,7 +481,7 @@ emit_all | awk -F'\t' '
   $1 == "soltas" { soltas = contagem($2,$3,$4,$5,$6,$7); next }
   $1 == "aviso" { v = "{\"error\":" ($3+0) ",\"warning\":" ($4+0) ",\"info\":" ($5+0) "}"; if ($2 == "grafo") av_g = v; else av_i = v; next }
   $1 == "degr"  { sdegr = sdegr (sdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
-  $1 == "brief" { fecha_brief(); tem_brief = 1; b_arq = $2; b_sab = $3; b_st = $4; b_ab = $5; next }
+  $1 == "brief" { fecha_brief(); tem_brief = 1; b_arq = $2; b_sab = $3; b_st = $4; b_ab = $5; b_cp = $6; next }
   $1 == "fatia" { b_fila = b_fila (b_fila == "" ? "" : ",") "{\"n\":" q($2) ",\"slug\":" q($3) ",\"declarado\":" q($4) ",\"verificado\":" q($5) ",\"divergente\":" ($6 == "true" || $6 == "false" ? $6 : "null") "}"; next }
   $1 == "run"   {
     ev = $8; dona = (ev == "processo-vivo" || ev == "ativa") ? "viva" : ((ev == "reportada" || ev == "inativa") ? "morta" : "incerta")
