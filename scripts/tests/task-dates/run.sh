@@ -58,6 +58,38 @@ prova list-sem-tasks-vazio '[ -z "$(TD list "$TMP/vazio")" ]'
 TD list "$TMP/nao-existe" >/dev/null 2>&1; prova dir-ausente-uso '[ "$?" -eq 2 ]'
 TD outro "$D" >/dev/null 2>&1; prova comando-desconhecido-uso '[ "$?" -eq 2 ]'
 
+# a TASK no formato novo, carimbada, passa pelas ferramentas que leem o Histórico:
+# lint, grafo, fecho (invariante de linhas e headings) e relógio do ciclo
+FX="$SC/tests/artifact-lint/fixtures/valido"
+if [ -d "$FX" ] && [ -f "$SC/artifact-lint.sh" ] && [ -f "$SC/graph.sh" ] && [ -f "$SC/close-task.sh" ] && [ -f "$SC/cycle-clock.sh" ]; then
+  V="$TMP/valido"; cp -R "$FX" "$V"
+  lint0="$(bash "$SC/artifact-lint.sh" "$V" 2>&1)"; graf0="$(bash "$SC/graph.sh" "$V" --check 2>&1)"
+  for tf in "$V"/tasks/TASK-*.md; do
+    case "$tf" in *INDEX*) continue ;; esac
+    awk '/^\*\*Data in\303\255cio\*\*[ ]*:/ && !f { print "**Data cria\303\247\303\243o**: "; f = 1 } { print }' "$tf" > "$tf.n" && mv "$tf.n" "$tf"
+  done
+  prova formato-novo-linha-inserida 'grep -q "^\*\*Data criação\*\*: $" "$V/tasks/TASK-001-001-autenticador.md"'
+  TD stamp "$V" --ts 2026-12-10T09:00:00-0300 >/dev/null
+  lint1="$(bash "$SC/artifact-lint.sh" "$V" 2>&1)"; graf1="$(bash "$SC/graph.sh" "$V" --check 2>&1)"
+  prova formato-novo-lint-igual '[ "$lint0" = "$lint1" ]'
+  prova formato-novo-grafo-igual '[ "$graf0" = "$graf1" ]'
+  antes="$(cat "$V/tasks/TASK-001-001-autenticador.md")"
+  bash "$SC/artifact-lint.sh" --fix "$V" >/dev/null 2>&1
+  prova formato-novo-fix-nao-mexe '[ "$antes" = "$(cat "$V/tasks/TASK-001-001-autenticador.md")" ]'
+  nl="$(wc -l < "$V/tasks/TASK-001-001-autenticador.md")"
+  ct="$(bash "$SC/close-task.sh" "$V" TASK-001-001 --sha abc1234 --inicio 2026-12-10T10:00:00-0300 --fim 2026-12-10T11:00:00-0300 2>&1)"; rc=$?
+  prova formato-novo-fecho-ok '[ "$rc" -eq 0 ] && [ "$(wc -l < "$V/tasks/TASK-001-001-autenticador.md")" = "$nl" ]'
+  prova formato-novo-tres-datas '[ "$(TD list "$V" | sed -n 1p | cut -f1-4)" = "TASK-001-001	2026-12-10T09:00:00-0300	2026-12-10T10:00:00-0300	2026-12-10T11:00:00-0300" ]'
+  cc="$(bash "$SC/cycle-clock.sh" "$V/tasks" 2>&1)"; rc=$?
+  prova formato-novo-relogio-le 'printf "%s\n" "$cc" | grep -q "TASK-001-001" && [ "$rc" -eq 0 ]'
+  # TASK antiga completa, com datas: o --fix do lint não toca o Histórico
+  V2="$TMP/valido2"; cp -R "$FX" "$V2"
+  bash "$SC/close-task.sh" "$V2" TASK-001-001 --sha abc1234 --inicio 2026-12-10T10:00:00-0300 --fim 2026-12-10T11:00:00-0300 >/dev/null 2>&1
+  antes="$(cat "$V2/tasks/TASK-001-001-autenticador.md")"
+  bash "$SC/artifact-lint.sh" --fix "$V2" >/dev/null 2>&1
+  prova antiga-com-datas-fix-nao-mexe '[ "$antes" = "$(cat "$V2/tasks/TASK-001-001-autenticador.md")" ] && ! grep -q "Data criação" "$V2/tasks/TASK-001-001-autenticador.md"'
+fi
+
 # o lint não exige a data de criação: TASK sem a linha não ganha achado por ela
 if [ -f "$SC/artifact-lint.sh" ]; then
   lint="$(bash "$SC/artifact-lint.sh" "$D/tasks/TASK-001-002-antiga.md" 2>&1)"

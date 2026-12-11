@@ -55,6 +55,8 @@ printf 'o Diretor pediu X\n' | LG append intervencao tech-lead alfa --ts "2026-0
 printf 'outro slug\n'        | LG append gate qa beta --ts "2026-09-01T10:07:00-0300" --gate 9 --veredito aprovado
 LG archive
 bash "$SC/ledger.sh" "$P" export --all --out "$TMP/tel" >/dev/null 2>&1
+printf 'gêmeo um\n'          | LG append gate qa alfa --ts "2026-09-01T10:50:00-0300" --gate 9 --veredito aprovado
+printf 'gêmeo dois\n'        | LG append gate qa alfa --ts "2026-09-01T10:50:00-0300" --gate 9 --veredito aprovado
 printf 'segunda rodada\n'    | LG append gate code-reviewer alfa --ts "2026-09-01T11:00:00-0300" --gate 1-7 --veredito aprovado --tentativa 2 --task TASK-001-001
 printf 'wave 1\n'            | LG append marco tech-lead alfa --ts "2026-09-01T11:30:00-0300" --marco wave
 CASA="$(find "$P/thoughts/local/sessions" -maxdepth 1 -mindepth 1 -type d | sed -n 1p)"
@@ -86,6 +88,12 @@ tem ledger-vence-telemetria "$(ev | awk -F'\t' '$2 == "2026-09-01T10:05:00-0300"
 tem texto-de-gate-redigido "$(ev | awk -F'\t' '$2 == "2026-09-01T10:05:00-0300"')" "token=[redigido]"
 prova intervencao-sem-texto '[ "$(ev | awk -F"\t" "\$4 == \"intervencao\" { print \$13 }")" = "" ] && ev | grep -q "	intervencao	tech-lead	"'
 nao outro-slug-fora "$F" "outro slug"
+prova gemeos-do-ledger-ficam-os-dois '[ "$(ev | awk -F"\t" "\$2 == \"2026-09-01T10:50:00-0300\"" | wc -l | tr -d " ")" = "2" ]'
+cp "$TMP/tel/"*--reported-*.tsv "$TMP/tel/copia--ativos.tsv" 2>/dev/null
+mkdir -p "$TMP/vz"; printf '{"docsRoot": "docs"}\n' > "$TMP/vz/keelson.config.json"
+FT="$(bash "$SC/run-feed.sh" "$TMP/vz" run --slug alfa --casa "$TMP/vz" --telemetria "$TMP/tel")"
+prova so-telemetria-em-dois-arquivos-uma-vez '[ "$(printf "%s\n" "$FT" | awk -F"\t" "\$1 == \"evento\" && \$2 == \"2026-09-01T10:05:00-0300\"" | wc -l | tr -d " ")" = "1" ] && printf "%s\n" "$FT" | grep -q "	telemetria	gate	"'
+rm -f "$TMP/tel/copia--ativos.tsv"
 tem commit-de-task "$F" "evento	2026-09-01T09:50:00-0300	commit	commit_task	commit	TASK-001-001	"
 tem commit-de-fecho "$F" "evento	2026-09-01T11:10:00-0300	commit	commit_fecho	commit	TASK-001-001	"
 nao commit-de-outro-slug-fora "$F" "de outro slug"
@@ -137,6 +145,10 @@ A="$(av BRIEF-007-cache-avulso.md 1)"
 tem avulso-implementado-com-instante "$A" "etapa	implementacao	concluida	2026-09-01T12:30:00-0300"
 tem avulso-em-revisao "$A" "etapa	revisao	em_andamento	-"
 printf 'revisão do avulso 2\n' | LG append gate code-reviewer alfa --ts "2026-09-01T12:50:00-0300" --gate 1-7 --veredito aprovado --tentativa 2
+printf 'segurança\n' | LG append gate security-engineer alfa --ts "2026-09-01T12:45:00-0300" --gate 8 --veredito reprovado
+A="$(av BRIEF-007-cache-avulso.md 1)"
+tem avulso-outro-gate-reprovado-segura-a-revisao "$A" "etapa	revisao	em_andamento	-"
+printf 'segurança 2\n' | LG append gate security-engineer alfa --ts "2026-09-01T12:48:00-0300" --gate 8 --veredito aprovado --tentativa 2
 printf 'status: em_andamento\n' > "$CASA/run-state-alfa.md"
 A="$(av BRIEF-007-cache-avulso.md 1)"
 tem avulso-revisado "$A" "etapa	revisao	concluida	2026-09-01T12:50:00-0300"

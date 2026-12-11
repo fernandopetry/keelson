@@ -71,23 +71,25 @@ prova marca-de-despacho 'ls "$(casa_de "$P")"/ledger/mark-despacho-developer-pag
 
 # 2. chamada repetida (a anterior foi recusada por um guard): não abre outra
 roda handoff-marker.sh "$(pre "$P" "$SID" toolu_B keelson:developer "Implemente docs/pagamentos/tasks/TASK-001-001-fila.md (depende de TASK-001-000).")"
-prova repetida-nao-duplica '[ "$(wc -l < "$L" | tr -d " ")" = "1" ]'
+prova repetida-nao-duplica '[ "$(grep -c "^I" "$L")" = "1" ]'
+prova repetida-vira-apelido '[ "$(sed -n 2p "$L" | cut -f1,4,5)" = "A	toolu_A	toolu_B" ]'
 
 # 3. fim pelo retorno em primeiro plano (wrapper do PostToolUse); repetido é no-op
-roda handoff-post-marker.sh "$(post "$P" "$SID" toolu_A keelson:developer '{"status": "completed", "content": []}')"
-prova fim-primeiro-plano '[ "$(sed -n 2p "$L" | cut -f1,4,5)" = "F	toolu_A	hook" ]'
-roda handoff-post-marker.sh "$(post "$P" "$SID" toolu_A keelson:developer '{"status": "completed"}')"
-prova fim-idempotente '[ "$(wc -l < "$L" | tr -d " ")" = "2" ] && [ "$st" -eq 0 ] && [ ! -s "$TMP/out" ]'
+# (o retorno traz o id da chamada que de fato rodou — a repetida)
+roda handoff-post-marker.sh "$(post "$P" "$SID" toolu_B keelson:developer '{"status": "completed", "content": []}')"
+prova fim-primeiro-plano-pelo-apelido '[ "$(sed -n 3p "$L" | cut -f1,4,5)" = "F	toolu_A	hook" ]'
+roda handoff-post-marker.sh "$(post "$P" "$SID" toolu_B keelson:developer '{"status": "completed"}')"
+prova fim-idempotente '[ "$(wc -l < "$L" | tr -d " ")" = "3" ] && [ "$st" -eq 0 ] && [ ! -s "$TMP/out" ]'
 
 # 4. nova passagem do developer para o mesmo alvo: corrigir
 roda handoff-marker.sh "$(pre "$P" "$SID" toolu_C keelson:developer "Corrija os achados em docs/pagamentos/tasks/TASK-001-001-fila.md")"
-prova developer-de-novo-corrige '[ "$(sed -n 3p "$L" | cut -f4-6)" = "toolu_C	developer	corrigir" ]'
+prova developer-de-novo-corrige '[ "$(sed -n 4p "$L" | cut -f4-6)" = "toolu_C	developer	corrigir" ]'
 
 # 5. segundo plano: lançamento grava o vínculo; o SubagentStop fecha por ele
 roda handoff-post-marker.sh "$(post "$P" "$SID" toolu_C keelson:developer '{"isAsync": true, "status": "async_launched", "agentId": "a1b2c3"}')"
-prova vinculo-registra '[ "$(sed -n 4p "$L" | cut -f1,4,5)" = "L	toolu_C	a1b2c3" ]'
+prova vinculo-registra '[ "$(sed -n 5p "$L" | cut -f1,4,5)" = "L	toolu_C	a1b2c3" ]'
 roda handoff-stop-marker.sh "$(stop "$P" "$SID" a1b2c3 keelson:developer "")"
-prova fim-pelo-vinculo '[ "$(sed -n 5p "$L" | cut -f1,4,5)" = "F	toolu_C	hook" ]'
+prova fim-pelo-vinculo '[ "$(sed -n 6p "$L" | cut -f1,4,5)" = "F	toolu_C	hook" ]'
 
 # 6. revisores em paralelo do mesmo tipo: o meta do subagent decide qual fechar
 P="$TMP/p2"; novo "$P"
@@ -118,6 +120,23 @@ roda handoff-marker.sh "$(pre "$P" "$SID" toolu_Q2 keelson:qa "Prove docs/pagame
 n="$(wc -l < "$L" | tr -d " ")"
 roda handoff-stop-marker.sh "$(stop "$P" "$SID" vv5 keelson:qa "")"
 prova duas-abertas-sem-marca '[ "$(wc -l < "$L" | tr -d " ")" = "$n" ] && [ "$st" -eq 0 ] && [ ! -s "$TMP/out" ]'
+
+# 8b. repetição cujo fim chega pelo meta do subagent (id da chamada repetida);
+#     despacho sem alvo nunca é repetição; fim em diretório sem casa não cria casa
+P="$TMP/p2b"; novo "$P"
+roda handoff-marker.sh "$(pre "$P" "$SID" toolu_N1 keelson:qa "Prove docs/pagamentos/tasks/TASK-001-001-fila.md")"
+roda handoff-marker.sh "$(pre "$P" "$SID" toolu_N2 keelson:qa "Prove docs/pagamentos/tasks/TASK-001-001-fila.md")"
+L="$(log_de "$P")"
+printf '{"agentType": "keelson:qa", "toolUseId": "toolu_N2"}\n' > "$TMP/tr/agent-mm1.meta.json"; : > "$TMP/tr/agent-mm1.jsonl"
+roda handoff-marker.sh "$(pre "$P" "$SID" toolu_N3 keelson:qa "Prove docs/pagamentos/tasks/TASK-001-002-api.md")"
+roda handoff-stop-marker.sh "$(stop "$P" "$SID" mm1 keelson:qa "$TMP/tr/agent-mm1.jsonl")"
+prova fim-pelo-meta-da-repetida '[ "$(tail -1 "$L" | cut -f1,4)" = "F	toolu_N1" ]'
+roda handoff-marker.sh "$(pre "$P" "$SID" toolu_S1 keelson:code-scout "Mapeie o módulo de filas.")"
+roda handoff-marker.sh "$(pre "$P" "$SID" toolu_S2 keelson:code-scout "Mapeie o módulo de envio.")"
+prova sem-alvo-em-paralelo-sao-duas '[ "$(grep -c "	code-scout	" "$L")" = "2" ]'
+P="$TMP/p2c"; novo "$P"
+roda handoff-stop-marker.sh "$(stop "$P" "$SID" qq1 keelson:qa "")"
+prova fim-sem-casa-nao-cria '[ ! -d "$P/thoughts/local/sessions" ] && [ "$st" -eq 0 ]'
 
 # 9. alvo: várias TASKs, brief avulso, slug pelo run em andamento, papel fora do mapa
 P="$TMP/p3"; novo "$P"

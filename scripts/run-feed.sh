@@ -16,7 +16,7 @@
 #   - `passagens.log` das casas (via passagem.sh)
 #   - `git log` da branch corrente, com a data no fuso America/Sao_Paulo
 # O mesmo evento em duas fontes sai uma vez: identidade = instante + tipo + origem + task;
-# vence o ledger. Texto só nos eventos `gate`, `marco` e `tracker` (com a redação de
+# vence o ledger. Dois eventos do ledger com a mesma identidade são dois eventos. Texto só nos eventos `gate`, `marco` e `tracker` (com a redação de
 # credencial do ledger.sh) e no assunto do commit — cortado em 200 caracteres.
 #
 # Janela do modo run: do último `marco` `largada` do slug em diante; sem ele, do primeiro
@@ -196,8 +196,15 @@ if [ "$MODO" = "run" ]; then
       { o = ($2 == "ledger") ? 0 : (($2 == "telemetria") ? 1 : 2); print $1, o, $0 }' \
     | sort -t "$(printf '\t')" -k1,1 -k2,2n -s \
     | awk -F'\t' -v OFS='\t' '
-      { k = $3 SUBSEP $5 SUBSEP $6 SUBSEP $7; if (k in visto) next; visto[k] = 1
-        print $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14 }' > "$TMP/todos"
+      {
+        k = $3 SUBSEP $5 SUBSEP $6 SUBSEP $7
+        # a repetição que se tira é a ENTRE fontes: dois eventos do ledger no mesmo
+        # segundo são dois eventos; na telemetria, o mesmo evento pode estar em dois
+        # arquivos (provisório e lote) — aí a identidade leva também o texto
+        if ($4 == "ledger") L[k] = 1
+        else if ($4 == "telemetria") { if (k in L) next; kt = k SUBSEP $14; if (kt in T) next; T[kt] = 1 }
+        print $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+      }' > "$TMP/todos"
   tot="$(wc -l < "$TMP/todos" | tr -d ' ')"
   printf 'janela\t%s\t%d\n' "${T0:--}" "$tot"
   tail -n "$MAX" "$TMP/todos" | sed 's/^/evento	/'
@@ -241,19 +248,22 @@ for rf in "$SESS"/*/run-state-"$SLUG".md "$ROOT/thoughts/local/run-state-$SLUG.m
   [ -f "$rf" ] && grep -q '^status:[[:space:]]*em_andamento' "$rf" 2>/dev/null && { emex=1; break; }
 done
 {
-  cat "$TMP/led" "$TMP/tel" | awk -F'\t' -v OFS='\t' '$3 == "gate" { print "G", $1, $7 }'
+  cat "$TMP/led" "$TMP/tel" | awk -F'\t' -v OFS='\t' '$3 == "gate" { print "G", $1, $7, $6 }'
   awk -F'\t' -v OFS='\t' -v b="$bid" '$8 == b || ($8 == "" && $7 == "") { print "P", $2, $3, $4 }' "$TMP/pas"
 } | sort -t "$(printf '\t')" -k2,2 -s | awk -F'\t' -v OFS='\t' -v t0="$larg" -v conc="$conc" -v cp="$CP" -v emex="$emex" '
   t0 == "" || $2 < t0 { next }
-  $1 == "G" { ng++; gts = $2; gver = $3; if ($3 == "reprovado") grep_ = 1; else if ($3 == "aprovado") grep_ = 0; next }
+  $1 == "G" { ng++; gts = $2; if (!($4 in gv)) { ngid++; gid[ngid] = $4 } gv[$4] = $3; next }
   $1 == "P" && $4 == "developer" { if ($3 == "") dab = 1; else { dfe = 1; if ($3 > dts) dts = $3 } next }
   $1 == "P" && $4 == "po" { pv = 1; if ($3 != "" && $3 > pts) pts = $3; next }
   $1 == "P" && $4 ~ /^(code-reviewer|qa|security-engineer|performance-engineer|product-designer)$/ { rv = 1; if ($3 == "") rab = 1; next }
   END {
+    # revisão: vale o veredito mais recente de CADA gate — um reprovado não some porque
+    # outro gate aprovou depois
+    gpend = 0; for (i = 1; i <= ngid; i++) if (gv[gid[i]] != "aprovado") gpend = 1
     e["largada"] = (t0 != "" || conc) ? "concluida" : "pendente"; ts["largada"] = t0
     if (conc || dfe || ng || rv || pv) { e["implementacao"] = (dab && !conc) ? "em_andamento" : "concluida"; ts["implementacao"] = dts }
     else e["implementacao"] = dab ? "em_andamento" : "pendente"
-    if (conc || (ng && gver == "aprovado" && !grep_ && !rab) || (pv && !rab && !grep_ && (ng || rv))) { e["revisao"] = "concluida"; ts["revisao"] = gts }
+    if (conc || (ng && !gpend && !rab)) { e["revisao"] = "concluida"; ts["revisao"] = gts }
     else e["revisao"] = (ng || rv) ? "em_andamento" : "pendente"
     if (conc) { e["aceitacao"] = "concluida"; ts["aceitacao"] = pts } else e["aceitacao"] = pv ? "em_andamento" : "pendente"
     e["commit"] = (conc && cp == 0) ? "concluida" : "pendente"

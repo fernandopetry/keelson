@@ -13,6 +13,7 @@
 # Onde grava: `<casa da sessão>/passagens.log`, append-only, uma linha TSV por fato:
 #   I <epoch> <iso> <id> <agente> <objetivo> <slug> <tasks> <brief>
 #   L <epoch> <iso> <id> <agent_id>
+#   A <epoch> <iso> <id> <outro tool_use_id da mesma passagem>
 #   F <epoch> <iso> <id> <fonte>
 # Quem lê e consolida é o scripts/passagem.sh (dono do formato de saída); o que vai à
 # telemetria e ao estado está no state-contract.md (§6.7, §3.5).
@@ -25,8 +26,11 @@
 #     (quando é um só); senão vazio.
 #   - objetivo = vocabulário fechado por papel; no developer, `corrigir` quando esta
 #     sessão já tem passagem dele para o mesmo alvo, senão `implementar`.
-#   - chamada repetida em até 2 min para o mesmo agente e alvo, com a anterior ainda
-#     aberta, não abre outra (é a repetição da chamada que um guard recusou uma vez).
+#   - chamada repetida em até 2 min para o mesmo agente e alvo (TASK ou brief), com a
+#     anterior ainda aberta, não abre outra: é a repetição da chamada que um guard
+#     recusou, e o id novo vira apelido da passagem (linha A) — é por ele que o fim
+#     chega. Despacho sem TASK nem brief nunca é tratado como repetição (dois
+#     exploradores em paralelo são duas passagens).
 #   - developer com uma TASK e slug conhecido, e o arquivo da TASK no disco: grava também
 #     a marca de início da TASK (`ledger.sh mark despacho`, 4.430 — a primeira vence).
 # Fim: o id vem do vínculo, do `toolUseId` do meta do subagent, do alvo lido na primeira
@@ -60,6 +64,7 @@ if not isinstance(tipo, str) or not tipo.startswith("keelson:"):
     sys.exit(0)
 print(d.get("cwd") or "")
 print(d.get("session_id") or "")
+print(ev)
 ' 2>/dev/null)" || exit 0
 
 cwd="$(printf '%s\n' "$fatos" | sed -n 1p)"
@@ -69,7 +74,11 @@ sid="$(printf '%s\n' "$fatos" | sed -n 2p)"
 
 SCRIPTS="$(cd "$(dirname "$0")/../scripts" 2>/dev/null && pwd)"
 [ -f "$SCRIPTS/session-dir.sh" ] || exit 0
-casa="$(KEELSON_SESSAO="$sid" bash "$SCRIPTS/session-dir.sh" "$cwd" dir --create 2>/dev/null)" || exit 0
+evento="$(printf '%s\n' "$fatos" | sed -n 3p)"
+# a casa só nasce no despacho: retorno ou fim em outro diretório (subagent em worktree)
+# não cria casa vazia
+cria=""; [ "$evento" != "PreToolUse" ] || cria="--create"
+casa="$(KEELSON_SESSAO="$sid" bash "$SCRIPTS/session-dir.sh" "$cwd" dir $cria 2>/dev/null)" || exit 0
 [ -n "$casa" ] && [ -d "$casa" ] || exit 0
 case "$casa" in */sessions/*) ;; *) exit 0 ;; esac
 
@@ -129,7 +138,7 @@ def slug_do_run():
 
 def le():
     """passagens do log: id -> dict; ordem de abertura preservada."""
-    ps, ordem, elo = {}, [], {}
+    ps, ordem, elo, apelido = {}, [], {}, {}
     try:
         linhas = open(log, encoding="utf-8", errors="replace").read().split("\n")
     except Exception:
@@ -143,9 +152,11 @@ def le():
             ordem.append(c[3])
         elif c[0] == "L" and len(c) >= 5:
             elo[c[4]] = c[3]
+        elif c[0] == "A" and len(c) >= 5 and c[3] in ps:
+            apelido[c[4]] = c[3]
         elif c[0] == "F" and c[3] in ps:
             ps[c[3]]["fim"] = True
-    return ps, ordem, elo
+    return ps, ordem, elo, apelido
 
 def grava(campos):
     with open(log, "a", encoding="utf-8") as fh:
@@ -155,7 +166,7 @@ def fecha(pid, ps):
     if pid and pid in ps and not ps[pid]["fim"]:
         grava(["F", str(now), iso, pid, "hook"])
 
-ps, ordem, elo = le()
+ps, ordem, elo, apelido = le()
 
 if ev == "PreToolUse":
     ti = d.get("tool_input") or {}
@@ -174,7 +185,10 @@ if ev == "PreToolUse":
             recente = now - int(ps[p]["epoch"]) <= 120
         except Exception:
             recente = False
-        if not ps[p]["fim"] and recente:
+        if not ps[p]["fim"] and recente and (tasks or brief):
+            novo = d.get("tool_use_id") or ""
+            if re.match(r"^[A-Za-z0-9_-]+$", novo) and novo != p and novo not in ps and novo not in apelido:
+                grava(["A", str(now), iso, p, novo])
             sys.exit(0)
     if agente == "developer" and antes and (tasks or brief):
         objetivo = "corrigir"
@@ -186,6 +200,7 @@ if ev == "PreToolUse":
         print(slug + "\t" + tasks)
 elif ev == "PostToolUse":
     pid = d.get("tool_use_id") or ""
+    pid = apelido.get(pid, pid)
     tr = d.get("tool_response") if isinstance(d.get("tool_response"), dict) else {}
     if pid not in ps:
         sys.exit(0)
@@ -205,8 +220,9 @@ elif ev == "SubagentStop":
     if not pid and tp:
         try:
             meta = json.load(open(os.path.expanduser(re.sub(r"\.jsonl$", ".meta.json", tp)), encoding="utf-8"))
-            if meta.get("toolUseId") in ps:
-                pid = meta["toolUseId"]
+            mt = apelido.get(meta.get("toolUseId"), meta.get("toolUseId"))
+            if mt in ps:
+                pid = mt
         except Exception:
             pass
     abertas = [p for p in ordem if ps[p]["agente"] == agente and not ps[p]["fim"]]

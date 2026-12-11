@@ -148,7 +148,7 @@ De onde sai cada etapa — só fato do disco, do instante da `**Largada**:` do b
   concluída quando essa passagem fechou (o `ts` é o fim), ou quando já há gate ou
   passagem de revisor.
 - `revisao`: em andamento com gate registrado ou revisor despachado; concluída quando o
-  gate mais recente é `aprovado` sem `reprovado` pendente e sem revisor em voo.
+  veredito mais recente de cada gate é `aprovado` e não há revisor em voo.
 - `aceitacao`: em andamento com passagem ao `po`; concluída com o Status `Concluído`.
 - `commit`: concluída com `Concluído` e `commit_pendente: false`.
 - Brief sem `**Largada**:` medida: as etapas saem só do Status — nenhum evento é atribuído
@@ -201,7 +201,8 @@ Objeto de cada item de `eventos` — campo que não se aplica sai `null`:
 | `texto` | string ou `null` | corpo de `gate`, `marco` e `tracker` (com a redação de credencial do §6.2) e o assunto do commit, cortados em 200 caracteres; `null` nos demais tipos |
 
 - **Um evento, uma vez**: o mesmo evento no ledger e na telemetria sai só do ledger —
-  identidade por `ts` + `tipo` + `origem` + `task`.
+  identidade por `ts` + `tipo` + `origem` + `task`. Dois eventos do ledger com a mesma
+  identidade são dois eventos e saem os dois.
 - **Commit entra pela mensagem**: cita uma TASK que existe no slug, ou traz o slug no
   escopo; commit cujo escopo é outro slug do projeto fica de fora. A data é a do autor.
   Branch reescrita (squash, rebase) muda esta parte — os eventos do ledger não.
@@ -561,6 +562,10 @@ nove colunas, na ordem do `inicio`:
 - **Sem marca de fim** quer dizer uma de três coisas, que este arquivo não distingue: o
   agent ainda trabalha, o aviso de retorno não chegou, ou o despacho foi recusado antes
   de começar. O leitor que precisa do estado corrente usa `runs[].em_voo` (§3.5).
+- **Chamada repetida não é outra passagem**: o despacho repetido em até dois minutos
+  para o mesmo agent e a mesma TASK ou brief, com o anterior ainda aberto, é a repetição
+  de uma chamada recusada e continua a mesma passagem. Despacho sem TASK nem brief nunca
+  é tratado assim: a chamada recusada desse tipo fica como passagem sem marca de fim.
 - **O que não vira passagem**: subagent fora do plugin, teammate do modo teams, e a
   sessão sem id (nada é gravado em vez de gravar sem dono).
 - **O arquivo é regravado** enquanto a sessão despacha; o leitor casa com os eventos pelo
