@@ -30,6 +30,11 @@ for f in "$ST" "$RS" "$SD" "$PS"; do [ -f "$f" ] || { echo "ERRO: não encontrad
 
 TMP="$(mktemp -d)" || { echo "ERRO: mktemp falhou" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
+# dentro do pre-commit o git exporta o repositório do hook: sem isto, o `git worktree list`
+# do `sessions` olharia o keelson, não a fixture
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
+# a suíte nunca lê as sessões reais do Claude Code da máquina (4.542)
+CLAUDE_CONFIG_DIR="$TMP/claude-home"; export CLAUDE_CONFIG_DIR
 
 fail=0
 total=0
@@ -180,9 +185,33 @@ antes="$(cat "$CASA/run-state-alfa.md")"
 limpo env RUN_STATE_SESSAO=outra-sessao bash "$RS" "$R" list >/dev/null
 [ "$(cat "$CASA/run-state-alfa.md")" = "$antes" ] && ok "run-state list não muda a posse" || bad "run-state list não muda a posse"
 
+# ---------- sessões do Claude Code e a medida da casa em toda classe (4.542) ----------
+tem "sem pasta de sessões: sessoes_claude null, sem degradação" "$outr" '"sessoes_claude":null,'
+outr="$(st "$R" --json --docs-root docs --now "$agora")"
+tem "run: última escrita e inatividade em segundos" "$outr" "\"casa\":\"${CASA#"$R"/}\",\"ultima_escrita\":$base,\"inatividade_seg\":600,\"pid\":null,\"entrypoint\":null,\"status\":null,\"arquivo_sessao\":null,\"transcript\":null,\"dona\":\"viva\""
+mkdir -p "$CLAUDE_CONFIG_DIR/sessions" "$CLAUDE_CONFIG_DIR/projects/qualquer"
+sleep 60 >/dev/null 2>&1 & PCC=$!
+printf '{"pid":%s,"sessionId":"zz-dona-state-fixture","cwd":"%s","entrypoint":"cli","name":"titulo privado","updatedAt":77,"status":"idle"}' "$PCC" "$R" > "$CLAUDE_CONFIG_DIR/sessions/$PCC.json"
+: > "$CLAUDE_CONFIG_DIR/projects/qualquer/zz-dona-state-fixture.jsonl"
+outr="$(st "$R" --json --docs-root docs --now "$agora")"
+tem "run: caminhos da sessão do Claude Code" "$outr" "\"inatividade_seg\":600,\"pid\":$PCC,\"entrypoint\":\"cli\",\"status\":\"idle\",\"arquivo_sessao\":\"$CLAUDE_CONFIG_DIR/sessions/$PCC.json\",\"transcript\":\"$CLAUDE_CONFIG_DIR/projects/qualquer/zz-dona-state-fixture.jsonl\",\"dona\":\"viva\",\"evidencia\":\"ativa\""
+tem "sessoes_claude: sessão aberta no projeto" "$outr" "{\"sessao\":\"zz-dona-state-fixture\",\"pid\":$PCC,\"cwd\":\"$R\",\"entrypoint\":\"cli\",\"status\":\"idle\",\"updated_at\":77,\"arquivo_sessao\":\"$CLAUDE_CONFIG_DIR/sessions/$PCC.json\",\"transcript\":\"$CLAUDE_CONFIG_DIR/projects/qualquer/zz-dona-state-fixture.jsonl\"}"
+nao_tem "sessoes_claude: nada além da lista de campos" "$outr" 'privado'
+tem "sessoes_claude independe de --slug" "$(st "$R" --json --docs-root docs --now "$agora" --slug ancora)" '"sessao":"zz-dona-state-fixture","pid":'
+if command -v python3 >/dev/null 2>&1; then
+  printf '%s' "$outr" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert len(d["sessoes_claude"])==1 and d["runs"][0]["inatividade_seg"]==600' 2>/dev/null && ok "sessões: JSON válido" || bad "sessões: JSON válido"
+else echo "skip sessões: JSON válido (python3 ausente)"; fi
+outr="$(st "$R" --json --docs-root docs --now "$agora" --sem-processos)"
+tem "sem visão de processos: sessoes_claude null" "$outr" '"sessoes_claude":null,'
+tem "sem visão de processos: casa medida, sessão não" "$outr" "\"ultima_escrita\":$base,\"inatividade_seg\":600,\"pid\":null,\"entrypoint\":null,\"status\":null,\"arquivo_sessao\":null,\"transcript\":null,\"dona\":\"viva\""
+kill "$PCC" 2>/dev/null; wait "$PCC" 2>/dev/null
+outr="$(st "$R" --json --docs-root docs --now "$agora")"
+tem "processo morto: sessão sai da lista, que segue medida" "$outr" '"sessoes_claude":[],'
+
 env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=zz-dona-state-fixture bash "$SD" "$R" mark-reported --dir "$CASA" >/dev/null 2>&1
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
 tem "casa reportada → morta, sem inatividade" "$outr" '"dona":"morta","evidencia":"reportada","inatividade_min":null,"processos_medidos":true,"janela_desde":null,"eventos_total":0,"eventos":[],"passagens_medidas":false,"em_voo":[],"ritmo":{"implementadas":[],"fechadas":[]}}'
+tem "casa reportada: a medida em segundos vem mesmo assim" "$outr" '"inatividade_seg":'
 
 limpo env RUN_STATE_SESSAO=zz-dona-state-fixture FORCE=1 bash "$RS" "$R" close alfa "fim" >/dev/null 2>&1
 outr="$(st "$R" --json --docs-root docs --now "$agora")"

@@ -11,7 +11,8 @@
 #      run-state.sh <raiz-do-repo> remove <slug>
 #      run-state.sh <raiz-do-repo> show <slug>
 #      run-state.sh <raiz-do-repo> claim <slug> [--stale-min N] [--check]
-#      run-state.sh <raiz-do-repo> list [--stale-min N] [--now <epoch>] [--sem-processos]
+#      run-state.sh <raiz-do-repo> list [--stale-min N] [--now <epoch>] [--sem-processos] [--detalhe]
+#      run-state.sh <raiz-do-repo> sessions [--sem-processos]
 #
 #   open       abre o run NA LARGADA do /keelson:auto (decisão 4.348), antes de
 #              existir PLAN: mesmas chaves canônicas com `plan: —` (lacuna
@@ -60,6 +61,24 @@
 #              régua pula a consulta de processos, a classe nunca sai `processo-vivo` e a
 #              coluna sai `nao-medido` — as classes são as mesmas, e quem lê decide o que
 #              fazer com `inativa` + `nao-medido` (ausência de processo não foi medida).
+#              --detalhe (4.542) acrescenta sete colunas DEPOIS da 10ª, que não muda:
+#                ultima_escrita<TAB>inatividade_seg<TAB>pid<TAB>entrypoint<TAB>status<TAB>arquivo_sessao<TAB>transcript
+#              `ultima_escrita` (epoch em segundos) e `inatividade_seg` medem o arquivo mais
+#              recente da casa em TODA classe, inclusive `processo-vivo` e `reportada`; as
+#              cinco seguintes vêm da sessão do Claude Code cujo id é a `sessao` do run
+#              (ver `sessions`). Coluna sem valor sai `-`; sob --sem-processos as cinco saem `-`.
+#   sessions   lista as sessões do Claude Code VIVAS na máquina cujo diretório é a raiz, uma
+#              worktree do projeto (`git worktree list`) ou pasta dentro delas — com ou sem
+#              run (4.542). Read-only e best-effort: lê só os `<pid>.json` de
+#              `${CLAUDE_CONFIG_DIR:-~/.claude}/sessions/` (formato interno do Claude Code),
+#              nunca chave, socket nem conteúdo de conversa. 1ª linha, sempre:
+#                sessoes<TAB>medido            ou   sessoes<TAB>nao-medido<TAB><motivo>
+#              (motivo: `sem-processos` · `sem-pasta`). Depois, uma linha TSV por sessão, ordenada:
+#                claude<TAB>sessao<TAB>pid<TAB>cwd<TAB>entrypoint<TAB>status<TAB>updated_at<TAB>arquivo_sessao<TAB>transcript
+#              `updated_at` é o epoch em milissegundos gravado pelo Claude Code; `transcript`
+#              é o caminho do `<sessao>.jsonl` em `projects/`, `-` quando não existe. Arquivo
+#              ilegível, de formato inesperado ou de processo morto é pulado em silêncio —
+#              nunca erro. `sessions` não tem slug nem identidade de sessão, como o `list`.
 #
 # Leitura dupla (carência 4.314): wave-done/close/show operam no arquivo da casa
 # da sessão quando ele existe, senão no caminho legado — um run iniciado antes do
@@ -79,7 +98,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,75p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; }
 
 ROOT="${1:-}"
 [ -n "$ROOT" ] || { usage >&2; exit 2; }
@@ -90,7 +109,7 @@ ACTION="${1:-}"
 [ -n "$ACTION" ] || { usage >&2; exit 2; }
 shift
 SLUG=""
-if [ "$ACTION" != "list" ]; then
+if [ "$ACTION" != "list" ] && [ "$ACTION" != "sessions" ]; then
   SLUG="${1:-}"
   [ -n "$SLUG" ] || die2 "toda ação exige o <slug>."
   shift
@@ -114,6 +133,23 @@ resolve_leitura() { # F = arquivo da casa da sessão se existe, senão o legado
   [ -f "$d/run-state-$SLUG.md" ] && F="$d/run-state-$SLUG.md"
 }
 
+# mede_casa CASA ALVO [AGORA] — o arquivo mais recente da casa (legado: run-state +
+# session-ledger + window.log). Devolve M_RECENTE (arquivo), M_EPOCH (mtime, epoch s) e M_SEG
+# (segundos até AGORA); vazios quando não mede. `find -exec ls -t` e `date -r` são BSD e GNU
+# (o `stat` diverge: `-f` é formato no BSD e filesystem no GNU).
+mede_casa() {
+  m_casa="$1"; m_alvo="$2"; m_agora="${3:-}"
+  M_CASA="$m_casa"; M_RECENTE=""; M_EPOCH=""; M_SEG=""
+  if [ "$m_casa" = "$DIR_LEG" ]; then set -- "$m_alvo" "$DIR_LEG/session-ledger" "$DIR_LEG/session-window.log"; else set -- "$m_casa"; fi
+  M_RECENTE="$(find "$@" -type f -exec ls -t {} + 2>/dev/null | head -1)"
+  [ -n "$M_RECENTE" ] || return 0
+  M_EPOCH="$(date -r "$M_RECENTE" +%s 2>/dev/null)"
+  [ -n "$M_EPOCH" ] || return 0
+  [ -n "$m_agora" ] || m_agora="$(date +%s)"
+  M_SEG=$(( m_agora - M_EPOCH ))
+  return 0
+}
+
 # julga_dona CASA DONO ALVO STALE [AGORA] [PROCESSOS] — a régua de evidência de morte da dona
 # (4.396), dona única: o claim decide a posse com ela e o list a expõe (4.517). Só mede, nunca
 # escreve. PROCESSOS = `nao` pula a prova de vida (c) — só o `list --sem-processos` passa (4.521).
@@ -121,22 +157,60 @@ resolve_leitura() { # F = arquivo da casa da sessão se existe, senão o legado
 # sem-mtime; J_INAT (minutos, só em ativa/inativa) e J_RECENTE (arquivo medido).
 julga_dona() {
   j_casa="$1"; j_dono="$2"; j_alvo="$3"; j_stale="$4"; j_agora="${5:-}"; j_proc="${6:-sim}"
-  J_CLASSE=""; J_INAT=""; J_RECENTE=""
+  J_CLASSE=""; J_INAT=""; J_RECENTE=""; M_CASA=""
   # (c) processo vivo carregando o id da dona → prova de vida
   if [ "$j_proc" != "nao" ] && [ "$j_dono" != "desconhecida" ] && pgrep -f -- "$j_dono" >/dev/null 2>&1; then J_CLASSE="processo-vivo"; return 0; fi
   # (a) casa reportada
   if [ "$j_casa" != "$DIR_LEG" ] && grep -qx 'estado: reportada' "$j_casa/session.meta" 2>/dev/null; then J_CLASSE="reportada"; return 0; fi
-  # (b) inatividade: arquivo mais recente da casa (legado: run-state + session-ledger + window.log)
-  # — `find -exec ls -t` e `date -r` são BSD e GNU (o `stat` diverge: `-f` é formato no BSD e
-  # filesystem no GNU — a 1ª versão media lixo no Linux)
-  if [ "$j_casa" = "$DIR_LEG" ]; then set -- "$j_alvo" "$DIR_LEG/session-ledger" "$DIR_LEG/session-window.log"; else set -- "$j_casa"; fi
-  J_RECENTE="$(find "$@" -type f -exec ls -t {} + 2>/dev/null | head -1)"
+  # (b) inatividade: arquivo mais recente da casa
+  mede_casa "$j_casa" "$j_alvo" "$j_agora"
+  J_RECENTE="$M_RECENTE"
   [ -n "$J_RECENTE" ] || { J_CLASSE="sem-medida"; return 0; }
-  j_newest="$(date -r "$J_RECENTE" +%s 2>/dev/null)"
-  [ -n "$j_newest" ] || { J_CLASSE="sem-mtime"; return 0; }
-  [ -n "$j_agora" ] || j_agora="$(date +%s)"
-  J_INAT=$(( (j_agora - j_newest) / 60 ))
+  [ -n "$M_EPOCH" ] || { J_CLASSE="sem-mtime"; return 0; }
+  J_INAT=$(( M_SEG / 60 ))
   if [ "$J_INAT" -lt "$j_stale" ]; then J_CLASSE="ativa"; else J_CLASSE="inativa"; fi
+  return 0
+}
+
+# Sessões do Claude Code (4.542) — leitura best-effort de um formato que não é nosso: só os
+# `<pid>.json` de sessions/, só as chaves da lista abaixo, tudo validado antes de virar coluna.
+CC_HOME="${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}"
+cc_str() { sed -n 's/.*"'"$2"'"[ ]*:[ ]*"\([^"]*\)".*/\1/p' "$1" 2>/dev/null | sed -n 1p; }
+cc_num() { sed -n 's/.*"'"$2"'"[ ]*:[ ]*\([0-9][0-9]*\).*/\1/p' "$1" 2>/dev/null | sed -n 1p; }
+cc_rotulo() { case "$1" in ''|*[!A-Za-z0-9._-]*) printf '%s' "-" ;; *) printf '%s' "$1" ;; esac; }
+cc_fisico() { ( cd "$1" 2>/dev/null && pwd -P ) || printf '%s\n' "$1"; }
+# cc_varre — uma linha por sessão VIVA, de qualquer diretório:
+#   sessao<TAB>pid<TAB>cwd<TAB>entrypoint<TAB>status<TAB>updated_at<TAB>arquivo_sessao<TAB>transcript
+cc_varre() {
+  [ -d "$CC_HOME/sessions" ] || return 0
+  for cc_f in "$CC_HOME"/sessions/*.json; do
+    [ -f "$cc_f" ] && [ ! -L "$cc_f" ] && [ -r "$cc_f" ] || continue
+    cc_pid="$(cc_num "$cc_f" pid)"; cc_sid="$(cc_str "$cc_f" sessionId)"; cc_cwd="$(cc_str "$cc_f" cwd)"
+    case "$cc_pid" in ''|0|*[!0-9]*) continue ;; esac
+    case "$cc_sid" in ''|*[!A-Za-z0-9_-]*) continue ;; esac
+    case "$cc_cwd" in *\\*) cc_cwd="$(printf '%s' "$cc_cwd" | sed 's#\\/#/#g; s#\\\\#\\#g')" ;; esac
+    case "$cc_cwd" in /*) ;; *) continue ;; esac
+    case "$cc_cwd" in *[[:cntrl:]]*) continue ;; esac
+    kill -0 "$cc_pid" 2>/dev/null || continue
+    # pid reusado: quando o início gravado tem a forma do `ps -o lstart`, tem de bater com o
+    # do processo — em UTC ou no fuso local; na dúvida a sessão fica
+    cc_ini="$(cc_str "$cc_f" procStart)"
+    case "$cc_ini" in
+      [A-Z][a-z][a-z]\ [A-Z][a-z][a-z]\ *)
+        cc_ini="$(printf '%s' "$cc_ini" | tr -s ' ' | sed 's/^ //; s/ $//')"
+        cc_ps="$(TZ=UTC ps -o lstart= -p "$cc_pid" 2>/dev/null | tr -s ' ' | sed 's/^ //; s/ $//')"
+        cc_pl="$(ps -o lstart= -p "$cc_pid" 2>/dev/null | tr -s ' ' | sed 's/^ //; s/ $//')"
+        if [ -n "$cc_ps" ] && [ "$cc_ps" != "$cc_ini" ] && [ "$cc_pl" != "$cc_ini" ]; then continue; fi ;;
+    esac
+    cc_upd="$(cc_num "$cc_f" updatedAt)"
+    cc_tr="$CC_HOME/projects/$(printf '%s' "$cc_cwd" | sed 's/[^A-Za-z0-9]/-/g')/$cc_sid.jsonl"
+    if [ ! -f "$cc_tr" ]; then
+      cc_tr="-"
+      for cc_g in "$CC_HOME"/projects/*/"$cc_sid".jsonl; do [ -f "$cc_g" ] && { cc_tr="$cc_g"; break; }; done
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$cc_sid" "$cc_pid" "$cc_cwd" \
+      "$(cc_rotulo "$(cc_str "$cc_f" entrypoint)")" "$(cc_rotulo "$(cc_str "$cc_f" status)")" "${cc_upd:--}" "$cc_f" "$cc_tr"
+  done
   return 0
 }
 
@@ -315,12 +389,13 @@ case "$ACTION" in
     exit 0 ;;
 
   list)
-    STALE=20; AGORA=""; PROC="sim"
+    STALE=20; AGORA=""; PROC="sim"; DET=0
     while [ $# -gt 0 ]; do
       case "$1" in
         --stale-min) shift; [ $# -gt 0 ] || die2 "--stale-min exige N"; STALE="$1" ;;
         --now) shift; [ $# -gt 0 ] || die2 "--now exige <epoch>"; AGORA="$1" ;;
         --sem-processos) PROC="nao" ;;
+        --detalhe) DET=1 ;;
         *) die2 "opção desconhecida: $1" ;;
       esac
       shift
@@ -329,6 +404,8 @@ case "$ACTION" in
     case "$AGORA" in *[!0-9]*) die2 "--now inválido: $AGORA" ;; esac
     PROC_COL="medido"; [ "$PROC" = "nao" ] && PROC_COL="nao-medido"
     campo() { sed -n "s/^$1:[ 	]*//p" "$2" 2>/dev/null | sed -n 1p; }
+    CC_ALL=""
+    [ "$DET" -eq 1 ] && [ "$PROC" != "nao" ] && CC_ALL="$(cc_varre 2>/dev/null)"
     for c in "$DIR_LEG"/sessions/*/ "$DIR_LEG"; do
       c="${c%/}"
       for f in "$c"/run-state-*.md; do
@@ -337,12 +414,49 @@ case "$ACTION" in
         dono="$(campo sessao "$f")"; [ -n "$dono" ] || dono="desconhecida"
         julga_dona "$c" "$dono" "$f" "$STALE" "$AGORA" "$PROC"
         [ "$J_CLASSE" = "sem-mtime" ] && J_CLASSE="sem-medida"
-        printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+        printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
           "$(campo slug "$f")" "$(campo plan "$f")" "$(campo waves_concluidas "$f")" "$(campo waves_total "$f")" \
           "$dono" "${c#"$ROOT"/}" "$J_CLASSE" "${J_INAT:--}" "$PROC_COL"
+        if [ "$DET" -eq 1 ]; then
+          # a medida da casa vale em toda classe; a régua acima só a faz em ativa/inativa
+          [ "$M_CASA" = "$c" ] || mede_casa "$c" "$f" "$AGORA"
+          seg="$M_SEG"; case "$seg" in -*) seg=0 ;; esac
+          cc=""
+          [ -n "$CC_ALL" ] && [ "$dono" != "desconhecida" ] && cc="$(printf '%s\n' "$CC_ALL" | awk -F'\t' -v s="$dono" '$1 == s && (m == "" || $6 + 0 > m + 0) { m = $6; l = $2 "\t" $4 "\t" $5 "\t" $7 "\t" $8 } END { if (l != "") print l }')"
+          [ -n "$cc" ] || cc="$(printf -- '-\t-\t-\t-\t-')"
+          printf '\t%s\t%s\t%s' "${M_EPOCH:--}" "${seg:--}" "$cc"
+        fi
+        printf '\n'
       done
     done | sort
     exit 0 ;;
 
-  *) die2 "ação desconhecida: $ACTION (use open, init, wave-done, close, remove, show, claim ou list)" ;;
+  sessions)
+    PROC="sim"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --sem-processos) PROC="nao" ;;
+        *) die2 "opção desconhecida: $1" ;;
+      esac
+      shift
+    done
+    if [ "$PROC" = "nao" ]; then printf 'sessoes\tnao-medido\tsem-processos\n'; exit 0; fi
+    if [ ! -d "$CC_HOME/sessions" ]; then printf 'sessoes\tnao-medido\tsem-pasta\n'; exit 0; fi
+    printf 'sessoes\tmedido\n'
+    # raízes do projeto: a raiz e cada worktree, pelo caminho físico
+    RAIZES="$(cc_fisico "$ROOT")"
+    for w in $(git -C "$ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | tr ' ' '\001'); do
+      RAIZES="$RAIZES
+$(cc_fisico "$(printf '%s' "$w" | tr '\001' ' ')")"
+    done
+    cc_varre 2>/dev/null | while IFS= read -r l; do
+      cwd="$(printf '%s\n' "$l" | cut -f3)"; fis="$(cc_fisico "$cwd")"
+      printf '%s\n' "$RAIZES" | while IFS= read -r r; do
+        [ -n "$r" ] || continue
+        case "$fis" in "$r"|"$r"/*) printf 'claude\t%s\n' "$l"; break ;; esac
+      done
+    done | sort -u
+    exit 0 ;;
+
+  *) die2 "ação desconhecida: $ACTION (use open, init, wave-done, close, remove, show, claim, list ou sessions)" ;;
 esac

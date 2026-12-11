@@ -14,11 +14,13 @@
 #   --stale-min        limiar de inatividade da régua de dona (default 20 — o do claim)
 #   --now              fixa o "agora" da inatividade (teste)
 #   --sem-processos    o leitor não enxerga os processos da máquina (container): a
-#                      régua de dona não os consulta e `inativa` sai `dona: incerta`
+#                      régua de dona não os consulta e `inativa` sai `dona: incerta`;
+#                      as sessões do Claude Code não são lidas (`sessoes_claude: null`)
 #
 # COMPÕE, nunca re-deriva: nós e arestas vêm do graph.sh (--format=tsv), achados do
 # graph.sh --check e do index-check.sh, pausas do pause.sh, fila de épico do
-# epic-state.sh, runs em andamento do run-state.sh list, telemetria dos lotes que o
+# epic-state.sh, runs em andamento do run-state.sh list, sessões do Claude Code abertas no
+# projeto do run-state.sh sessions (4.542), telemetria dos lotes que o
 # ledger.sh export gravou na referência git da telemetria (4.526; pasta de versão anterior ainda é lida). Fonte que falha vira item de
 # `degradacoes` — o JSON sai mesmo assim; campo que não se mediu não se inventa.
 #
@@ -31,7 +33,7 @@ LC_ALL=C
 export LC_ALL
 
 die2() { echo "ERRO: $*" >&2; exit 2; }
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; }
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCHEMA=1
@@ -455,7 +457,7 @@ emit_all() {
   emit_estimativa
   emit_pendencias
 
-  runs="$(bash "$HERE/run-state.sh" "$ROOT" list --stale-min "$STALE" ${NOW:+--now "$NOW"} ${SEMPROC_ARG:+"$SEMPROC_ARG"} 2>/dev/null)"; rc=$?
+  runs="$(bash "$HERE/run-state.sh" "$ROOT" list --detalhe --stale-min "$STALE" ${NOW:+--now "$NOW"} ${SEMPROC_ARG:+"$SEMPROC_ARG"} 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     printf 'gdegr\truns\t%s\n' "run-state.sh list saiu $rc"
   elif [ -n "$runs" ]; then
@@ -476,6 +478,11 @@ emit_all() {
       printf '%s\n' "$runs" | awk -F'\t' -v only="$ONLY" '$1=="run" && (only=="" || $2==only) { print; print "rsem" }'
     fi
   fi
+  # sessões do Claude Code abertas no projeto, com ou sem run (4.542) — best-effort: falha
+  # ou "não medido" deixa o campo null, nunca vira degradação
+  bash "$HERE/run-state.sh" "$ROOT" sessions ${SEMPROC_ARG:+"$SEMPROC_ARG"} 2>/dev/null | awk -F'\t' '
+    $1 == "sessoes" && $2 == "medido" { print "csok" }
+    $1 == "claude" && NF >= 9 { print "csess\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 "\t" $9 }'
   [ -z "$ttmp" ] || rm -rf "$ttmp"
 }
 
@@ -549,6 +556,9 @@ emit_all | awk -F'\t' '
   $1 == "slug"  { fecha_slug(); tem_slug = 1; slug = $2; next }
   $1 == "tit"   { T[$2] = $3; next }
   function nulo(s) { return (s == "" || s == "-") ? "null" : q(s) }
+  function int_ou_null(s) { return (s ~ /^[0-9]+$/) ? s : "null" }
+  $1 == "csok"  { csok = 1; next }
+  $1 == "csess" { csess = add(csess, "    {\"sessao\":" q($2) ",\"pid\":" int_ou_null($3) ",\"cwd\":" q($4) ",\"entrypoint\":" nulo($5) ",\"status\":" nulo($6) ",\"updated_at\":" int_ou_null($7) ",\"arquivo_sessao\":" q($8) ",\"transcript\":" nulo($9) "}"); next }
   function fecha_run() {
     if (!tem_run) return
     item = r_base
@@ -598,7 +608,7 @@ emit_all | awk -F'\t' '
     # sem visão de processos, inatividade sozinha não prova morte (4.521)
     if ($10 == "nao-medido" && ev == "inativa") dona = "incerta"
     fecha_run(); tem_run = 1
-    r_base = ("    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true")); next }
+    r_base = ("    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"ultima_escrita\":" int_ou_null($11) ",\"inatividade_seg\":" int_ou_null($12) ",\"pid\":" int_ou_null($13) ",\"entrypoint\":" nulo($14) ",\"status\":" nulo($15) ",\"arquivo_sessao\":" nulo($16) ",\"transcript\":" nulo($17) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true")); next }
   $1 == "teldir" { teldir = $2; next }
   $1 == "telexp" { telexp = $2; next }
   $1 == "teltxt" { teltxt = $2; next }
@@ -630,6 +640,7 @@ emit_all | awk -F'\t' '
     print "  \"ref\":\"working-tree\","
     print "  \"slugs\":[" (slugs == "" ? "" : "\n" slugs "\n  ") "],"
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
+    print "  \"sessoes_claude\":" (csok ? "[" (csess == "" ? "" : "\n" csess "\n  ") "]" : "null") ","
     print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"textos\":" q(teltxt) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "],\"passagens\":[" (passs == "" ? "" : "\n" passs "\n    ") "]}") ","
     print "  \"estimativa\":" (estok ? "{\"previstas\":[" (ests == "" ? "" : "\n" ests "\n    ") "],\"calibracao\":[" (cals == "" ? "" : "\n" cals "\n    ") "],\"ilegiveis\":" (estparse+0) "}" : "null") ","
     lst = "\"riscos\":[" (riscos == "" ? "" : "\n" riscos "\n    ") "],\"duvidas_produto\":[" (duvs == "" ? "" : "\n" duvs "\n    ") "],\"handoffs\":[" (hands == "" ? "" : "\n" hands "\n    ") "],\"dividas\":[" (divs == "" ? "" : "\n" divs "\n    ") "],\"aguardando\":[" (agus == "" ? "" : "\n" agus "\n    ") "],\"perguntas_abertas\":[" (abes == "" ? "" : "\n" abes "\n    ") "]"

@@ -25,6 +25,33 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.253.0] — 2026-12-11
+
+Re-init: none
+
+Decision 4.542.
+
+### Added
+- `state.sh --json`, each live run in `runs[]`: `ultima_escrita` (epoch seconds of the
+  last write in the session home) and `inatividade_seg`, measured for every `evidencia`
+  class, including `processo-vivo` and `reportada`. `inatividade_min` keeps its meaning
+  and stays `null` where it was.
+- `state.sh --json`, each live run in `runs[]`: `pid`, `entrypoint`, `status`,
+  `arquivo_sessao` and `transcript` of the Claude Code session that owns the run (`null`
+  when no live session carries that id, or under `--sem-processos`).
+- `state.sh --json`: top-level `sessoes_claude` — the Claude Code sessions alive on the
+  machine whose directory is the project root, one of its git worktrees or a folder inside
+  them, with or without a run: `sessao`, `pid`, `cwd`, `entrypoint`, `status`,
+  `updated_at` (epoch milliseconds), `arquivo_sessao`, `transcript`. `null` when not
+  measured (`--sem-processos`, or no Claude Code sessions folder); `[]` when measured and
+  none found. Only paths and operational metadata are read: no key, socket or
+  conversation content.
+- `run-state.sh <root> sessions [--sem-processos]`: the same list as TSV, light enough to
+  poll every few seconds. The first line says whether it was measured.
+- `run-state.sh <root> list --detalhe`: seven columns after the tenth (`ultima_escrita`,
+  `inatividade_seg`, `pid`, `entrypoint`, `status`, `arquivo_sessao`, `transcript`).
+  Without the flag the output is unchanged.
+
 ## [0.252.0] — 2026-12-10
 
 Re-init: none

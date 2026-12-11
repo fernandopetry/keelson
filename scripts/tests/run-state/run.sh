@@ -28,6 +28,12 @@ SD="$HERE/../../session-dir.sh"
 
 TMP="$(mktemp -d)" || { echo "ERRO: mktemp falhou" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
+# dentro do pre-commit o git exporta o repositório do hook: sem isto, o `git worktree list`
+# do `sessions` olharia o keelson, não a fixture
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX
+# a suíte nunca lê as sessões reais do Claude Code da máquina (4.542): pasta de fixture,
+# criada só pelos casos de `sessions`
+CLAUDE_CONFIG_DIR="$TMP/claude-home"; export CLAUDE_CONFIG_DIR
 
 fail=0
 total=0
@@ -351,6 +357,99 @@ out="$(rs sessao-nova "$RL" claim list-slug --stale-min 999999999 2>/dev/null)";
 want="posse: recusada · casa da dona (sessao-lista-4521) ativa há ${inat_l}min (limiar 999999999min) — sem evidência de morte, escale ao humano (4.251)"
 if [ "$rc" -eq 3 ] && [ "$out" = "$want" ] && [ "$(cat "$DL/run-state-list-slug.md")" = "$antes_l" ]; then ok claim-recusa-saida-inalterada
 else falha "claim-recusa-saida-inalterada: rc=$rc [$out]"; fi
+
+# --- sessions e list --detalhe (4.542): sessões do Claude Code vivas no projeto ---
+total=$((total + 1))
+out="$(rs "" "$RL" sessions 2>&1)"; rc=$?
+out2="$(rs "" "$RL" sessions --sem-processos 2>&1)"; rc2=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "sessoes	nao-medido	sem-pasta" ] && [ "$rc2" -eq 0 ] && [ "$out2" = "sessoes	nao-medido	sem-processos" ]; then ok sessions-nao-medido-sem-erro
+else falha "sessions-nao-medido-sem-erro: rc=$rc [$out] rc2=$rc2 [$out2]"; fi
+
+CC="$CLAUDE_CONFIG_DIR"; mkdir -p "$CC/sessions" "$CC/projects"
+RS2="$TMP/repo sess"; mkdir -p "$RS2/sub"
+git -C "$RS2" init -q 2>/dev/null && git -C "$RS2" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base 2>/dev/null \
+  && git -C "$RS2" worktree add -q "$TMP/wt-sess" -b wt-sess >/dev/null 2>&1
+SIDV="11111111-2222-3333-4444-555555555555"; SIDW="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"; SIDS="99999999-8888-7777-6666-555555555555"
+( exec -a "claude --keelson-teste $SIDV" sleep 60 ) >/dev/null 2>&1 & PV=$!
+sleep 60 >/dev/null 2>&1 & PW=$!
+sleep 60 >/dev/null 2>&1 & PS_=$!
+sleep 60 >/dev/null 2>&1 & PX=$!
+( : ) & PMORTO=$!; wait "$PMORTO" 2>/dev/null
+# sessão viva na raiz — sem newline final, com o início real do processo (prova positiva da
+# checagem de pid reusado) e campos que nunca podem sair (name, socket)
+printf '{"pid":%s,"sessionId":"%s","cwd":"%s","startedAt":1,"kind":"interactive","entrypoint":"cli","messagingSocketPath":"/tmp/segredo.sock","name":"conversa privada \\"cwd\\":\\"/x\\"","procStart":"%s","updatedAt":1796989445009,"status":"idle"}' "$PV" "$SIDV" "$RS2" "$(TZ=UTC ps -o lstart= -p "$PV" 2>/dev/null | sed 's/ *$//')" > "$CC/sessions/$PV.json"
+# sessão viva numa worktree (JSON com espaços) e outra numa subpasta, sem status
+printf '{ "pid": %s, "sessionId": "%s", "cwd": "%s", "entrypoint": "claude-vscode", "status": "busy", "updatedAt": 5 }\n' "$PW" "$SIDW" "$TMP/wt-sess" > "$CC/sessions/$PW.json"
+printf '{"pid":%s,"sessionId":"%s","cwd":"%s"}' "$PS_" "$SIDS" "$RS2/sub" > "$CC/sessions/$PS_.json"
+# o que NÃO pode sair: outro diretório, processo morto, lixo, id inválido, pid reusado, .key
+printf '{"pid":%s,"sessionId":"outro-dir","cwd":"%s","entrypoint":"cli","status":"idle"}' "$PX" "$TMP" > "$CC/sessions/$PX.json"
+printf '{"pid":%s,"sessionId":"morta","cwd":"%s"}' "$PMORTO" "$RS2" > "$CC/sessions/$PMORTO.json"
+printf 'isto nao e json' > "$CC/sessions/1.json"
+printf '{"pid":%s,"sessionId":"../../etc","cwd":"%s"}' "$PX" "$RS2" > "$CC/sessions/2.json"
+printf '{"pid":%s,"sessionId":"pid-reusado","cwd":"%s","procStart":"Mon Jan  1 00:00:00 2001"}' "$PX" "$RS2" > "$CC/sessions/3.json"
+printf 'chave-secreta' > "$CC/sessions/$PV.$SIDV.key"
+# transcript: caminho calculado pelo cwd (raiz) e achado pelo id (worktree); a subpasta não tem
+ENCV="$(printf '%s' "$RS2" | sed 's/[^A-Za-z0-9]/-/g')"
+mkdir -p "$CC/projects/$ENCV" "$CC/projects/outro-nome"
+: > "$CC/projects/$ENCV/$SIDV.jsonl"; : > "$CC/projects/outro-nome/$SIDW.jsonl"
+want="$(printf 'sessoes\tmedido\nclaude\t%s\t%s\t%s\tcli\tidle\t1796989445009\t%s\t%s\nclaude\t%s\t%s\t%s\t-\t-\t-\t%s\t-\nclaude\t%s\t%s\t%s\tclaude-vscode\tbusy\t5\t%s\t%s' \
+  "$SIDV" "$PV" "$RS2" "$CC/sessions/$PV.json" "$CC/projects/$ENCV/$SIDV.jsonl" \
+  "$SIDS" "$PS_" "$RS2/sub" "$CC/sessions/$PS_.json" \
+  "$SIDW" "$PW" "$TMP/wt-sess" "$CC/sessions/$PW.json" "$CC/projects/outro-nome/$SIDW.jsonl")"
+total=$((total + 1))
+out="$(rs "" "$RS2" sessions 2>&1)"; rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "$want" ]; then ok sessions-raiz-worktree-subpasta
+else falha "sessions-raiz-worktree-subpasta: rc=$rc
+[$out]
+[$want]"; fi
+total=$((total + 1))
+if printf '%s' "$out" | grep -q 'segredo\|privada\|chave\|morta\|outro-dir\|pid-reusado\|etc'; then falha "sessions-so-lista-branca: [$out]"; else ok sessions-so-lista-branca; fi
+# a pasta de sessões não é tocada
+total=$((total + 1))
+antes_cc="$(cd "$CC" && find . -type f -exec cksum {} + | sort)"
+rs "" "$RS2" sessions >/dev/null 2>&1; rs "" "$RS2" list --detalhe >/dev/null 2>&1
+if [ "$(cd "$CC" && find . -type f -exec cksum {} + | sort)" = "$antes_cc" ]; then ok sessions-read-only; else falha sessions-read-only; fi
+total=$((total + 1))
+out="$(rs "" "$RS2" sessions --bogus 2>&1)"; rc=$?
+if [ "$rc" -eq 2 ] && [ "$out" = "ERRO: opção desconhecida: --bogus" ]; then ok sessions-opcao-desconhecida; else falha "sessions-opcao-desconhecida: rc=$rc [$out]"; fi
+
+# list --detalhe: as 10 colunas não mudam e sete entram depois delas
+DD="$(env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="$SIDV" bash "$SD" "$RS2" dir --create --ts "2026-12-07T10:00:00-0300" 2>/dev/null)"
+rs "$SIDV" "$RS2" init det-slug PLAN-001 2 "wave 1" >/dev/null 2>&1
+find "$DD" -type f -exec touch -t 202612010000 {} +
+base_d="$(date -r "$DD/run-state-det-slug.md" +%s)"; agora_d=$((base_d + 605))
+dez="$(printf 'run\tdet-slug\tPLAN-001\t0\t2\t%s\t%s\tprocesso-vivo\t-\tmedido' "$SIDV" "${DD#"$RS2"/}")"
+total=$((total + 1))
+out="$(rs "" "$RS2" list --now "$agora_d" 2>/dev/null)"
+out2="$(rs "" "$RS2" list --now "$agora_d" --detalhe 2>/dev/null)"
+want="$(printf '%s\t%s\t605\t%s\tcli\tidle\t%s\t%s' "$dez" "$base_d" "$PV" "$CC/sessions/$PV.json" "$CC/projects/$ENCV/$SIDV.jsonl")"
+if [ "$out" = "$dez" ] && [ "$out2" = "$want" ] && [ "$(printf '%s\n' "$out2" | awk -F'\t' '{print NF}')" = "17" ]; then ok list-detalhe-processo-vivo-mede-a-casa
+else falha "list-detalhe-processo-vivo-mede-a-casa:
+[$out]
+[$out2]
+[$want]"; fi
+# sem visão de processos: a casa continua medida, a sessão do Claude Code não
+total=$((total + 1))
+out="$(rs "" "$RS2" list --now "$agora_d" --detalhe --sem-processos 2>/dev/null)"
+want="$(printf 'run\tdet-slug\tPLAN-001\t0\t2\t%s\t%s\tativa\t10\tnao-medido\t%s\t605\t-\t-\t-\t-\t-' "$SIDV" "${DD#"$RS2"/}" "$base_d")"
+if [ "$out" = "$want" ]; then ok list-detalhe-sem-processos; else falha "list-detalhe-sem-processos: [$out]"; fi
+# o claim continua recusando pelo processo vivo, com a mesma mensagem
+total=$((total + 1))
+out="$(rs sessao-nova "$RS2" claim det-slug --stale-min 0 --check 2>/dev/null)"; rc=$?
+if [ "$rc" -eq 3 ] && [ "$out" = "posse: recusada · processo vivo carrega o id da dona ($SIDV) — a sessão pode estar em execução. Morta de verdade? FORCE=1 assume de propósito (4.431)." ]; then ok claim-inalterado-com-detalhe
+else falha "claim-inalterado-com-detalhe: rc=$rc [$out]"; fi
+# casa reportada: 9ª coluna segue `-`, a medida nova vem
+kill "$PV" 2>/dev/null; wait "$PV" 2>/dev/null
+env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO="$SIDV" bash "$SD" "$RS2" mark-reported --dir "$DD" >/dev/null 2>&1
+find "$DD" -type f -exec touch -t 202612010000 {} +
+total=$((total + 1))
+out="$(rs "" "$RS2" list --now "$agora_d" --detalhe 2>/dev/null | cut -f8-17)"
+if [ "$out" = "$(printf 'reportada\t-\tmedido\t%s\t605\t-\t-\t-\t-\t-' "$base_d")" ]; then ok list-detalhe-reportada-mede-a-casa
+else falha "list-detalhe-reportada-mede-a-casa: [$out]"; fi
+kill "$PW" "$PS_" "$PX" 2>/dev/null; wait "$PW" "$PS_" "$PX" 2>/dev/null
+# --help chega ao fim do cabeçalho
+total=$((total + 1))
+if rs "" --help 2>/dev/null | tail -1 | grep -q '^Bash 3.2-compatível'; then ok help-cabecalho-inteiro; else falha help-cabecalho-inteiro; fi
 
 echo "---"
 if [ "$fail" -gt 0 ]; then

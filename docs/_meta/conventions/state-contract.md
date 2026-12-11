@@ -16,8 +16,8 @@
 - **Degrada declarando.** Fonte que falha vira item de `degradacoes` e o JSON sai mesmo
   assim (exit 0). Campo que não foi medido vem `null` ou vazio — nunca um valor inventado.
 - **Determinístico.** Mesmo disco e mesmo `--now` → mesma saída byte a byte (listas na
-  ordem `LC_ALL=C`). O bloco `runs` depende do relógio e dos processos vivos da máquina: é
-  um fato do instante da leitura.
+  ordem `LC_ALL=C`). Os blocos `runs` e `sessoes_claude` dependem do relógio e dos
+  processos vivos da máquina: são fatos do instante da leitura.
 - **Foto do working tree.** O JSON descreve o checkout corrente (`ref: "working-tree"`).
   Estado de outra branch se lê fazendo o checkout dela ou numa worktree.
 
@@ -34,7 +34,8 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
 - `--stale-min` é o limiar de inatividade da régua de dona (§3.5; default 20). `--now`
   fixa o "agora" dessa medida (teste).
 - `--sem-processos` é para o leitor que não enxerga os processos da máquina do projeto
-  (container, outra máquina): a régua de dona não os consulta (§3.5).
+  (container, outra máquina): a régua de dona não os consulta (§3.5) e as sessões do
+  Claude Code não são lidas (§3.10).
 - Exit: `0` JSON emitido, inclusive degradado · `2` uso incorreto ou raiz inexistente.
 - Bash 3.2+ e awk POSIX, sem dependências novas.
 
@@ -50,6 +51,7 @@ scripts/state.sh <raiz-do-projeto> --json [--slug <slug>] [--docs-root <dir>] [-
 | `ref` | string | sempre `working-tree` |
 | `slugs` | lista | um objeto por slug (§3.2), ordenados pelo nome |
 | `runs` | lista | execuções em andamento na máquina (§3.5) |
+| `sessoes_claude` | lista ou `null` | sessões do Claude Code abertas no projeto, com ou sem run (§3.10); `null` quando não foi medido |
 | `telemetria` | objeto ou `null` | resumo dos lotes de telemetria commitados (§3.7); `null` quando `docs_root` não existe |
 | `pendencias` | objeto ou `null` | o que está aberto e espera alguém (§3.9); `null` quando a coleta não rodou |
 | `estimativa` | objeto ou `null` | estimativas gravadas nos BRIEFs e linhas de calibração do projeto (§3.8); `null` quando a leitura degradou |
@@ -166,8 +168,12 @@ do projeto (e no caminho legado).
 | `waves_concluidas` · `waves_total` | inteiro | progresso gravado pelo ciclo |
 | `sessao` | string | id da sessão dona, ou `desconhecida` |
 | `casa` | string | pasta da sessão, relativa à raiz |
+| `ultima_escrita` | inteiro ou `null` | instante da última escrita na casa, epoch em segundos — medido em toda classe de `evidencia` (4.542); `null` quando não há arquivo a medir |
+| `inatividade_seg` | inteiro ou `null` | segundos entre `ultima_escrita` e a leitura; `null` junto com ela |
+| `pid` · `entrypoint` · `status` | inteiro · string · string, ou `null` | da sessão do Claude Code cujo id é a `sessao` do run (§3.10); `null` sem sessão viva com esse id ou sob `--sem-processos` |
+| `arquivo_sessao` · `transcript` | string ou `null` | caminhos locais dessa sessão, como no §3.10 |
 | `evidencia` | string | classe medida: `processo-vivo` · `ativa` · `inativa` · `reportada` · `sem-medida` |
-| `inatividade_min` | inteiro ou `null` | minutos desde a última escrita na casa; `null` quando a classe não mede |
+| `inatividade_min` | inteiro ou `null` | minutos desde a última escrita na casa; `null` quando a classe não mede (`processo-vivo`, `reportada`, `sem-medida`) — a medida em toda classe é `inatividade_seg` |
 | `dona` | string | leitura resumida da evidência: `viva` (`processo-vivo`, `ativa`) · `morta` (`reportada`, `inativa`) · `incerta` (`sem-medida`; e `inativa` quando `processos_medidos` é `false`) |
 | `processos_medidos` | booleano | `false` sob `--sem-processos`: a classe `processo-vivo` não foi consultada e inatividade sozinha não prova morte |
 
@@ -217,6 +223,10 @@ Objeto de cada item de `eventos` — campo que não se aplica sai `null`:
 A régua de `evidencia` é a do `run-state.sh` (a mesma que decide a posse no `claim`);
 `ativa`/`inativa` é o corte de `--stale-min`. `dona: morta` informa — assumir o run
 continua sendo ato do `claim`, nunca do leitor.
+
+Sinal de vida de um run `processo-vivo`: `ultima_escrita` diz quando a casa foi tocada, e
+`status` com o `updated_at` da sessão (§3.10, pelo mesmo `sessao`) diz o que o Claude Code
+declara.
 
 ### §3.6. Degradações
 
@@ -325,6 +335,41 @@ projeto e sai inteira.
   a registra como `pendencia`.
 - `texto` de `aguardando` e `perguntas_abertas` passa pela redação de credencial do §6.2.
 
+### §3.10. Sessões do Claude Code
+
+Um objeto por sessão do Claude Code **viva** na máquina cujo diretório é a raiz do
+projeto, uma worktree dele (`git worktree list`) ou pasta dentro delas — terminal,
+extensão de editor ou aplicativo, com ou sem run (decisão 4.542). Ordenadas pelo id.
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `sessao` | string | id da sessão — o mesmo valor de `runs[].sessao` quando ela conduz um run |
+| `pid` | inteiro | processo da sessão, vivo na leitura |
+| `cwd` | string | diretório da sessão, como o Claude Code gravou |
+| `entrypoint` | string ou `null` | por onde a sessão foi aberta, como o Claude Code declara (ex.: `cli`, `claude-vscode`) |
+| `status` | string ou `null` | estado declarado pelo Claude Code (ex.: `idle`, `busy`) |
+| `updated_at` | inteiro ou `null` | última atualização declarada, epoch em **milissegundos** |
+| `arquivo_sessao` | string | caminho absoluto do arquivo de onde a linha saiu |
+| `transcript` | string ou `null` | caminho absoluto do `<sessao>.jsonl` da conversa; `null` quando não existe |
+
+- **`null` é "não medido", `[]` é "nenhuma"**: a lista vem `null` sob `--sem-processos` e
+  quando a pasta de sessões do Claude Code não existe. Nenhum dos dois é degradação.
+- **A fonte não é do keelson.** Os arquivos `<pid>.json` de
+  `${CLAUDE_CONFIG_DIR:-~/.claude}/sessions/` são formato interno do Claude Code. Arquivo
+  ilegível ou de forma inesperada é pulado, e campo que não foi lido sai `null`. Mudança
+  de formato do lado de lá esvazia a lista sem aviso: o leitor trata a lista como
+  complemento, nunca como prova de que não há sessão.
+- **Só caminho e metadado operacional.** Dos arquivos de sessão saem os campos da tabela
+  e nada mais; chave, socket e conteúdo de conversa não são lidos. O `transcript` é
+  conversa do humano: o JSON entrega o caminho, e abrir o arquivo é decisão do leitor.
+- **Caminhos absolutos da máquina que leu**: valem só nela e carregam o diretório pessoal
+  do usuário. O estado com este bloco não é para commit nem para envio a terceiros.
+- `entrypoint` e `status` são repassados como vieram: valor novo do Claude Code aparece
+  sem mudança de `schema`.
+- **Leitura leve**: `run-state.sh <raiz> sessions` devolve só este bloco, em TSV, para o
+  leitor que consulta a cada poucos segundos; `run-state.sh <raiz> list --detalhe` devolve
+  os runs com as colunas novas, sem o resto do estado.
+
 ## §4. Fontes — quem é dono de cada fato
 
 | Campo | Fonte | Dono da régua |
@@ -338,6 +383,8 @@ projeto e sai inteira.
 | `briefs[].pausas_abertas` | `pause.sh report` | `index-contract.md` (Cronologia) |
 | `briefs[].fila` | `epic-state.sh` | `index-contract.md` (variação épico) |
 | `runs` | `run-state.sh list` | `sdd-conventions.md` ("Estado de run") para as chaves; cabeçalho do `scripts/run-state.sh` para a régua de evidência |
+| `runs[].ultima_escrita`, `.inatividade_seg`, `.pid`, `.entrypoint`, `.status`, `.arquivo_sessao`, `.transcript` | `run-state.sh list --detalhe` | cabeçalho do `scripts/run-state.sh` (colunas depois da 10ª) |
+| `sessoes_claude` | `run-state.sh sessions` | cabeçalho do `scripts/run-state.sh`; §3.10 deste contrato. O formato de origem é do Claude Code |
 | `lista_tasks` | nós `TASK` do `graph.sh --format=tsv`; datas e título de `task-dates.sh list` | `graph-contract.md`; cabeçalho do `scripts/task-dates.sh` e o template da TASK |
 | `briefs[].execucao` | `run-feed.sh … avulso` | cabeçalho do `scripts/run-feed.sh`; §3.4 deste contrato |
 | `runs[].eventos`, `.em_voo`, `.ritmo` | `run-feed.sh … run` (ledger, telemetria, `passagem.sh`, `git log`) | cabeçalho do `scripts/run-feed.sh`; §3.5 e §6.7 deste contrato; `commit-convention.md` para a forma do commit |

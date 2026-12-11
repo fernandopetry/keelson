@@ -164,7 +164,9 @@ prova avulso-cinco-etapas '[ "$(printf "%s\n" "$A" | grep -c "^etapa")" = "5" ]'
 brief BRIEF-007-cache-avulso.md Aberto "2026-09-01T12:00:00-0300"
 rm -f "$CASA/run-state-alfa.md"
 env -u CLAUDE_CODE_SESSION_ID RUN_STATE_SESSAO="$SID" KEELSON_SESSAO="$SID" bash "$SC/run-state.sh" "$P" init alfa PLAN-001 2 "wave 2" >/dev/null 2>&1
-J="$(bash "$SC/state.sh" "$P" --json --docs-root docs --sem-processos 2>/dev/null)"
+# o mesmo --now nas duas leituras: a inatividade em segundos do run vivo é fato do relógio
+AGORA_J="$(date +%s)"
+J="$(bash "$SC/state.sh" "$P" --json --docs-root docs --sem-processos --now "$AGORA_J" 2>/dev/null)"
 tem state-evento-de-gate "$J" '{"ts":"2026-09-01T11:00:00-0300","fonte":"ledger","tipo":"gate","origem":"code-reviewer","task":"TASK-001-001","gate":"1-7","veredito":"aprovado","tentativa":2,"marco":null,"objetivo":null,"commit":null,"texto":"segunda rodada"}'
 tem state-evento-de-commit "$J" '"fonte":"commit","tipo":"commit_fecho","origem":"commit","task":"TASK-001-001","gate":null,"veredito":null,"tentativa":null,"marco":null,"objetivo":null,"commit":"'
 tem state-janela "$J" '"janela_desde":"2026-09-01T09:00:00-0300","eventos_total":'
@@ -176,7 +178,7 @@ tem state-execucao-do-avulso "$J" '"execucao":{"etapa_atual":"aceitacao","em_exe
 if command -v python3 >/dev/null 2>&1; then
   prova state-json-valido 'printf "%s" "$J" | python3 -c "import sys, json; json.load(sys.stdin)" 2>/dev/null'
 fi
-J2="$(bash "$SC/state.sh" "$P" --json --docs-root docs --sem-processos 2>/dev/null)"
+J2="$(bash "$SC/state.sh" "$P" --json --docs-root docs --sem-processos --now "$AGORA_J" 2>/dev/null)"
 prova state-deterministico '[ "$J" = "$J2" ]'
 
 echo "---"
