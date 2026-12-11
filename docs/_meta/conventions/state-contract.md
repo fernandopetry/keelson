@@ -67,11 +67,30 @@ Slug é todo diretório de `docs_root` com `specs/`, `plans/`, `tasks/`, `briefs
 | `specs` | lista | `{id, titulo, status, estado, arquivo}` — `status` verbatim do artefato; `titulo` e `estado` como no §3.3 |
 | `plans` | lista | objeto de PLAN (§3.3) |
 | `tasks_sem_plan` | objeto | contagem (§3.3) das TASKs sem aresta `belongs-to` — as de brief avulso |
+| `lista_tasks` | lista | uma TASK por item, na ordem do grafo — objeto abaixo. Vazia quando o slug não tem TASK ou o grafo degradou |
 | `briefs` | lista | objeto de BRIEF (§3.4) |
 | `avisos` | objeto | `{grafo, index}` — cada um `{error, warning, info}` com a contagem de achados; o `grafo` traz ainda `error_concluida` (quantos dos `error` são de demanda já entregue — etiqueta `[concluida]` do `graph-contract.md` §3) e `warning_legado` (quantos dos `warning` são carência `[legacy]`): `error − error_concluida` é o que afeta trabalho aberto; `grafo` é `null` quando o slug não tem artefato que o grafo leia |
 | `degradacoes` | lista | fontes deste slug que falharam: `{fonte, motivo}` |
 
 `arquivo` é sempre relativo ao diretório do slug.
+
+Objeto de cada item de `lista_tasks` (decisão 4.541):
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `id` | string | `TASK-MMM-XXX` |
+| `titulo` | string ou `null` | o H1 da TASK depois do id; `null` sem H1 nessa forma |
+| `plan` | string ou `null` | o PLAN a que pertence; `null` na TASK de brief avulso |
+| `wave` | inteiro ou `null` | a wave declarada; `null` sem wave numérica |
+| `status` | string | verbatim do artefato |
+| `estado` | string | `todo` · `in_progress` · `done` · `blocked` · `outro` — a mesma classe das contagens do §3.3 |
+| `arquivo` | string | caminho relativo ao slug |
+| `criada` | string ou `null` | `**Data criação**:` da TASK — ISO 8601 com fuso; `null` na TASK que não tem a linha ou a tem vazia (toda TASK anterior ao campo) |
+| `iniciada` | string ou `null` | `**Data início**:` — gravada no fecho da TASK; `null` enquanto ela não fecha, em lacuna (`—`) ou em valor que não é um instante |
+| `finalizada` | string ou `null` | `**Data conclusão**:` — mesmas regras |
+
+As três datas são lidas, nunca deduzidas: o `status` não muda por elas, e TASK em
+execução segue `todo` até o fecho — quem está com ela agora é `runs[].em_voo` (§3.5).
 
 ### §3.3. PLAN
 
@@ -107,7 +126,34 @@ Arquivo `BRIEF-NNN-<algo>.md` sem `**Status**`, ao lado do `BRIEF-NNN.md`, é an
 | `pausas_abertas` | inteiro ou `null` | pausas sem retomada marcada na Cronologia; `null` quando a leitura degradou |
 | `commit_pendente` | booleano | só no `avulso`: o brief traz `**Commit**: pendente` **e** ainda não foi commitado nesse estado (`git status` do arquivo não vazio; fora de git vale só o texto) — a mesma leitura do `next-id.sh open-avulsos` (4.536). Avulso `concluido` com `false` é trabalho encerrado — o leitor pode recolhê-lo; com `true`, ainda espera o commit do Diretor |
 | `dias_sem_commit` | inteiro ou `null` | só no `avulso` com Status `Aberto`: dias desde o último commit que mexeu no conteúdo do brief (commit de até 3 linhas — acerto de Status — não conta; sem nenhum maior, vale o mais antigo); `null` nos demais, fora de git ou sem commit. Avulso aberto há muitos dias sem commit costuma ser trabalho entregue cujo brief ninguém fechou — o leitor o mostra como parado, não como ativo; quem encerra é o `/keelson:repair`, com o OK do Diretor |
+| `execucao` | objeto ou `null` | só no `avulso` (decisão 4.541): o brief visto como execução de uma task em cinco etapas — objeto abaixo. `null` no avulso concluído e já commitado, e quando a leitura degradou |
 | `fila` | lista | só no `epico`: `{n, slug, declarado, verificado, divergente}` por fatia — `declarado` é o que a fila diz, verbatim (pode trazer data ou caminho entre parênteses); `verificado` é o que os artefatos filhos provam (`-` = não verificável); `divergente` é o veredito do `epic-state.sh` (4.529): `true`/`false` na fatia `em ciclo` conferida contra os artefatos, `null` nas demais — o leitor usa este campo e nunca compara os dois textos |
+
+Objeto `execucao` do avulso — presente enquanto o brief está `Aberto`, ou `Concluído` com `commit_pendente`:
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `etapas` | lista | sempre cinco, nesta ordem: `largada` · `implementacao` · `revisao` · `aceitacao` · `commit` — cada uma `{etapa, estado, ts}` |
+| `etapas[].estado` | string | `concluida` · `em_andamento` · `pendente` |
+| `etapas[].ts` | string ou `null` | instante em que a etapa se concluiu, quando há fato que o dê; `null` não quer dizer "não aconteceu" |
+| `etapa_atual` | string ou `null` | a primeira etapa não concluída; `null` com as cinco concluídas |
+| `em_execucao` | booleano | há run em andamento do slug nesta máquina (em qualquer casa de sessão) |
+| `parado` | booleano | brief `Aberto` sem run em andamento: começou e ninguém o está conduzindo agora; a etapa em que parou é `etapa_atual` |
+| `sem_sequencia` | booleano | `parado` e nada depois da largada: nenhuma passagem, gate ou aceitação |
+
+De onde sai cada etapa — só fato do disco, do instante da `**Largada**:` do brief em diante:
+
+- `largada`: concluída com a marca `**Largada**:` (o `ts` é ela) ou com o brief `Concluído`.
+- `implementacao`: em andamento com passagem aberta ao `developer` (§6.7) para este brief;
+  concluída quando essa passagem fechou (o `ts` é o fim), ou quando já há gate ou
+  passagem de revisor.
+- `revisao`: em andamento com gate registrado ou revisor despachado; concluída quando o
+  gate mais recente é `aprovado` sem `reprovado` pendente e sem revisor em voo.
+- `aceitacao`: em andamento com passagem ao `po`; concluída com o Status `Concluído`.
+- `commit`: concluída com `Concluído` e `commit_pendente: false`.
+- Brief sem `**Largada**:` medida: as etapas saem só do Status — nenhum evento é atribuído
+  a ele. Dois avulsos abertos no mesmo slug dividem os gates do slug: o leitor não
+  distingue de qual é cada um.
 
 ### §3.5. Run
 
@@ -124,6 +170,48 @@ do projeto (e no caminho legado).
 | `inatividade_min` | inteiro ou `null` | minutos desde a última escrita na casa; `null` quando a classe não mede |
 | `dona` | string | leitura resumida da evidência: `viva` (`processo-vivo`, `ativa`) · `morta` (`reportada`, `inativa`) · `incerta` (`sem-medida`; e `inativa` quando `processos_medidos` é `false`) |
 | `processos_medidos` | booleano | `false` sob `--sem-processos`: a classe `processo-vivo` não foi consultada e inatividade sozinha não prova morte |
+
+Campos da linha do tempo (decisão 4.541), todos `null` quando o `run-feed.sh` falhou para
+aquele run (a degradação `runs` diz qual):
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `janela_desde` | string ou `null` | instante a partir do qual os eventos são deste run: o último `marco` `largada` do slug; sem ele, o primeiro evento ou passagem do slug na casa do run; `null` sem nenhum dos dois |
+| `eventos_total` | inteiro | eventos na janela, somadas as fontes e tirada a repetição |
+| `eventos` | lista | os 60 mais recentes, em ordem crescente de `ts` — objeto abaixo |
+| `passagens_medidas` | booleano | a casa do run tem log de passagens (§6.7). `false`: `em_voo` vazio quer dizer "sem marca", não "ninguém trabalhando" |
+| `em_voo` | lista | o que está nas mãos de um agent agora: `{agente, objetivo, tasks, brief, desde}` — `tasks` é lista de ids (vazia sem TASK), `brief` é `BRIEF-NNN` ou `null`, `objetivo` é o vocabulário do §6.7 |
+| `ritmo` | objeto | `{implementadas, fechadas}` — uma entrada por TASK, sem corte |
+| `ritmo.implementadas[]` | objeto | `{task, primeiro, ultimo, commits, commit}` — instante do primeiro e do último commit da janela que cita a TASK (fora o de fecho), quantos foram e o hash do último |
+| `ritmo.fechadas[]` | objeto | `{task, ts, commit}` — o commit de fecho da TASK |
+
+Objeto de cada item de `eventos` — campo que não se aplica sai `null`:
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `ts` | string | instante, ISO 8601 no fuso `-0300` |
+| `fonte` | string | `ledger` (evento vivo ou arquivado desta máquina) · `telemetria` (só na referência git) · `commit` · `passagem` |
+| `tipo` | string | um tipo do catálogo do ledger (`gate`, `marco`, `decisao`, `intervencao`, `pendencia`, `fora_de_escopo`, `tracker`, `wave_sequencial`) · `commit_task` (commit que cita uma TASK do slug) · `commit_fecho` (commit de fecho da TASK) · `commit` (commit com o slug no escopo, sem TASK) · `passagem` (agent recebeu o trabalho) · `retorno` (agent devolveu) |
+| `origem` | string ou `null` | quem: o papel que registrou o evento, o agent da passagem, ou `commit` |
+| `task` | string ou `null` | id da TASK, ou ids separados por vírgula (gate ou passagem de várias); na passagem de avulso, o `BRIEF-NNN` |
+| `gate` · `veredito` · `tentativa` | string · string · inteiro, ou `null` | só em `gate`, como no §6.2 |
+| `marco` | string ou `null` | só em `marco`, como no §6.2 |
+| `objetivo` | string ou `null` | só em `passagem` e `retorno` (§6.7) — `corrigir` no `developer` é a volta da revisão |
+| `commit` | string ou `null` | hash curto, nos três tipos de commit |
+| `texto` | string ou `null` | corpo de `gate`, `marco` e `tracker` (com a redação de credencial do §6.2) e o assunto do commit, cortados em 200 caracteres; `null` nos demais tipos |
+
+- **Um evento, uma vez**: o mesmo evento no ledger e na telemetria sai só do ledger —
+  identidade por `ts` + `tipo` + `origem` + `task`.
+- **Commit entra pela mensagem**: cita uma TASK que existe no slug, ou traz o slug no
+  escopo; commit cujo escopo é outro slug do projeto fica de fora. A data é a do autor.
+  Branch reescrita (squash, rebase) muda esta parte — os eventos do ledger não.
+- **`em_voo` descarta** a passagem aberta que uma passagem posterior do mesmo agent e alvo
+  substituiu, e a que só cobre TASK já `Done`. Passagem sem TASK cujo retorno não foi
+  avisado fica na lista até o run acabar: `desde` e `inatividade_min` dizem a idade.
+- **Só run vivo tem linha do tempo.** Depois da Entrega o run sai de `runs` e o leitor
+  monta a sequência pelos arquivos da referência (§6.2 e §6.7).
+- **Sem fonte mecânica**: "o developer achou furo no plano" não é evento — nenhum papel o
+  registra com campo próprio.
 
 A régua de `evidencia` é a do `run-state.sh` (a mesma que decide a posse no `claim`);
 `ativa`/`inativa` é o corte de `--stale-min`. `dona: morta` informa — assumir o run
@@ -249,6 +337,9 @@ projeto e sai inteira.
 | `briefs[].pausas_abertas` | `pause.sh report` | `index-contract.md` (Cronologia) |
 | `briefs[].fila` | `epic-state.sh` | `index-contract.md` (variação épico) |
 | `runs` | `run-state.sh list` | `sdd-conventions.md` ("Estado de run") para as chaves; cabeçalho do `scripts/run-state.sh` para a régua de evidência |
+| `lista_tasks` | nós `TASK` do `graph.sh --format=tsv`; datas e título de `task-dates.sh list` | `graph-contract.md`; cabeçalho do `scripts/task-dates.sh` e o template da TASK |
+| `briefs[].execucao` | `run-feed.sh … avulso` | cabeçalho do `scripts/run-feed.sh`; §3.4 deste contrato |
+| `runs[].eventos`, `.em_voo`, `.ritmo` | `run-feed.sh … run` (ledger, telemetria, `passagem.sh`, `git log`) | cabeçalho do `scripts/run-feed.sh`; §3.5 e §6.7 deste contrato; `commit-convention.md` para a forma do commit |
 | `telemetria` | arquivos de `ledger.sh export` | §6 deste contrato (formato); `sdd-conventions.md` ("Ledger de sessão") para o catálogo de eventos |
 | `telemetria.custos` | `context-cost.sh --facts`, gravado pelo `ledger.sh export` | §6 deste contrato (formato); `report-contract.md` para o que cada grandeza mede |
 | `estimativa` | `estimate-facts.sh` | `estimate-contract.md` (§3 bloco, §4 linha de calibração) |
@@ -469,7 +560,7 @@ nove colunas, na ordem do `inicio`:
   (staff-engineer) · `outro` (agent do plugin fora desta lista).
 - **Sem marca de fim** quer dizer uma de três coisas, que este arquivo não distingue: o
   agent ainda trabalha, o aviso de retorno não chegou, ou o despacho foi recusado antes
-  de começar.
+  de começar. O leitor que precisa do estado corrente usa `runs[].em_voo` (§3.5).
 - **O que não vira passagem**: subagent fora do plugin, teammate do modo teams, e a
   sessão sem id (nada é gravado em vez de gravar sem dono).
 - **O arquivo é regravado** enquanto a sessão despacha; o leitor casa com os eventos pelo

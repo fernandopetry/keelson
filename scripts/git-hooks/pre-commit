@@ -411,7 +411,7 @@ run_suite() {
 }
 for par in "ficha:ficha diff-facts jira-preview state telemetry-export" "jira-preview:jira-preview" "next-id:next-id" "index-check:index close-task state" "close-task:close-task" "scope-scan:scope-scan" \
            "diff-facts:diff-facts review-guard security-guard ledger" "artifact-lint:artifact-lint repair-artifacts" \
-           "run-state:run-state session-cycle state" "ledger:ledger review-guard security-guard session-cycle session-dir state telemetry-export warroom" "passagem:handoff-marker ledger state" \
+           "run-state:run-state session-cycle state" "ledger:ledger review-guard security-guard session-cycle session-dir state telemetry-export warroom" "passagem:handoff-marker ledger state run-feed" "run-feed:run-feed state" "task-dates:task-dates state run-feed" \
            "telemetry-ref:telemetry-export ledger session-dir session-cycle state" \
            "init-selfcheck:init-selfcheck update" "probe-env:probe-env" \
            "epic-state:epic-state state" "handoff-scan:handoff-scan state" \
@@ -422,7 +422,7 @@ for par in "ficha:ficha diff-facts jira-preview state telemetry-export" "jira-pr
            "check-frontmatter:frontmatter" "context-cost:context-cost ledger state" "estimate-facts:estimate-facts state" \
            "check-mermaid:mermaid" "eval-run:eval-run" "cycle-clock:cycle-clock" \
            "check-templates:templates" \
-           "warroom:warroom state" "lessons:lessons" "version:version" "pause:pause state" "state:state" \
+           "warroom:warroom state" "lessons:lessons" "version:version" "pause:pause state" "state:state run-feed" \
            "suite-filter-check:suite-filter" \
            "transcript-facts:transcript-facts review-guard security-guard jira-guard wave-guard" \
            "session-dir:session-dir run-state ledger context-cost window-marker compact-anchor review-guard security-guard warroom session-cycle telemetry-export"; do

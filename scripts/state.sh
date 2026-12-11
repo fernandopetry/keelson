@@ -96,6 +96,13 @@ emit_slug() {
       }
     }' "$@"
 
+  # datas e título de cada TASK (4.541): fato do task-dates.sh, antes dos nós do grafo
+  if [ -d "$d/tasks" ] && [ -f "$HERE/task-dates.sh" ]; then
+    td="$(bash "$HERE/task-dates.sh" list "$d" 2>/dev/null)"; rc=$?
+    if [ "$rc" -ne 0 ]; then printf 'degr\ttask-datas\t%s\n' "task-dates.sh saiu $rc"
+    elif [ -n "$td" ]; then printf '%s\n' "$td" | sed 's/^/tkd	/'; fi
+  fi
+
   # grafo: só quando há fonte que o graph.sh aceita (o próprio script recusa slug sem elas)
   tem=0
   for f in "$d"/specs/SPEC-*.md "$d"/plans/PLAN-*.md "$d"/tasks/TASK-*.md "$d"/briefs/BRIEF-*-avulso.md; do
@@ -120,10 +127,11 @@ emit_slug() {
         }
         $1 == "node" && $2 == "SPEC" { ns++; SID[ns] = $3; SST[ns] = attr($5, "status"); SAR[ns] = $4 }
         $1 == "node" && $2 == "PLAN" { np++; PID[np] = $3; PST[np] = attr($5, "status"); PAR[np] = $4 }
-        $1 == "node" && $2 == "TASK" { nt++; TID[nt] = $3; TST[$3] = cls(attr($5, "status")); TWV[$3] = attr($5, "wave") }
+        $1 == "node" && $2 == "TASK" { nt++; TID[nt] = $3; TST[$3] = cls(attr($5, "status")); TWV[$3] = attr($5, "wave"); TSR[$3] = attr($5, "status"); TFL[$3] = $4 }
         $1 == "edge" && $2 == "belongs-to" { TPL[$3] = $4 }
         END {
           for (i = 1; i <= ns; i++) printf "spec\t%s\t%s\t%s\n", SID[i], SST[i], SAR[i]
+          for (i = 1; i <= nt; i++) { t = TID[i]; printf "tk\t%s\t%s\t%s\t%s\t%s\t%s\n", t, ((t in TPL) ? TPL[t] : "-"), TWV[t], TSR[t], TST[t], TFL[t] }
           for (i = 1; i <= nt; i++) {
             t = TID[i]; p = (t in TPL) ? TPL[t] : "-"
             C[p, "total"]++; C[p, TST[t]]++
@@ -217,6 +225,15 @@ emit_slug() {
     case "$sabor" in epico) bid="$bn" ;; *) bid="$(printf '%s' "$bn" | sed -n 's/^\(BRIEF-[0-9][0-9]*\).*/\1/p')"; [ -n "$bid" ] || bid="$bn" ;; esac
     bt="$(sed -n 's/^# //p' "$f" 2>/dev/null | sed -n 1p | sed -e 's/^BRIEF-[0-9A-Za-z-]*[[:space:]]*:*[[:space:]]*//' -e 's/^BRIEF[[:space:]]*(*épico)*[[:space:]]*:[[:space:]]*//' -e 's/^—[[:space:]]*//' -e 's/^–[[:space:]]*//' | tr '\t' ' ' | sed 's/[[:space:]]*$//')"
     printf 'brief\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "briefs/$(basename "$f")" "$sabor" "$st" "$ab" "$cp" "$bid" "${bt:--}" "$dsc"
+    # avulso ainda vivo (aberto, ou concluído à espera do commit): as etapas da execução (4.541)
+    if [ "$sabor" = "avulso" ] && [ -f "$HERE/run-feed.sh" ]; then
+      case "$st" in Conclu*) vivo="$cp" ;; *) vivo=1 ;; esac
+      if [ "$vivo" = 1 ]; then
+        bx="$(bash "$HERE/run-feed.sh" "$ROOT" avulso --slug "$s" --brief "$f" --commit-pendente "$cp" --docs-root "$DOCS" ${FEED_TEL:+--telemetria "$FEED_TEL"} 2>/dev/null)"; rc=$?
+        if [ "$rc" -ne 0 ]; then printf 'degr\texecucao\t%s\n' "run-feed.sh saiu $rc em briefs/$(basename "$f")"
+        elif [ -n "$bx" ]; then printf '%s\n' "$bx" | sed 's/^/b/'; fi
+      fi
+    fi
     if [ "$sabor" = "epico" ]; then
       ep="$(bash "$HERE/epic-state.sh" "$f" --docs-root "$DOCS_ABS" 2>/dev/null)"; rc=$?
       if [ "$rc" -ne 0 ]; then
@@ -271,7 +288,8 @@ emit_telemetria() {
       $1 == "custo"  { c++ }
       END { printf "telpend\t%d\t%d\t%d\t%d\t%d\n", l, le, a, ae, c }'
   fi
-  [ -d "$tdir" ] || { [ -z "$ttmp" ] || rm -rf "$ttmp"; return 0; }
+  [ -d "$tdir" ] || return 0
+  FEED_TEL="$tdir"
   for f in "$tdir"/*.contato.tsv; do
     [ -f "$f" ] || continue
     awk -F'\t' -v arq="$(basename "$f")" '
@@ -355,7 +373,6 @@ emit_telemetria() {
         printf "\t%d\t%d\t%d\t%d\t%d\n", g["aprovado"], g["reprovado"], g["parcial"], g["pendente"], g["sem"]
       }' "$f" 2>/dev/null || printf 'gdegr\ttelemetria\t%s\n' "leitura falhou: $(basename "$f")"
   done
-  [ -z "$ttmp" ] || rm -rf "$ttmp"
 }
 
 # pendências do projeto (4.531): handoffs de verificação, dívidas de warroom e o que o
@@ -416,6 +433,11 @@ emit_all() {
   fi
   case "$DOCS" in /*) DOCS_ABS="$DOCS" ;; *) DOCS_ABS="$ROOT/$DOCS" ;; esac
 
+  # a telemetria vem primeiro: a pasta materializada também alimenta a linha do tempo
+  # das execuções (run-feed.sh) e some no fim
+  ttmp=""; FEED_TEL=""
+  emit_telemetria
+
   if [ ! -d "$DOCS_ABS" ]; then
     printf 'gdegr\tdocs-root\t%s\n' "diretório não existe: $DOCS"
   else
@@ -430,7 +452,6 @@ emit_all() {
     [ -z "$ONLY" ] || [ "${achou:-0}" -eq 1 ] || printf 'gdegr\tslug\t%s\n' "slug não encontrado em $DOCS: $ONLY"
   fi
 
-  emit_telemetria
   emit_estimativa
   emit_pendencias
 
@@ -438,8 +459,24 @@ emit_all() {
   if [ "$rc" -ne 0 ]; then
     printf 'gdegr\truns\t%s\n' "run-state.sh list saiu $rc"
   elif [ -n "$runs" ]; then
-    printf '%s\n' "$runs" | awk -F'\t' -v only="$ONLY" '$1=="run" && (only=="" || $2==only)'
+    # cada run vivo ganha a sua linha do tempo (4.541): eventos, em voo e ritmo
+    printf '%s\n' "$runs" | awk -F'\t' -v only="$ONLY" '$1=="run" && (only=="" || $2==only)' > "${ttmp:-/dev/null}.runs" 2>/dev/null || true
+    if [ -n "$ttmp" ] && [ -f "$ttmp.runs" ]; then
+      while IFS= read -r rl; do
+        [ -n "$rl" ] || continue
+        printf '%s\n' "$rl"
+        rslug="$(printf '%s\n' "$rl" | cut -f2)"; rcasa="$(printf '%s\n' "$rl" | cut -f7)"
+        [ -f "$HERE/run-feed.sh" ] || { printf 'rsem\n'; continue; }
+        fd="$(bash "$HERE/run-feed.sh" "$ROOT" run --slug "$rslug" --casa "$rcasa" --docs-root "$DOCS" ${FEED_TEL:+--telemetria "$FEED_TEL"} 2>/dev/null)"; rc=$?
+        if [ "$rc" -ne 0 ]; then printf 'rsem\n'; printf 'gdegr\truns\t%s\n' "run-feed.sh saiu $rc em $rslug"
+        else printf '%s\n' "$fd" | sed 's/^/r/'; fi
+      done < "$ttmp.runs"
+      rm -f "$ttmp.runs"
+    else
+      printf '%s\n' "$runs" | awk -F'\t' -v only="$ONLY" '$1=="run" && (only=="" || $2==only) { print; print "rsem" }'
+    fi
   fi
+  [ -z "$ttmp" ] || rm -rf "$ttmp"
 }
 
 emit_all | awk -F'\t' '
@@ -487,9 +524,9 @@ emit_all | awk -F'\t' '
   function fecha_brief() {
     if (!tem_brief) return
     item = "        {\"id\":" q(b_id) ",\"titulo\":" (b_tit == "-" ? "null" : q(b_tit)) ",\"arquivo\":" q(b_arq) ",\"sabor\":" q(b_sab) ",\"status\":" q(b_st) ",\"estado\":" q(est_brief(b_sab, b_st)) ",\"pausas_abertas\":" (b_ab == "-" ? "null" : b_ab+0)
-    if (b_sab == "avulso") item = item ",\"commit_pendente\":" (b_cp == "1" ? "true" : "false") ",\"dias_sem_commit\":" (b_dsc == "-" ? "null" : b_dsc+0)
+    if (b_sab == "avulso") item = item ",\"commit_pendente\":" (b_cp == "1" ? "true" : "false") ",\"dias_sem_commit\":" (b_dsc == "-" ? "null" : b_dsc+0) ",\"execucao\":" (b_exec == "" ? "null" : b_exec ",\"etapas\":[" b_etapas "]}")
     if (b_sab == "epico") item = item ",\"fila\":[" b_fila "]"
-    briefs = add(briefs, item "}"); tem_brief = 0; b_fila = ""
+    briefs = add(briefs, item "}"); tem_brief = 0; b_fila = ""; b_exec = ""; b_etapas = ""
   }
   function fecha_slug() {
     if (!tem_slug) return
@@ -498,17 +535,44 @@ emit_all | awk -F'\t' '
     item = item "      \"specs\":[" (specs == "" ? "" : "\n" specs "\n      ") "],\n"
     item = item "      \"plans\":[" (plans == "" ? "" : "\n" plans "\n      ") "],\n"
     item = item "      \"tasks_sem_plan\":" (soltas == "" ? contagem(0,0,0,0,0,0) : soltas) ",\n"
+    item = item "      \"lista_tasks\":[" (ltasks == "" ? "" : "\n" ltasks "\n      ") "],\n"
     item = item "      \"briefs\":[" (briefs == "" ? "" : "\n" briefs "\n      ") "],\n"
     item = item "      \"avisos\":{\"grafo\":" (av_g == "" ? "null" : av_g) ",\"index\":" (av_i == "" ? "null" : av_i) "},\n"
     item = item "      \"degradacoes\":[" sdegr "]}"
     slugs = add(slugs, item)
-    tem_slug = 0; specs = plans = briefs = soltas = av_g = av_i = sdegr = ""
+    tem_slug = 0; specs = plans = briefs = soltas = av_g = av_i = sdegr = ltasks = ""
     for (k in T) delete T[k]
+    for (k in DC) delete DC[k]; for (k in DI) delete DI[k]; for (k in DF) delete DF[k]; for (k in DT) delete DT[k]
   }
   $1 == "meta"  { schema = $2; ver = $3; docs = $4; next }
   $1 == "gdegr" { gdegr = gdegr (gdegr == "" ? "" : ",") "{\"fonte\":" q($2) ",\"motivo\":" q($3) "}"; next }
   $1 == "slug"  { fecha_slug(); tem_slug = 1; slug = $2; next }
   $1 == "tit"   { T[$2] = $3; next }
+  function nulo(s) { return (s == "" || s == "-") ? "null" : q(s) }
+  function fecha_run() {
+    if (!tem_run) return
+    item = r_base
+    if (!r_sem) {
+      item = item ",\"janela_desde\":" nulo(r_jan) ",\"eventos_total\":" (r_tot+0) ",\"eventos\":[" (r_evs == "" ? "" : "\n" r_evs "\n      ") "]"
+      item = item ",\"passagens_medidas\":" (r_med == "1" ? "true" : "false") ",\"em_voo\":[" r_voo "]"
+      item = item ",\"ritmo\":{\"implementadas\":[" r_impl "],\"fechadas\":[" r_fecho "]}"
+    } else item = item ",\"janela_desde\":null,\"eventos_total\":null,\"eventos\":null,\"passagens_medidas\":null,\"em_voo\":null,\"ritmo\":null"
+    runs = add(runs, item "}"); tem_run = 0; r_sem = 0; r_jan = r_tot = r_evs = r_med = r_voo = r_impl = r_fecho = ""
+  }
+  function lista(v,   n, a, i, r) { if (v == "") return "[]"; n = split(v, a, ","); r = ""; for (i = 1; i <= n; i++) r = r (r == "" ? "" : ",") q(a[i]); return "[" r "]" }
+  $1 == "tkd"   { DC[$2] = $3; DI[$2] = $4; DF[$2] = $5; DT[$2] = $6; next }
+  $1 == "tk"    {
+    ltasks = add(ltasks, "        {\"id\":" q($2) ",\"titulo\":" nulo(DT[$2]) ",\"plan\":" nulo($3) ",\"wave\":" ($4 ~ /^[0-9]+$/ ? $4+0 : "null") ",\"status\":" q($5) ",\"estado\":" q($6) ",\"arquivo\":" q($7) ",\"criada\":" nulo(DC[$2]) ",\"iniciada\":" nulo(DI[$2]) ",\"finalizada\":" nulo(DF[$2]) "}"); next }
+  $1 == "bexec" { b_exec = "{\"etapa_atual\":" nulo($2) ",\"em_execucao\":" ($3 == "1" ? "true" : "false") ",\"parado\":" ($4 == "1" ? "true" : "false") ",\"sem_sequencia\":" ($5 == "1" ? "true" : "false"); next }
+  $1 == "betapa" { b_etapas = b_etapas (b_etapas == "" ? "" : ",") "{\"etapa\":" q($2) ",\"estado\":" q($3) ",\"ts\":" nulo($4) "}"; next }
+  $1 == "rsem"   { r_sem = 1; next }
+  $1 == "rjanela" { r_jan = $2; r_tot = $3; next }
+  $1 == "revento" {
+    r_evs = add(r_evs, "        {\"ts\":" q($2) ",\"fonte\":" q($3) ",\"tipo\":" q($4) ",\"origem\":" nulo($5) ",\"task\":" nulo($6) ",\"gate\":" nulo($7) ",\"veredito\":" nulo($8) ",\"tentativa\":" ($9 ~ /^[0-9]+$/ ? $9+0 : "null") ",\"marco\":" nulo($10) ",\"objetivo\":" nulo($11) ",\"commit\":" nulo($12) ",\"texto\":" nulo($13) "}"); next }
+  $1 == "rmedida" { r_med = $2; next }
+  $1 == "rvoo"   { r_voo = r_voo (r_voo == "" ? "" : ",") "{\"agente\":" q($3) ",\"objetivo\":" q($4) ",\"tasks\":" lista($5) ",\"brief\":" nulo($6) ",\"desde\":" q($2) "}"; next }
+  $1 == "rimpl"  { r_impl = r_impl (r_impl == "" ? "" : ",") "{\"task\":" q($3) ",\"primeiro\":" q($2) ",\"ultimo\":" q($4) ",\"commits\":" ($5+0) ",\"commit\":" q($6) "}"; next }
+  $1 == "rfecho" { r_fecho = r_fecho (r_fecho == "" ? "" : ",") "{\"task\":" q($3) ",\"ts\":" q($2) ",\"commit\":" q($4) "}"; next }
   $1 == "spec"  { specs = add(specs, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) "}"); next }
   $1 == "plan"  {
     plans = add(plans, "        {\"id\":" q($2) ",\"titulo\":" tit($2) ",\"status\":" q($3) ",\"estado\":" q(est_art($3)) ",\"arquivo\":" q($4) ",\"tasks\":" contagem($5,$6,$7,$8,$9,$10) ",\"waves_total\":" ($11+0) ",\"waves_concluidas\":" ($12+0) ",\"waves\":[" WV[$2] "]}"); delete WV[$2]; next }
@@ -533,7 +597,8 @@ emit_all | awk -F'\t' '
     ev = $8; dona = (ev == "processo-vivo" || ev == "ativa") ? "viva" : ((ev == "reportada" || ev == "inativa") ? "morta" : "incerta")
     # sem visão de processos, inatividade sozinha não prova morte (4.521)
     if ($10 == "nao-medido" && ev == "inativa") dona = "incerta"
-    runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true") "}"); next }
+    fecha_run(); tem_run = 1
+    r_base = ("    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true")); next }
   $1 == "teldir" { teldir = $2; next }
   $1 == "telexp" { telexp = $2; next }
   $1 == "teltxt" { teltxt = $2; next }
@@ -557,7 +622,7 @@ emit_all | awk -F'\t' '
     item = item ",\"gates\":{\"aprovado\":" ($16+0) ",\"reprovado\":" ($17+0) ",\"parcial\":" ($18+0) ",\"pendente\":" ($19+0) ",\"sem_veredito\":" ($20+0) "}}"
     tels = add(tels, item); next }
   END {
-    fecha_slug()
+    fecha_slug(); fecha_run()
     print "{"
     print "  \"schema\":" (schema+0) ","
     print "  \"keelson\":" q(ver) ","

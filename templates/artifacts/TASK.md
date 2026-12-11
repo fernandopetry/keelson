@@ -50,8 +50,9 @@ nunca os copie (4.410).>
 
 ## Histórico de execução (preenchido pelo /keelson:implement)
 
-<!-- /keelson:implement preenche durante closure. Não editar manualmente. -->
+<!-- Data criação: script, na geração das tasks. O restante: /keelson:implement, na closure. Não editar manualmente. -->
 
+**Data criação**: 
 **Data início**: 
 **Data conclusão**: 
 **Commit SHA**: 

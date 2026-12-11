@@ -305,6 +305,10 @@ formal, com o `qa` pré-código na mesma rodada (Etapa 3.5 do auto — 4.116): *
 `Blocked` nas tasks com error; no ciclo, o achado desagua na **rodada consolidada do
 invocador** (4.116), sem volta de correção própria deste comando.
 
+**A data de criação é carimbada por script** (decisão 4.541), com o gate desta etapa verde e antes do commit do marco:
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/task-dates.sh" stamp {docsRoot}/<slug> --plan MMM`
+— preenche só a linha `**Data criação**:` vazia; nenhum redator a escreve à mão. Script indisponível → declare; a TASK segue sem a data.
+
 ## Etapa 6: atualização do INDEX.md do slug
 
 Aplicar a **receita de atualização do INDEX** (`${CLAUDE_PLUGIN_ROOT}/docs/_meta/conventions/index-contract.md`). Específico desta etapa: atualizar a coluna `Tasks` na linha do PLAN-MMM, no formato canônico do contrato — de `0/? ⏸` para `0/<total de tasks geradas> ⏸`.

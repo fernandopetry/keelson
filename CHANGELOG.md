@@ -25,6 +25,35 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.252.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.541.
+
+### Added
+- `state.sh --json`, each live run in `runs[]`: `eventos` (the 60 most recent events of
+  the run — gates, milestones, commits that cite a TASK, closure commits, handoffs and
+  returns — with when, who, what and the TASK), `eventos_total`, `janela_desde`, `em_voo`
+  (what is in an agent's hands now: agent, objective, TASKs or brief, since when),
+  `passagens_medidas` and `ritmo` (per TASK: first and last implementation commit, and
+  the closure commit). Events come from the session ledger (live and archived), the
+  telemetry ref and the branch commits; the same event is listed once.
+- `state.sh --json`, each slug: `lista_tasks` — one object per TASK with id, title, plan,
+  wave, status and the three dates `criada`, `iniciada`, `finalizada` (`null` when absent).
+- `state.sh --json`, each standalone brief still alive: `execucao` — the brief as a
+  one-task run in five stages (`largada`, `implementacao`, `revisao`, `aceitacao`,
+  `commit`), with the current stage, `parado` (open with no run driving it) and
+  `sem_sequencia` (nothing happened after the start).
+- TASK files gain a `**Data criação**:` line, stamped by `scripts/task-dates.sh stamp`
+  when `/keelson:tasks` generates them. The lint does not require it: existing TASKs stay
+  valid and report `criada: null`.
+- `scripts/run-feed.sh` (timeline of one run) and `scripts/task-dates.sh` (reads the
+  three dates, stamps the creation date).
+
+### Changed
+- All fields above are additions to state schema `1`; no existing field changed meaning.
+
 ## [0.251.0] — 2026-12-10
 
 Re-init: none

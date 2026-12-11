@@ -79,7 +79,7 @@ tem "ref é o working tree"       "$out" '"ref":"working-tree",'
 tem "spec com status"            "$out" '"status":"Approved","estado":"pronto","arquivo":"specs/SPEC-001-demo-auth.md"}'
 tem "plan: contagem por status (In Progress antes de tipo=)" "$out" '"tasks":{"total":5,"todo":3,"in_progress":1,"done":1,"blocked":0,"outro":0},"waves_total":2,"waves_concluidas":0,"waves":[{"wave":1,"tasks":{"total":2,"todo":0,"in_progress":1,"done":1,"blocked":0,"outro":0}},{"wave":2,"tasks":{"total":3,"todo":3,"in_progress":0,"done":0,"blocked":0,"outro":0}}]}'
 tem "brief formal com pausa aberta" "$out" '{"id":"BRIEF-001","titulo":"Demo","arquivo":"briefs/BRIEF-001.md","sabor":"formal","status":"Emitido","estado":"em_andamento","pausas_abertas":1}'
-tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null}'
+tem "brief avulso com escape"    "$out" '"sabor":"avulso","status":"Aberto \"com \\ aspas\"","estado":"outro","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null,"execucao":{"etapa_atual":"largada","em_execucao":false,"parado":true,"sem_sequencia":true,"etapas":[{"etapa":"largada","estado":"pendente","ts":null},'
 tem "brief avulso com id e título" "$out" '{"id":"BRIEF-002","titulo":"Ajuste","arquivo":"briefs/BRIEF-002-ajuste-avulso.md"'
 tem "épico com fila"             "$out" '"sabor":"epico","status":"em execução","estado":"em_andamento","pausas_abertas":0,"fila":[{"n":"1","slug":"alfa","declarado":"pendente"'
 tem "fila: fatia não conferida sai divergente null (4.529)" "$out" '"declarado":"pendente","verificado":"-","divergente":null}'
@@ -163,13 +163,13 @@ agora=$((base + 600))
 
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
 tem "run ativo → dona viva, inatividade medida" "$outr" '"slug":"alfa","plan":"PLAN-001","waves_concluidas":0,"waves_total":2,"sessao":"zz-dona-state-fixture"'
-tem "run ativo: evidência ativa 10 min" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10,"processos_medidos":true}'
+tem "run ativo: evidência ativa 10 min" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10,"processos_medidos":true,"janela_desde":null,"eventos_total":0,"eventos":[],"passagens_medidas":false,"em_voo":[],"ritmo":{"implementadas":[],"fechadas":[]}}'
 outr="$(st "$R" --json --docs-root docs --now "$agora" --stale-min 5)"
-tem "acima do limiar → dona morta" "$outr" '"dona":"morta","evidencia":"inativa","inatividade_min":10,"processos_medidos":true}'
+tem "acima do limiar → dona morta" "$outr" '"dona":"morta","evidencia":"inativa","inatividade_min":10,"processos_medidos":true,"janela_desde":null,"eventos_total":0,"eventos":[],"passagens_medidas":false,"em_voo":[],"ritmo":{"implementadas":[],"fechadas":[]}}'
 outr="$(st "$R" --json --docs-root docs --now "$agora" --stale-min 5 --sem-processos)"
-tem "sem visão de processos: inativa não prova morte" "$outr" '"dona":"incerta","evidencia":"inativa","inatividade_min":10,"processos_medidos":false}'
+tem "sem visão de processos: inativa não prova morte" "$outr" '"dona":"incerta","evidencia":"inativa","inatividade_min":10,"processos_medidos":false,"janela_desde":null,"eventos_total":0,"eventos":[],"passagens_medidas":false,"em_voo":[],"ritmo":{"implementadas":[],"fechadas":[]}}'
 outr="$(st "$R" --json --docs-root docs --now "$agora" --sem-processos)"
-tem "sem visão de processos: ativa segue viva" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10,"processos_medidos":false}'
+tem "sem visão de processos: ativa segue viva" "$outr" '"dona":"viva","evidencia":"ativa","inatividade_min":10,"processos_medidos":false,"janela_desde":null,"eventos_total":0,"eventos":[],"passagens_medidas":false,"em_voo":[],"ritmo":{"implementadas":[],"fechadas":[]}}'
 outr="$(st "$R" --json --docs-root docs --now "$agora" --slug ancora)"
 tem "--slug filtra runs" "$outr" '"runs":[],'
 
@@ -182,7 +182,7 @@ limpo env RUN_STATE_SESSAO=outra-sessao bash "$RS" "$R" list >/dev/null
 
 env -u CLAUDE_CODE_SESSION_ID KEELSON_SESSAO=zz-dona-state-fixture bash "$SD" "$R" mark-reported --dir "$CASA" >/dev/null 2>&1
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
-tem "casa reportada → morta, sem inatividade" "$outr" '"dona":"morta","evidencia":"reportada","inatividade_min":null,"processos_medidos":true}'
+tem "casa reportada → morta, sem inatividade" "$outr" '"dona":"morta","evidencia":"reportada","inatividade_min":null,"processos_medidos":true,"janela_desde":null,"eventos_total":0,"eventos":[],"passagens_medidas":false,"em_voo":[],"ritmo":{"implementadas":[],"fechadas":[]}}'
 
 limpo env RUN_STATE_SESSAO=zz-dona-state-fixture FORCE=1 bash "$RS" "$R" close alfa "fim" >/dev/null 2>&1
 outr="$(st "$R" --json --docs-root docs --now "$agora")"
@@ -320,8 +320,8 @@ tem "pendências: dúvida sem data" "$outp" '"id":"Q-03","bloqueia_nucleo":false
 nao_tem "pendências: pergunta respondida fica fora" "$outp" '"id":"Q-01"'
 nao_tem "pendências: item fora da subseção fica fora" "$outp" '"id":"Q-09"'
 tem "pendências: handoff com contagem" "$outp" '"slug":"alfa","id":"HANDOFF-2026-12-01-tela","worktree":".","branch":null,"pendentes":1,"total":2}'
-tem "avulso concluído com commit pendente → commit_pendente true" "$outp" '"arquivo":"briefs/BRIEF-007-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true,"dias_sem_commit":null}'
-tem "avulso concluído e commitado → commit_pendente false" "$outp" '"arquivo":"briefs/BRIEF-008-menu-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null}'
+tem "avulso concluído com commit pendente → commit_pendente true" "$outp" '"arquivo":"briefs/BRIEF-007-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true,"dias_sem_commit":null,"execucao":{"etapa_atual":"commit","em_execucao":false,"parado":false,"sem_sequencia":false,"etapas":[{"etapa":"largada","estado":"concluida","ts":null},{"etapa":"implementacao","estado":"concluida","ts":null},{"etapa":"revisao","estado":"concluida","ts":null},{"etapa":"aceitacao","estado":"concluida","ts":null},{"etapa":"commit","estado":"pendente","ts":null}]}}'
+tem "avulso concluído e commitado → commit_pendente false" "$outp" '"arquivo":"briefs/BRIEF-008-menu-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null,"execucao":null}'
 
 # ---------- commit pendente só vale com o brief ainda não commitado; avulso aberto diz há quantos dias ----------
 RG="$TMP/projg"; mkdir -p "$RG/docs/alfa/briefs"
@@ -331,8 +331,8 @@ printf '# BRIEF-002: Menu\n\n**Status**: Aberto\n' > "$RG/docs/alfa/briefs/BRIEF
 printf '# Epico grande\n\n**Status**: Emitido\n' > "$RG/docs/alfa/briefs/BRIEF-2026-01-02-grande-epic.md"
 ( cd "$RG" && git init -q . && git add -A && GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z" git -c user.name=t -c user.email=t@t commit -qm base ) >/dev/null 2>&1
 outg="$(st "$RG" --json --sem-processos --now 1769904000 2>&1)"
-tem "brief já commitado: texto 'pendente' envelhecido não vale" "$outg" '"id":"BRIEF-001","titulo":"Cache","arquivo":"briefs/BRIEF-001-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null}'
-tem "avulso aberto: dias desde o último commit do brief" "$outg" '"id":"BRIEF-002","titulo":"Menu","arquivo":"briefs/BRIEF-002-menu-avulso.md","sabor":"avulso","status":"Aberto","estado":"em_andamento","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":31}'
+tem "brief já commitado: texto 'pendente' envelhecido não vale" "$outg" '"id":"BRIEF-001","titulo":"Cache","arquivo":"briefs/BRIEF-001-cache-avulso.md","sabor":"avulso","status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":null,"execucao":null}'
+tem "avulso aberto: dias desde o último commit do brief" "$outg" '"id":"BRIEF-002","titulo":"Menu","arquivo":"briefs/BRIEF-002-menu-avulso.md","sabor":"avulso","status":"Aberto","estado":"em_andamento","pausas_abertas":0,"commit_pendente":false,"dias_sem_commit":31,"execucao":{"etapa_atual":"largada","em_execucao":false,"parado":true,"sem_sequencia":true,'
 tem "épico: id é o nome do arquivo, não o ano" "$outg" '{"id":"BRIEF-2026-01-02-grande-epic","titulo":"Epico grande","arquivo":"briefs/BRIEF-2026-01-02-grande-epic.md"'
 printf '\nnota\n' >> "$RG/docs/alfa/briefs/BRIEF-001-cache-avulso.md"
 tem "brief com mudança não commitada: o texto 'pendente' vale" "$(st "$RG" --json --sem-processos 2>&1)" '"status":"Concluído","estado":"concluido","pausas_abertas":0,"commit_pendente":true'
