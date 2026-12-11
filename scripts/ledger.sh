@@ -722,6 +722,7 @@ case "$ACTION" in
     }
     novos=0; ja=0; vazio=0
     CCS="$(cd "$(dirname "$0")" && pwd)/context-cost.sh"
+    PASS="$(cd "$(dirname "$0")" && pwd)/passagem.sh"
     # custo por papel do lote (4.520): idempotência própria — independe do TSV de eventos
     custo_lote() { # $1 = pasta do lote · $2 = nome da casa · $3 = reported-<ts>
       [ -f "$1/window.log" ] || return 0
@@ -794,9 +795,27 @@ case "$ACTION" in
       printf 'telemetria: contatos humanos %s (%d)\n' "$cal" "$(($(wc -l < "$cal") - 2))"
       return 0
     }
+    # passagens de trabalho da casa (4.540): o log do hook handoff-marker vira
+    # `<casa>.passagem.tsv`, regravado só quando muda. Só fato estruturado — sai sempre.
+    passagem_casa() { # $1 = pasta da casa · $2 = nome
+      [ -s "$1/passagens.log" ] && [ -f "$PASS" ] || return 0
+      pal="$OUT/$2.passagem.tsv"
+      mkdir -p "$OUT" || die2 "não consegui criar $OUT"
+      {
+        printf '# keelson-telemetry-passagem\t1\n'
+        printf 'inicio\tfim\tduracao_s\tagente\tobjetivo\tslug\ttask\tbrief\tfim_fonte\n'
+        bash "$PASS" "$1" 2>/dev/null
+      } > "$pal.tmp.$$" || { rm -f "$pal.tmp.$$"; die2 "não consegui escrever $pal"; }
+      if [ "$(wc -l < "$pal.tmp.$$")" -le 2 ]; then rm -f "$pal.tmp.$$"; return 0; fi
+      if [ -f "$pal" ] && cmp -s "$pal.tmp.$$" "$pal"; then rm -f "$pal.tmp.$$"; return 0; fi
+      mv "$pal.tmp.$$" "$pal" || { rm -f "$pal.tmp.$$"; die2 "não consegui escrever $pal"; }
+      printf 'telemetria: passagens de trabalho %s (%d)\n' "$pal" "$(($(wc -l < "$pal") - 2))"
+      return 0
+    }
     exporta_ledger() { # $1 = diretório ledger de uma casa
       if [ "$1" = "$ROOT/thoughts/local/session-ledger" ]; then nome="legado"; else nome="$(basename "$(dirname "$1")")"; fi
       [ "$PEND" -eq 1 ] || [ "$nome" = "legado" ] || contato_casa "$(dirname "$1")" "$nome"
+      [ "$PEND" -eq 1 ] || [ "$nome" = "legado" ] || passagem_casa "$(dirname "$1")" "$nome"
       [ -d "$1" ] || return 0
       for lote in "$1"/reported-*/; do
         lote="${lote%/}"; [ -d "$lote" ] || continue

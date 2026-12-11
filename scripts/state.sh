@@ -284,6 +284,19 @@ emit_telemetria() {
         printf "telcont\t%s\t%d\t%d\t%s\t%s\n", arq, n, p, pri, ult
       }' "$f" 2>/dev/null
   done
+  for f in "$tdir"/*.passagem.tsv; do
+    [ -f "$f" ] || continue
+    awk -F'\t' -v arq="$(basename "$f")" -v only="$ONLY" '
+      NR == 1 { if ($1 != "# keelson-telemetry-passagem" || $2 != "1") { ruim = 1; exit } next }
+      NR == 2 { next }
+      NF < 9 { next }
+      only != "" && $6 != only { next }
+      { n++; if (pri == "" || $1 < pri) pri = $1; if ($1 > ult) ult = $1; if ($2 == "") a++ }
+      END {
+        if (ruim || NR == 0) { printf "gdegr\ttelemetria\tformato desconhecido: %s\n", arq; exit }
+        if (n) printf "telpass\t%s\t%d\t%d\t%s\t%s\n", arq, n, a, pri, ult
+      }' "$f" 2>/dev/null
+  done
   for f in "$tdir"/*.chave.tsv; do
     [ -f "$f" ] || continue
     awk -F'\t' 'NR == 1 { if ($1 != "# keelson-telemetry-chave" || $2 != "1") exit; next }
@@ -320,7 +333,7 @@ emit_telemetria() {
   done
   for f in "$tdir"/*.tsv; do
     [ -f "$f" ] || continue
-    case "$f" in *.custo.tsv|*.contato.tsv|*.chave.tsv) continue ;; esac
+    case "$f" in *.custo.tsv|*.contato.tsv|*.chave.tsv|*.passagem.tsv) continue ;; esac
     awk -F'\t' -v arq="$(basename "$f")" -v only="$ONLY" '
       NR == 1 { if ($1 != "# keelson-telemetry" || $2 != "1") { ruim = 1; exit } next }
       NR == 2 { next }
@@ -526,6 +539,7 @@ emit_all | awk -F'\t' '
   $1 == "teltxt" { teltxt = $2; next }
   $1 == "telref" { telref = "\"ref\":" q($2) ",\"enviado\":" q($3) ",\"legado\":" ($4+0); next }
   $1 == "telcont" { conts = add(conts, "      {\"arquivo\":" q($2) ",\"contatos\":" ($3+0) ",\"perguntas\":" ($4+0) ",\"primeiro\":" q($5) ",\"ultimo\":" q($6) "}"); next }
+  $1 == "telpass" { passs = add(passs, "      {\"arquivo\":" q($2) ",\"passagens\":" ($3+0) ",\"sem_fim\":" ($4+0) ",\"primeiro\":" q($5) ",\"ultimo\":" q($6) "}"); next }
   $1 == "telchave" { chaves = add(chaves, "      {\"ts\":" q($2) ",\"estado\":" q($3) ",\"quem\":" q($4) ",\"origem\":" q($5) ",\"commit\":" ($6 == "" ? "null" : q($6)) "}"); next }
   $1 == "telpend" { telpend = "{\"lotes\":" ($2+0) ",\"eventos_em_lotes\":" ($3+0) ",\"sessoes_abertas\":" ($4+0) ",\"eventos_abertos\":" ($5+0) ",\"custos\":" ($6+0) "}"; next }
   $1 == "telcp" { cp[$2] = cp[$2] (cp[$2] == "" ? "" : ",") "{\"papel\":" q($3) ",\"tokens\":" num($4) ",\"spawns\":" num($5) ",\"segundos\":" num($6) ",\"chamadas\":" num($7) "}"; next }
@@ -551,7 +565,7 @@ emit_all | awk -F'\t' '
     print "  \"ref\":\"working-tree\","
     print "  \"slugs\":[" (slugs == "" ? "" : "\n" slugs "\n  ") "],"
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
-    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"textos\":" q(teltxt) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "]}") ","
+    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"textos\":" q(teltxt) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "],\"passagens\":[" (passs == "" ? "" : "\n" passs "\n    ") "]}") ","
     print "  \"estimativa\":" (estok ? "{\"previstas\":[" (ests == "" ? "" : "\n" ests "\n    ") "],\"calibracao\":[" (cals == "" ? "" : "\n" cals "\n    ") "],\"ilegiveis\":" (estparse+0) "}" : "null") ","
     lst = "\"riscos\":[" (riscos == "" ? "" : "\n" riscos "\n    ") "],\"duvidas_produto\":[" (duvs == "" ? "" : "\n" duvs "\n    ") "],\"handoffs\":[" (hands == "" ? "" : "\n" hands "\n    ") "],\"dividas\":[" (divs == "" ? "" : "\n" divs "\n    ") "],\"aguardando\":[" (agus == "" ? "" : "\n" agus "\n    ") "],\"perguntas_abertas\":[" (abes == "" ? "" : "\n" abes "\n    ") "]"
     print "  \"pendencias\":" (pendok ? "{" lst "}" : "null") ","

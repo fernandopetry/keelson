@@ -137,7 +137,7 @@ os campos que dependiam dela vazios ou `null`; os demais continuam valendo.
 
 ### §3.7. Telemetria
 
-`{dir, formato, exportacao, textos, pendente, lotes, custos, ref, enviado, legado, contatos, chave}`
+`{dir, formato, exportacao, textos, pendente, lotes, custos, ref, enviado, legado, contatos, chave, passagens}`
 — `formato` é a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da
 ficha), `textos` é `ligados` ou `desligados` (§6.5), `lotes` traz um objeto por arquivo de eventos e `custos` um por arquivo de custo,
 os dois na ordem do nome. A fonte é a referência git da telemetria (§6) na cópia que este
@@ -154,6 +154,7 @@ da referência.
 | `contatos` | lista | um objeto por arquivo de contatos humanos (§6): `{arquivo, contatos, perguntas, primeiro, ultimo}` — `contatos` conta as linhas, `perguntas` as que respondem a uma pergunta do agente |
 | `textos` | string | `ligados` · `desligados` — se os textos sob chave (§6.5) saem nesta máquina; `desligados` também quando `exportacao` é `desligada` |
 | `chave` | lista | um objeto por mudança registrada das chaves de exportação (§6.5): `{ts, estado, quem, origem, commit}`, na ordem do `ts`; `estado` é `desligada` · `sem-texto` · `ligada` |
+| `passagens` | lista | um objeto por arquivo de passagens de trabalho (§6.7): `{arquivo, passagens, sem_fim, primeiro, ultimo}` — `passagens` conta as linhas, `sem_fim` as que não têm marca de fim, `primeiro` e `ultimo` o menor e o maior `inicio`. Lista vazia sem arquivo; com `--slug`, contam só as linhas daquele slug e o arquivo sem linha dele sai da lista |
 
 `pendente` mede o que existe no ledger desta máquina e ainda não está na referência —
 `null` quando a medida degradou:
@@ -393,7 +394,8 @@ linha 2 o cabeçalho, sete colunas:
 ### §6.5. O que sai sempre e o que tem chave
 
 - **Sai sempre** (decisão 4.539): as colunas estruturadas de todo evento, o `texto` dos
-  eventos `gate`, `marco` e `tracker`, e o custo do lote (§6.3).
+  eventos `gate`, `marco` e `tracker`, o custo do lote (§6.3) e as passagens de trabalho
+  (§6.7).
 - **Sob a chave `telemetry.exportTexts`** (ausente vale `true`): o `texto` dos demais
   tipos de evento — `decisao`, `intervencao`, `pendencia`, `fora_de_escopo`,
   `wave_sequencial` — e os contatos humanos (§6.4), captura inclusive. Com `false`, o
@@ -439,3 +441,42 @@ linha 2 o cabeçalho, sete colunas:
   agora segue em `sessoes_abertas` até o relatório dela.
 - **Plataforma**: bash 3.2+, awk POSIX e git — macOS e Linux, os dois provados no CI. No
   Windows roda sob Git Bash ou WSL, sem prova de CI.
+
+### §6.7. Passagens de trabalho
+
+`<casa>.passagem.tsv` (decisão 4.540) — uma linha por vez que a sessão passou trabalho a
+um agent do plugin (`keelson:*`), capturada por hook no despacho e no retorno, sem o
+agente anotar nada. Linha 1 `# keelson-telemetry-passagem<TAB>1`, linha 2 o cabeçalho,
+nove colunas, na ordem do `inicio`:
+
+| Coluna | Conteúdo |
+|---|---|
+| `inicio` | instante do despacho, ISO 8601 com fuso |
+| `fim` | instante em que o agent devolveu; vazio sem marca de fim |
+| `duracao_s` | segundos inteiros entre os dois; `-` sem `fim` |
+| `agente` | id do agent sem o prefixo do plugin (`developer`, `code-reviewer`, `qa`…) |
+| `objetivo` | vocabulário fechado, abaixo |
+| `slug` | slug do artefato citado no despacho; sem artefato, o do run em andamento da sessão quando é um só; senão vazio |
+| `task` | ids `TASK-MMM-XXX` do despacho, separados por vírgula (até 12); vazio quando não cita TASK |
+| `brief` | `BRIEF-NNN` quando o despacho cita o arquivo de um brief e nenhuma TASK; senão vazio |
+| `fim_fonte` | `hook` (o harness avisou o retorno) · `-` (sem marca de fim) |
+
+- **`objetivo`** sai do papel: `implementar` · `corrigir` (developer que volta ao mesmo
+  alvo na mesma sessão) · `revisar` (code-reviewer) · `verificar-comportamento` (qa) ·
+  `seguranca` · `performance` · `design` · `validar` (po) · `criticar` (product-analyst) ·
+  `decompor` (pm) · `redigir` (scribe) · `sincronizar` (tracker-sync) · `explorar`
+  (code-scout) · `estimar` · `refinar-processo` (agile-coach) · `gerar-perfil`
+  (staff-engineer) · `outro` (agent do plugin fora desta lista).
+- **Sem marca de fim** quer dizer uma de três coisas, que este arquivo não distingue: o
+  agent ainda trabalha, o aviso de retorno não chegou, ou o despacho foi recusado antes
+  de começar.
+- **O que não vira passagem**: subagent fora do plugin, teammate do modo teams, e a
+  sessão sem id (nada é gravado em vez de gravar sem dono).
+- **O arquivo é regravado** enquanto a sessão despacha; o leitor casa com os eventos pelo
+  nome da casa e pelo instante. Não entra em `pendente` (§3.7).
+- **Duração do despacho tem duas medidas.** `duracao_s` é relógio de parede por passagem;
+  `segundos` do custo do lote (§6.3) é a soma por papel medida pelo log de janela. O
+  leitor não soma as duas.
+- **Nenhum texto do despacho é exportado** — só as colunas acima.
+- Quem consolida o log da casa é `scripts/passagem.sh <casa> [--abertas]`, que imprime as
+  mesmas nove colunas sem cabeçalho.

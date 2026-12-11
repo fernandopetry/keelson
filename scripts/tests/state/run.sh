@@ -208,7 +208,7 @@ fi
 # ---------- telemetria (4.518): lotes exportados pelo ledger.sh export ----------
 LG="$HERE/../../ledger.sh"
 R3="$TMP/proj3"; mkdir -p "$R3/docs/alfa/specs"
-tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","textos":"ligados","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[],"ref":"refs/keelson/telemetry","enviado":"sem-git","legado":0,"contatos":[],"chave":[]},'
+tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","textos":"ligados","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[],"ref":"refs/keelson/telemetry","enviado":"sem-git","legado":0,"contatos":[],"chave":[],"passagens":[]},'
 lg3() { limpo bash "$LG" "$R3" "$@" >/dev/null 2>&1; }
 # textos sob chave (4.539): campo próprio; `exportacao` só diz `desligada` no legado
 if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
@@ -272,6 +272,13 @@ if command -v python3 >/dev/null 2>&1; then
   printf '%s' "$oute" | python3 -I -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null && ok "estimativa e custo: JSON válido" || bad "estimativa e custo: JSON válido"
 fi
 
+# passagens de trabalho (4.540): resumo por arquivo; não conta como lote de eventos
+printf '# keelson-telemetry-passagem\t1\ninicio\tfim\tduracao_s\tagente\tobjetivo\tslug\ttask\tbrief\tfim_fonte\n2026-09-01T10:00:00-0300\t2026-09-01T10:05:00-0300\t300\tdeveloper\timplementar\tpagamentos\tTASK-001-001\t\thook\n2026-09-01T10:06:00-0300\t\t-\tqa\tverificar-comportamento\toutro-slug\tTASK-001-001\t\t-\n' > "$R3/docs/_meta/telemetry/20260901-100000-abcd1234.passagem.tsv"
+PJ="$(st "$R3" --json --docs-root docs)"
+tem "passagens: resumo por arquivo" "$PJ" '{"arquivo":"20260901-100000-abcd1234.passagem.tsv","passagens":2,"sem_fim":1,"primeiro":"2026-09-01T10:00:00-0300","ultimo":"2026-09-01T10:06:00-0300"}'
+nao_tem "passagens: arquivo não vira lote nem degradação" "$PJ" 'formato desconhecido: 20260901-100000-abcd1234.passagem.tsv'
+tem "passagens: --slug conta só as do slug" "$(st "$R3" --json --docs-root docs --slug outro-slug 2>/dev/null)" '"passagens":1,"sem_fim":1'
+rm -f "$R3/docs/_meta/telemetry/20260901-100000-abcd1234.passagem.tsv"
 printf 'outra coisa\n' > "$R3/docs/_meta/telemetry/estranho.tsv"
 outt="$(st "$R3" --json --docs-root docs)"
 tem "telemetria: formato desconhecido degrada declarando" "$outt" '{"fonte":"telemetria","motivo":"formato desconhecido: estranho.tsv"}'

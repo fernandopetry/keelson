@@ -73,6 +73,7 @@ if [ -z "$bad" ]; then ok comando-canonico-existente-executavel-timeout; else fa
 expect="PreToolUse	AskUserQuestion	contact-ask-open-marker.sh
 PreToolUse	Edit|Write|NotebookEdit	worktree-guard.sh
 PreToolUse	Task|Agent	agent-guard.sh
+PreToolUse	Task|Agent	handoff-marker.sh
 PreToolUse	Bash	noverify-guard.sh
 PreToolUse	Bash	stash-guard.sh
 Stop	-	doc-guard.sh
@@ -90,8 +91,10 @@ Stop	-	telemetry-export-stop.sh
 SessionStart	compact|resume	compact-anchor.sh
 SessionStart	startup|resume	telemetry-export.sh
 SubagentStop	-	subagent-window-marker.sh
+SubagentStop	-	handoff-stop-marker.sh
 UserPromptSubmit	-	contact-marker.sh
-PostToolUse	AskUserQuestion	contact-ask-marker.sh"
+PostToolUse	AskUserQuestion	contact-ask-marker.sh
+PostToolUse	Task|Agent	handoff-post-marker.sh"
 got="$(printf '%s\n' "$regs" | awk -F'\t' '{ n=$4; sub(/.*\//, "", n); print $1 "\t" $2 "\t" n }')"
 total=$((total + 1))
 if [ "$got" = "$expect" ]; then ok tabela-evento-matcher-congelada

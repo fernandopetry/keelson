@@ -25,6 +25,31 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.251.0] — 2026-12-10
+
+Re-init: none
+
+Decision 4.540.
+
+### Added
+- Every handoff of work to a plugin agent is now recorded mechanically by a hook: which
+  agent, with what objective (closed vocabulary: `implementar`, `corrigir`, `revisar`,
+  `verificar-comportamento`, …), which slug, TASK or brief, when it started and when it
+  ended. No agent writes anything and no text of the dispatch is stored.
+- New telemetry file kind `<session>.passagem.tsv` (line 1
+  `# keelson-telemetry-passagem<TAB>1`, nine columns), always exported. The events file
+  keeps its format `1`. A handoff whose end was not observed is exported with an empty
+  `fim` instead of a guessed one.
+- `state.sh --json`: `telemetria.passagens`, one summary per handoff file.
+- `scripts/passagem.sh <session-dir> [--abertas]` prints the consolidated handoffs.
+- The hook also writes the TASK start mark when a developer is dispatched to a single
+  existing TASK; the mark written by `/keelson:implement` stays, and the first one wins.
+
+### Changed
+- A reader running an older `state.sh` against a telemetry ref that already carries
+  `*.passagem.tsv` reports one `telemetria` degradation per file ("formato desconhecido")
+  until it updates; nothing else is affected.
+
 ## [0.250.0] — 2026-12-10
 
 Re-init: required

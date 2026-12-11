@@ -406,11 +406,14 @@ Você não precisa fazer nada, nem saber como funciona. O que muda para você:
 
 ### O que exatamente é enviado?
 
-Quatro coisas, todas em arquivos de texto pequenos:
+Cinco coisas, todas em arquivos de texto pequenos:
 
 - **Eventos do ciclo** — cada gate e seu veredito, decisões do time, pendências, marcos
   de tempo, com um texto curto de cada um.
 - **Custo de contexto** — quanto cada papel do time consumiu naquele ciclo.
+- **Passagens de trabalho** — cada vez que a sessão entregou trabalho a um agente do
+  time: qual agente, com que objetivo (implementar, revisar, verificar…), de qual task,
+  quando começou e quando terminou. Nenhum texto do pedido vai junto.
 - **Seus contatos com a sessão** — cada vez que você escreveu ou respondeu a uma
   pergunta: data e hora, quanto tempo o agente esperou, o fim do que ele tinha dito e o
   começo do que você respondeu. É isso que permite ver quando e por que o time precisou
