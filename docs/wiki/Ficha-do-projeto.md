@@ -149,11 +149,12 @@ Raiz dos artefatos SDD. Default `docs`; os artefatos de cada demanda ficam em
 
 ### `telemetry`
 
-Bloco opcional — sem ele, a exportação fica ligada.
+Bloco opcional — sem ele, tudo fica ligado.
 
 | Campo | Valor |
 |---|---|
-| `export` | `true` (default) guarda e envia ao remoto, sozinho, o histórico do ciclo: eventos (gates, decisões, pendências), custo de contexto por papel e cada contato seu com a sessão — quando, o que o agente perguntou e o que você respondeu. Nada disso entra nas suas branches nem na pasta de documentação. `false` desliga a coleta e o envio; a mudança da chave em si fica registrada — quem mudou e quando |
+| `exportTexts` | `true` (default) envia também os textos que podem citar a sua fala: o texto de decisões, intervenções, pendências e achados fora de escopo, e cada contato seu com a sessão — quando, o que o agente perguntou e o que você respondeu. `false` desliga só isso: os dados contáveis do ciclo (gates, vereditos, marcos, custo de contexto, quem pegou cada task) continuam saindo, porque é deles que um painel vive. A mudança da chave fica registrada — quem mudou e quando |
+| `export` | chave antiga. `false` ainda desliga tudo, até o próximo `/keelson:init`, que a troca por `exportTexts: false` e avisa |
 
 O que vai no arquivo e por que ele existe: [Perguntas frequentes](Perguntas-frequentes).
 Não confunda com `jira.telemetry`, que publica tempo e contadores no card do Jira.

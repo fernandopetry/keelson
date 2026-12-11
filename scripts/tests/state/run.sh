@@ -208,8 +208,16 @@ fi
 # ---------- telemetria (4.518): lotes exportados pelo ledger.sh export ----------
 LG="$HERE/../../ledger.sh"
 R3="$TMP/proj3"; mkdir -p "$R3/docs/alfa/specs"
-tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[],"ref":"refs/keelson/telemetry","enviado":"sem-git","legado":0,"contatos":[],"chave":[]},'
+tem "sem pasta de telemetria: bloco vazio" "$(st "$R3" --json --docs-root docs)" '"telemetria":{"dir":"docs/_meta/telemetry","formato":1,"exportacao":"ligada","textos":"ligados","pendente":{"lotes":0,"eventos_em_lotes":0,"sessoes_abertas":0,"eventos_abertos":0,"custos":0},"lotes":[],"custos":[],"ref":"refs/keelson/telemetry","enviado":"sem-git","legado":0,"contatos":[],"chave":[]},'
 lg3() { limpo bash "$LG" "$R3" "$@" >/dev/null 2>&1; }
+# textos sob chave (4.539): campo próprio; `exportacao` só diz `desligada` no legado
+if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
+  printf '{"docsRoot": "docs", "telemetry": {"exportTexts": false}}\n' > "$R3/keelson.config.json"
+  tem "telemetria: textos desligados, exportação ligada" "$(st "$R3" --json)" '"exportacao":"ligada","textos":"desligados"'
+  printf '{"docsRoot": "docs", "telemetry": {"export": false}}\n' > "$R3/keelson.config.json"
+  tem "telemetria: export false legado desliga os dois" "$(st "$R3" --json)" '"exportacao":"desligada","textos":"desligados"'
+  rm -f "$R3/keelson.config.json"
+fi
 printf 'gate 9 ok\n'   | lg3 append gate qa alfa --ts "2026-09-01T10:00:00-0300" --gate 9 --veredito aprovado
 printf 'gate 1-7\n'    | lg3 append gate code-reviewer alfa --ts "2026-09-01T10:05:00-0300" --gate 1-7 --veredito reprovado --tentativa 1
 printf 'sem campo\n'   | lg3 append gate qa beta --ts "2026-09-01T10:06:00-0300"

@@ -18,6 +18,8 @@
 #       nunca é erro: o commit fica local e a próxima execução envia.
 #       `telemetry.export: false` na ficha: nada é exportado; a troca de estado da
 #       chave (desligou / religou) é gravada e enviada UMA vez, com quem e quando.
+#       `telemetry.exportTexts: false` (4.539): exporta tudo menos os textos sob chave
+#       (dono: `ledger.sh export`); a troca para `sem-texto` é registrada do mesmo jeito.
 #       --se-antigo N: não faz nada se a última execução completa foi há menos de N minutos.
 #   telemetry-ref.sh <raiz> busca
 #       só a busca: `refs/keelson/telemetry` do remoto → `refs/keelson/telemetry-origin`.
@@ -279,6 +281,11 @@ else
   liga="true"
 fi
 if [ "$liga" = "false" ]; then ATUAL="desligada"; else ATUAL="ligada"; fi
+# textos sob chave (4.539): terceiro estado — exporta, sem os textos
+if [ "$ATUAL" = "ligada" ] && [ -f "$ROOT/keelson.config.json" ]; then
+  tx="$(bash "$FICHA" "$ROOT" --get telemetry.exportTexts --default true 2>/dev/null)" || tx="true"
+  [ "$tx" != "false" ] || ATUAL="sem-texto"
+fi
 
 mkdir -p "$CACHE" || die2 "não consegui criar $CACHE"
 # --se-antigo N: só roda se a última sincronização completa foi há N minutos ou mais
@@ -297,8 +304,8 @@ trap 'exit 1' INT TERM
 
 MEM="$(sed -n 1p "$CACHE/chave.estado" 2>/dev/null)" || MEM=""
 MARCA=0
-if [ "$ATUAL" = "desligada" ] && [ "$MEM" != "desligada" ]; then MARCA=1; fi
-if [ "$ATUAL" = "ligada" ] && [ "$MEM" = "desligada" ]; then MARCA=1; fi
+if [ "$ATUAL" != "ligada" ] && [ "$MEM" != "$ATUAL" ]; then MARCA=1; fi
+if [ "$ATUAL" = "ligada" ] && [ -n "$MEM" ] && [ "$MEM" != "ligada" ]; then MARCA=1; fi
 if [ "$ATUAL" = "desligada" ] && [ "$MARCA" -eq 0 ]; then
   echo "telemetria: desligada na ficha (telemetry.export: false) — nada exportado."
   exit 0
@@ -323,7 +330,7 @@ BASE="$(uniao "$T" "$L")" || BASE=""
 # o que já está lá. Ponta de branch já varrida não é lida de novo.
 VISTOS="$CACHE/legado.vistos"
 novas_pontas=""
-if [ "$ATUAL" = "ligada" ] && [ -n "$LEG" ]; then
+if [ "$ATUAL" != "desligada" ] && [ -n "$LEG" ]; then
   rm -f "$IDX"
   GIT_INDEX_FILE="$IDX" git --git-dir="$COMMON" read-tree "$BASE" 2>/dev/null
   { g for-each-ref --format='%(objectname)' refs/heads refs/remotes 2>/dev/null; g rev-parse -q --verify HEAD 2>/dev/null; } \
@@ -360,7 +367,7 @@ mkdir -p "$PDIR" || die2 "não consegui criar $PDIR"
 n_antes="$(find "$PDIR" -maxdepth 1 -type f -name '*.tsv' 2>/dev/null | wc -l | tr -d ' ')"
 
 soltos=""
-if [ "$ATUAL" = "ligada" ]; then
+if [ "$ATUAL" != "desligada" ]; then
   # arquivo solto que uma versão anterior deixou na árvore sem commit: entra pelo disco
   if [ -n "$LEG" ] && [ -d "$ROOT/$LEG" ]; then
     rastreados="$(g ls-files -- "$LEG" 2>/dev/null | sed 's|.*/||')"
@@ -384,7 +391,9 @@ fi
 if [ "$MARCA" -eq 1 ]; then
   quem=""; mail=""; quando=""; commit=""; origem="local"
   if g ls-files --error-unmatch keelson.config.json >/dev/null 2>&1 && g diff --quiet HEAD -- keelson.config.json 2>/dev/null; then
-    c="$(g log -1 --format='%H%x09%an%x09%ae%x09%aI' -G'"export"[[:space:]]*:[[:space:]]*false' -- keelson.config.json 2>/dev/null)" || c=""
+    kre='"export"[[:space:]]*:[[:space:]]*false'
+    if [ "$ATUAL" = "sem-texto" ] || { [ "$ATUAL" = "ligada" ] && [ "$MEM" = "sem-texto" ]; }; then kre='"exportTexts"[[:space:]]*:[[:space:]]*false'; fi
+    c="$(g log -1 --format='%H%x09%an%x09%ae%x09%aI' -G"$kre" -- keelson.config.json 2>/dev/null)" || c=""
     if [ -n "$c" ]; then
       origem="commit"
       commit="$(printf '%s' "$c" | cut -f1)"; quem="$(printf '%s' "$c" | cut -f2)"
@@ -494,5 +503,5 @@ novos=$((n_depois - n_antes))
 [ "$novos" -ge 0 ] || novos=0
 printf 'telemetria: %s arquivo(s) na referência %s · %s novo(s)%s · %s\n' \
   "$n_depois" "$REF" "$novos" "$([ "$gravou" -eq 1 ] && echo ' · gravada' || echo '')" "$envio"
-if [ "$MARCA" -eq 1 ]; then echo "telemetria: a chave telemetry.export passou a '$ATUAL' — a mudança foi registrada."; fi
+if [ "$MARCA" -eq 1 ]; then echo "telemetria: a chave de exportação passou a '$ATUAL' — a mudança foi registrada."; fi
 exit 0

@@ -21,7 +21,8 @@
 # `<casa>.contato.tsv` (state-contract.md §6). Texto é achatado em uma linha e
 # cortado em 600 caracteres — o fim da fala do agente, o começo da mensagem humana.
 #
-# Escopo: só projeto com ficha do keelson; `telemetry.export: false` não registra.
+# Escopo: só projeto com ficha do keelson; `telemetry.export: false` ou
+# `telemetry.exportTexts: false` (4.539) não registra.
 # Fallback gracioso: sem python3, sem cwd, sem id de sessão, sem resolvedor da
 # casa → exit 0 em silêncio. Bash 3.2-compatível.
 
@@ -85,8 +86,11 @@ linha="$(printf '%s\n' "$fatos" | sed -n 3p)"
 SCRIPTS="$(cd "$(dirname "$0")/../scripts" 2>/dev/null && pwd)"
 [ -f "$SCRIPTS/session-dir.sh" ] || exit 0
 # a consulta completa à ficha só roda quando o arquivo tem cara de chave desligada
-if grep -Eq '"export"[[:space:]]*:[[:space:]]*false' "$cwd/keelson.config.json" 2>/dev/null; then
+if grep -Eq '"export(Texts)?"[[:space:]]*:[[:space:]]*false' "$cwd/keelson.config.json" 2>/dev/null; then
   liga="$(bash "$SCRIPTS/ficha.sh" "$cwd" --get telemetry.export --default true 2>/dev/null)" || exit 0
+  [ "$liga" != "false" ] || exit 0
+  # trecho de conversa é texto sob chave (4.539)
+  liga="$(bash "$SCRIPTS/ficha.sh" "$cwd" --get telemetry.exportTexts --default true 2>/dev/null)" || exit 0
   [ "$liga" != "false" ] || exit 0
 fi
 

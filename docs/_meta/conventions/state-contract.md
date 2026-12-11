@@ -137,9 +137,9 @@ os campos que dependiam dela vazios ou `null`; os demais continuam valendo.
 
 ### §3.7. Telemetria
 
-`{dir, formato, exportacao, pendente, lotes, custos, ref, enviado, legado, contatos, chave}`
+`{dir, formato, exportacao, textos, pendente, lotes, custos, ref, enviado, legado, contatos, chave}`
 — `formato` é a versão do TSV (§6), `exportacao` é `ligada` ou `desligada` (chave da
-ficha), `lotes` traz um objeto por arquivo de eventos e `custos` um por arquivo de custo,
+ficha), `textos` é `ligados` ou `desligados` (§6.5), `lotes` traz um objeto por arquivo de eventos e `custos` um por arquivo de custo,
 os dois na ordem do nome. A fonte é a referência git da telemetria (§6) na cópia que este
 clone tem — a local, ou a buscada do remoto quando o clone nunca gravou —, somada à pasta
 `dir` quando o projeto ainda a carrega na árvore; no arquivo que existe nas duas, vale o
@@ -152,7 +152,8 @@ da referência.
 | `legado` | inteiro | arquivos de telemetria que a branch corrente ainda rastreia em `dir`; saem com `telemetry-ref.sh <raiz> retira` |
 | `dir` | string | pasta da árvore onde a telemetria morava (relativa à raiz) — lida só enquanto `legado` > 0 ou há arquivo solto nela |
 | `contatos` | lista | um objeto por arquivo de contatos humanos (§6): `{arquivo, contatos, perguntas, primeiro, ultimo}` — `contatos` conta as linhas, `perguntas` as que respondem a uma pergunta do agente |
-| `chave` | lista | um objeto por mudança registrada da chave `telemetry.export` (§6): `{ts, estado, quem, origem, commit}`, na ordem do `ts` |
+| `textos` | string | `ligados` · `desligados` — se os textos sob chave (§6.5) saem nesta máquina; `desligados` também quando `exportacao` é `desligada` |
+| `chave` | lista | um objeto por mudança registrada das chaves de exportação (§6.5): `{ts, estado, quem, origem, commit}`, na ordem do `ts`; `estado` é `desligada` · `sem-texto` · `ligada` |
 
 `pendente` mede o que existe no ledger desta máquina e ainda não está na referência —
 `null` quando a medida degradou:
@@ -351,6 +352,8 @@ git própria — fora da árvore, do índice e do histórico das branches do pro
   natureza do `texto`.
 - `texto` é prosa do ciclo e pode citar achado de revisão. O export troca por `[redigido]`
   o valor que tem forma de credencial; a varredura é por padrão, não uma garantia.
+- `texto` vazio em evento que não é `gate`, `marco` nem `tracker` também significa
+  "exportado com os textos desligados" (§6.5): as demais colunas valem igual.
   `ref`, `diff_id` e `diff_id_nota` do evento ficam fora do TSV.
 
 ### §6.3. Custo do lote
@@ -387,21 +390,31 @@ linha 2 o cabeçalho, sete colunas:
   `intervencao` do ledger (§6.2, coluna `natureza`) é a leitura do time sobre a mesma
   resposta. O leitor não soma as duas.
 
-### §6.5. Chave de desligar
+### §6.5. O que sai sempre e o que tem chave
 
-- **Padrão ligado.** `telemetry.export` ausente da ficha vale `true`.
-- **`telemetry.export: false`**: nenhum evento, custo ou contato é exportado nem
-  capturado. `ledger.sh export --out <pasta>` explícito continua valendo.
-- **A mudança da chave é registrada** (decisão 4.526): a primeira execução que encontra a
-  chave num estado diferente do último que esta máquina viu grava
+- **Sai sempre** (decisão 4.539): as colunas estruturadas de todo evento, o `texto` dos
+  eventos `gate`, `marco` e `tracker`, e o custo do lote (§6.3).
+- **Sob a chave `telemetry.exportTexts`** (ausente vale `true`): o `texto` dos demais
+  tipos de evento — `decisao`, `intervencao`, `pendencia`, `fora_de_escopo`,
+  `wave_sequencial` — e os contatos humanos (§6.4), captura inclusive. Com `false`, o
+  evento sai com `texto` vazio e o arquivo de contatos não é gravado; vale também para
+  `ledger.sh export --out <pasta>`.
+- **Arquivo já gravado não muda**: lote exportado com texto segue com ele depois de
+  desligar, e lote exportado sem texto segue sem ele depois de religar.
+- **`telemetry.export: false`** (chave de versão anterior): nada é exportado nem
+  capturado, até o `/keelson:init` seguinte migrar a ficha para
+  `telemetry.exportTexts: false`. `ledger.sh export --out <pasta>` explícito continua
+  valendo.
+- **A mudança da chave é registrada** (decisão 4.526): a primeira execução que encontra as
+  chaves num estado diferente do último que esta máquina viu grava
   `chave--<estado>-<sufixo>.chave.tsv` na referência e o envia — é o único arquivo
-  gravado com a chave desligada. Linha 1 `# keelson-telemetry-chave<TAB>1`, linha 2 o
+  gravado com `telemetry.export: false`. Linha 1 `# keelson-telemetry-chave<TAB>1`, linha 2 o
   cabeçalho, uma linha de dado:
 
 | Coluna | Conteúdo |
 |---|---|
 | `ts` | instante da mudança: data do commit, ou da detecção quando a ficha mudou sem commit |
-| `estado` | `desligada` · `ligada` |
+| `estado` | `desligada` (`telemetry.export: false`) · `sem-texto` (`telemetry.exportTexts: false`) · `ligada` |
 | `quem` · `email` | autor do commit que mudou a ficha; sem commit, o `user.name`/`user.email` da máquina |
 | `origem` | `commit` · `local` |
 | `commit` | hash do commit que mudou a chave; vazio em `local` |

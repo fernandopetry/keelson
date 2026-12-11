@@ -128,6 +128,10 @@
 #            docs/_meta/conventions/state-contract.md (§6). Valor com forma de credencial
 #            no texto sai como `[redigido]`. `telemetry.export: false` na ficha desliga
 #            (sem --out). Só lê o ledger; escreve apenas no diretório de saída.
+#            TEXTOS SOB CHAVE (4.539): `telemetry.exportTexts: false` na ficha — o evento
+#            de tipo fora de gate/marco/tracker sai com a coluna `texto` vazia e o arquivo
+#            de contatos não é gravado, com ou sem --out; as demais colunas, o custo e as
+#            passagens saem sempre. Lote já exportado não é reescrito nos dois sentidos.
 #            --pendentes sem --out mede contra a referência git. --ineditos é aceito e
 #            ignorado (compatibilidade com chamador de versão anterior).
 #            CONTATOS (4.526): a casa com `contact.log` (hooks contact-marker) ganha
@@ -666,6 +670,12 @@ case "$ACTION" in
     [ "$ALL" -eq 0 ] || [ -z "$CASA" ] || die2 "use --casa ou --all, não os dois."
     FICHA="$(cd "$(dirname "$0")" && pwd)/ficha.sh"
     TREF="$(cd "$(dirname "$0")" && pwd)/telemetry-ref.sh"
+    # textos sob chave (4.539): desligada, só gate/marco/tracker levam texto e contato não sai
+    TEXTOS=1
+    if [ -f "$ROOT/keelson.config.json" ] && grep -Eq '"exportTexts"[[:space:]]*:[[:space:]]*false' "$ROOT/keelson.config.json" 2>/dev/null; then
+      tx="$(bash "$FICHA" "$ROOT" --get telemetry.exportTexts --default true 2>/dev/null)" || tx="false"
+      [ "$tx" != "false" ] || TEXTOS=0
+    fi
     # sem --out o destino é a referência git da telemetria (4.526): quem a grava, une e
     # envia é o telemetry-ref.sh, que chama este export de volta com --out
     if [ -z "$OUT" ] && [ "$PEND" -eq 0 ]; then
@@ -690,7 +700,7 @@ case "$ACTION" in
       printf 'ts\ttipo\torigem\tslug\tgate\tveredito\ttentativa\ttask\tmarco\ttexto\tnatureza\n'
       for ef in "$1"/*.md; do
         [ -f "$ef" ] || continue
-        awk "$AWK_REDIGE"'
+        awk -v textos="$TEXTOS" "$AWK_REDIGE"'
           BEGIN { SEP = " \302\267 " }
           { sub(/\r$/, "") }
           NR == 1 { ts = campo($0, "ts"); tipo = campo($0, "tipo"); origem = campo($0, "origem"); slug = campo($0, "slug"); next }
@@ -705,6 +715,7 @@ case "$ACTION" in
           { gsub(/\t/, " "); sub(/^[ ]+/, ""); sub(/[ ]+$/, ""); if ($0 != "") txt = txt (txt == "" ? "" : " ") $0 }
           END {
             if (ts == "" || tipo == "") exit
+            if (textos == 0 && tipo != "gate" && tipo != "marco" && tipo != "tracker") txt = ""
             printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", ts, tipo, origem, slug, gate, ver, tent, task, marco, redige(txt), natur
           }' "$ef"
       done | sort
@@ -753,6 +764,7 @@ case "$ACTION" in
     # ledger da casa até aquele instante.
     contato_casa() { # $1 = pasta da casa · $2 = nome
       [ -s "$1/contact.log" ] || return 0
+      [ "$TEXTOS" -eq 1 ] || return 0
       cal="$OUT/$2.contato.tsv"
       mkdir -p "$OUT" || die2 "não consegui criar $OUT"
       {

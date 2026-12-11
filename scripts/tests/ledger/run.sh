@@ -818,6 +818,57 @@ caso pending-some-ao-arquivar "$(lg aaaa2222-agu "$RA" pending | cut -f2)" ""
 lg aaaa2222-agu "$RA" export --casa "${CA%/}" --out "$TMP/aguarda-out" >/dev/null 2>&1
 caso aguarda-fica-fora-do-texto-exportado "$(cat "$TMP/aguarda-out"/*.tsv 2>/dev/null | grep -c 'aguarda: ')" "0"
 
+# --- textos sob chave (4.539): com `telemetry.exportTexts: false` só gate/marco/tracker levam texto e o contato não sai ---
+if command -v python3 >/dev/null 2>&1 || command -v jq >/dev/null 2>&1; then
+  RX="$TMP/textos"; mkdir -p "$RX"
+  printf 'aprovado sem ressalva\n' | lg tttt1111-txt "$RX" append gate code-reviewer s1 --ts "2026-12-10T10:00:00-0300" --gate 1-7 --veredito aprovado --tentativa 1 --task TASK-001-001 >/dev/null 2>&1
+  printf 'wave 1 concluida\n' | lg tttt1111-txt "$RX" append marco tech-lead s1 --ts "2026-12-10T10:01:00-0300" --marco wave >/dev/null 2>&1
+  printf 'sync degradado\n' | lg tttt1111-txt "$RX" append tracker tracker-sync s1 --ts "2026-12-10T10:02:00-0300" >/dev/null 2>&1
+  printf 'o Diretor pediu para trocar o banco\n' | lg tttt1111-txt "$RX" append intervencao diretor s1 --ts "2026-12-10T10:03:00-0300" --natureza correcao >/dev/null 2>&1
+  printf 'segui pelo default\n' | lg tttt1111-txt "$RX" append decisao po s1 --ts "2026-12-10T10:04:00-0300" >/dev/null 2>&1
+  printf 'aguarda resposta\n' | lg tttt1111-txt "$RX" append pendencia po s1 --ts "2026-12-10T10:05:00-0300" --aguarda diretor >/dev/null 2>&1
+  printf 'achado ao lado\n' | lg tttt1111-txt "$RX" append fora_de_escopo code-reviewer s1 --ts "2026-12-10T10:06:00-0300" >/dev/null 2>&1
+  CX="$(find "$RX/thoughts/local/sessions" -mindepth 1 -maxdepth 1 -type d | sed -n 1p)"; NX="$(basename "$CX")"
+  printf '1000\t2026-12-10T09:59:00-0300\thumano\tfaz a tela\n' > "$CX/contact.log"
+  ESP_COM="2026-12-10T10:00:00-0300	gate	TASK-001-001	aprovado sem ressalva
+2026-12-10T10:01:00-0300	marco		wave 1 concluida
+2026-12-10T10:02:00-0300	tracker		sync degradado
+2026-12-10T10:03:00-0300	intervencao		o Diretor pediu para trocar o banco
+2026-12-10T10:04:00-0300	decisao		segui pelo default
+2026-12-10T10:05:00-0300	pendencia		aguarda resposta
+2026-12-10T10:06:00-0300	fora_de_escopo		achado ao lado"
+  ESP_SEM="2026-12-10T10:00:00-0300	gate	TASK-001-001	aprovado sem ressalva
+2026-12-10T10:01:00-0300	marco		wave 1 concluida
+2026-12-10T10:02:00-0300	tracker		sync degradado
+2026-12-10T10:03:00-0300	intervencao		
+2026-12-10T10:04:00-0300	decisao		
+2026-12-10T10:05:00-0300	pendencia		
+2026-12-10T10:06:00-0300	fora_de_escopo		"
+  # controle: sem a chave, tudo sai como sempre
+  printf '{"docsRoot": "docs"}\n' > "$RX/keelson.config.json"
+  lg tttt1111-txt "$RX" export --ativos --out "$TMP/textos-com" >/dev/null 2>&1
+  caso textos-ligados-controle "$(cut -f1,2,8,10 "$TMP/textos-com/$NX--ativos.tsv" | sed -n '3,$p')" "$ESP_COM"
+  total=$((total + 1)); if [ -f "$TMP/textos-com/$NX.contato.tsv" ]; then ok textos-ligados-contato-sai; else falha textos-ligados-contato-sai; fi
+  printf '{"docsRoot": "docs", "telemetry": {"exportTexts": false}}\n' > "$RX/keelson.config.json"
+  lg tttt1111-txt "$RX" export --ativos --out "$TMP/textos-sem" >/dev/null 2>&1
+  caso textos-desligados-so-gate-marco-tracker "$(cut -f1,2,8,10 "$TMP/textos-sem/$NX--ativos.tsv" | sed -n '3,$p')" "$ESP_SEM"
+  caso textos-desligados-natureza-fica "$(awk -F'\t' '$2 == "intervencao" { print $11 }' "$TMP/textos-sem/$NX--ativos.tsv")" "correcao"
+  total=$((total + 1)); if [ ! -f "$TMP/textos-sem/$NX.contato.tsv" ]; then ok textos-desligados-contato-nao-sai; else falha textos-desligados-contato-nao-sai; fi
+  # `exportTexts: false` noutra chave não desliga
+  printf '{"docsRoot": "docs", "outra": {"exportTexts": false}}\n' > "$RX/keelson.config.json"
+  lg tttt1111-txt "$RX" export --ativos --out "$TMP/textos-outra" >/dev/null 2>&1
+  caso textos-outra-chave-nao-desliga "$(cut -f1,2,8,10 "$TMP/textos-outra/$NX--ativos.tsv" | sed -n '3,$p')" "$ESP_COM"
+  # lote exportado não é reescrito: o que saiu sem texto fica sem texto depois de religar
+  printf '{"docsRoot": "docs", "telemetry": {"exportTexts": false}}\n' > "$RX/keelson.config.json"
+  lg tttt1111-txt "$RX" archive --ts "2026-12-10T11:00:00-0300" >/dev/null 2>&1
+  lg tttt1111-txt "$RX" export --out "$TMP/textos-lote" >/dev/null 2>&1
+  printf '{"docsRoot": "docs"}\n' > "$RX/keelson.config.json"
+  lg tttt1111-txt "$RX" export --out "$TMP/textos-lote" >/dev/null 2>&1
+  caso textos-lote-nao-reescrito "$(cut -f1,2,8,10 "$TMP/textos-lote/$NX--reported-20261210-110000.tsv" | sed -n '3,$p')" "$ESP_SEM"
+else
+  echo "skip textos-sob-chave (sem python3 nem jq)"
+fi
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "ledger: $fail de $total casos falharam"

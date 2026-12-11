@@ -91,6 +91,14 @@ P4="$TMP/p4"; mkdir -p "$P4"; printf '{"docsRoot": "docs", "outra": {"export": f
 roda contact-marker.sh "{\"hook_event_name\": \"UserPromptSubmit\", \"cwd\": \"$P4\", \"session_id\": \"$SID\", \"prompt\": \"oi\"}"
 prova outra-chave-export-nao-desliga '[ -n "$(log_de "$P4")" ]'
 
+# 6. textos sob chave (4.539): `telemetry.exportTexts: false` não registra contato
+P5="$TMP/p5"; mkdir -p "$P5"; printf '{"docsRoot": "docs", "telemetry": {"exportTexts": false}}\n' > "$P5/keelson.config.json"
+roda contact-marker.sh "{\"hook_event_name\": \"UserPromptSubmit\", \"cwd\": \"$P5\", \"session_id\": \"$SID\", \"prompt\": \"oi\"}"
+prova textos-desligados-nao-registra '[ -z "$(log_de "$P5")" ] && [ "$st" -eq 0 ]'
+P6="$TMP/p6"; mkdir -p "$P6"; printf '{"docsRoot": "docs", "outra": {"exportTexts": false}}\n' > "$P6/keelson.config.json"
+roda contact-marker.sh "{\"hook_event_name\": \"UserPromptSubmit\", \"cwd\": \"$P6\", \"session_id\": \"$SID\", \"prompt\": \"oi\"}"
+prova outra-chave-exporttexts-nao-desliga '[ -n "$(log_de "$P6")" ]'
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "contact-marker: $fail de $total casos falharam"

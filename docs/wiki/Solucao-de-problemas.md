@@ -890,7 +890,7 @@ arquivos que a sua branch já carregava continuam nela até serem removidos.
 
 Servidor git com regra que só aceita `refs/heads/*` e `refs/tags/*` recusa o envio: a
 linha `telemetria:` mostra `pendente de envio` em toda execução. Nesse caso libere
-`refs/keelson/*` no servidor, ou desligue com `telemetry.export: false`.
+`refs/keelson/*` no servidor: sem isso o histórico fica só nesta máquina.
 
 ### A telemetria está ativa e o worklog não apareceu no card
 

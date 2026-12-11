@@ -288,6 +288,25 @@ i=0; while [ -z "$(git --git-dir="$R15" for-each-ref "$REF")" ] && [ "$i" -lt 15
 prova segundo-plano-grava-e-envia '[ -n "$(git --git-dir="$R15" for-each-ref "$REF")" ]'
 i=0; while [ -d "$P15/.git/keelson-telemetry/lock" ] && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
 
+# 18. textos sob chave (4.539): `exportTexts: false` exporta os eventos e registra a mudança uma vez
+R18="$TMP/r18.git"; remoto "$R18"; P18="$TMP/p18"; projeto_git "$P18" "$R18"
+git -C "$P18" config user.name "Dev Local"; git -C "$P18" config user.email dev@local.invalid
+abre "$P18"
+printf '{"docsRoot": "docs", "telemetry": {"exportTexts": false}}\n' > "$P18/keelson.config.json"
+abre "$P18"
+prova sem-texto-exporta-e-marca 'naref "$P18" | grep -q "$LOTE" && naref "$P18" | grep -q "chave--sem-texto-"'
+prova sem-texto-marcador 'f="$(git -C "$P18" ls-tree --name-only "$REF" | grep "chave--sem-texto-")"; git -C "$P18" show "$REF:$f" | awk -F"\t" "NR == 3 && \$2 == \"sem-texto\" && \$5 == \"local\" { a = 1 } END { exit !a }"'
+n1="$(ncommits "$P18")"; abre "$P18"
+prova sem-texto-registra-uma-vez '[ "$(ncommits "$P18")" = "$n1" ]'
+printf '{"docsRoot": "docs"}\n' > "$P18/keelson.config.json"
+abre "$P18"
+prova sem-texto-religa-registra 'naref "$P18" | grep -q "chave--ligada-"'
+# migração: `export: false` legado segue "tudo desligado" mesmo com a chave nova ao lado
+R19="$TMP/r19.git"; remoto "$R19"; P19="$TMP/p19"; projeto_git "$P19" "$R19"
+printf '{"docsRoot": "docs", "telemetry": {"export": false, "exportTexts": true}}\n' > "$P19/keelson.config.json"
+abre "$P19"
+prova legado-false-segue-tudo-desligado '! naref "$P19" | grep -q "$LOTE" && naref "$P19" | grep -q "chave--desligada-"'
+
 echo "---"
 if [ "$fail" -gt 0 ]; then
   echo "telemetry-export: $fail de $total casos falharam"

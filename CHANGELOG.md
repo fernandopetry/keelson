@@ -25,6 +25,29 @@ merge-preserving and harmless — a wrong `none` is not).
 
 ## [Unreleased]
 
+## [0.250.0] — 2026-12-10
+
+Re-init: required
+
+Decision 4.539.
+
+### Changed
+- Telemetry no longer has an all-or-nothing switch. The structured columns of every event
+  (when, type, origin, slug, gate, verdict, attempt, task, milestone), the text of `gate`,
+  `marco` and `tracker` events and the per-role context cost are always exported.
+- New ficha key `telemetry.exportTexts` (default `true`). With `false`, the text of
+  `decisao`, `intervencao`, `pendencia`, `fora_de_escopo` and `wave_sequencial` events is
+  exported empty and human contacts are neither captured nor exported. Files already
+  exported are not rewritten in either direction.
+- `telemetry.export: false` keeps turning everything off until the next `/keelson:init`,
+  which replaces it with `telemetry.exportTexts: false` and says what starts being sent.
+  Re-run the init when you agree with that.
+- The key-change marker records a third state, `sem-texto`.
+
+### Added
+- `state.sh --json`: `telemetria.textos` (`ligados` | `desligados`). `telemetria.exportacao`
+  keeps its two values.
+
 ## [0.249.0] — 2026-12-10
 
 Re-init: none

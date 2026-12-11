@@ -242,6 +242,9 @@ emit_telemetria() {
   printf 'teldir\t%s\n' "${DOCS%/}/_meta/telemetry"
   liga="$(bash "$HERE/ficha.sh" "$ROOT" --get telemetry.export --default true 2>/dev/null)" || liga="true"
   if [ "$liga" = "false" ]; then printf 'telexp\tdesligada\n'; else printf 'telexp\tligada\n'; fi
+  # textos sob chave (4.539): desligados também quando a exportação inteira está desligada
+  ltx="$(bash "$HERE/ficha.sh" "$ROOT" --get telemetry.exportTexts --default true 2>/dev/null)" || ltx="true"
+  if [ "$liga" = "false" ] || [ "$ltx" = "false" ]; then printf 'teltxt\tdesligados\n'; else printf 'teltxt\tligados\n'; fi
   # fonte (4.526): a referência git (local unida à buscada) mais o que ainda estiver na
   # pasta da árvore — escrita por versão anterior; no nome repetido vale o da referência
   ldir="$tdir"
@@ -520,6 +523,7 @@ emit_all | awk -F'\t' '
     runs = add(runs, "    {\"slug\":" q($2) ",\"plan\":" q($3) ",\"waves_concluidas\":" ($4+0) ",\"waves_total\":" ($5+0) ",\"sessao\":" q($6) ",\"casa\":" q($7) ",\"dona\":" q(dona) ",\"evidencia\":" q(ev) ",\"inatividade_min\":" ($9 == "-" || $9 == "" ? "null" : $9+0) ",\"processos_medidos\":" ($10 == "nao-medido" ? "false" : "true") "}"); next }
   $1 == "teldir" { teldir = $2; next }
   $1 == "telexp" { telexp = $2; next }
+  $1 == "teltxt" { teltxt = $2; next }
   $1 == "telref" { telref = "\"ref\":" q($2) ",\"enviado\":" q($3) ",\"legado\":" ($4+0); next }
   $1 == "telcont" { conts = add(conts, "      {\"arquivo\":" q($2) ",\"contatos\":" ($3+0) ",\"perguntas\":" ($4+0) ",\"primeiro\":" q($5) ",\"ultimo\":" q($6) "}"); next }
   $1 == "telchave" { chaves = add(chaves, "      {\"ts\":" q($2) ",\"estado\":" q($3) ",\"quem\":" q($4) ",\"origem\":" q($5) ",\"commit\":" ($6 == "" ? "null" : q($6)) "}"); next }
@@ -547,7 +551,7 @@ emit_all | awk -F'\t' '
     print "  \"ref\":\"working-tree\","
     print "  \"slugs\":[" (slugs == "" ? "" : "\n" slugs "\n  ") "],"
     print "  \"runs\":[" (runs == "" ? "" : "\n" runs "\n  ") "],"
-    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "]}") ","
+    print "  \"telemetria\":" (teldir == "" ? "null" : "{\"dir\":" q(teldir) ",\"formato\":1,\"exportacao\":" q(telexp) ",\"textos\":" q(teltxt) ",\"pendente\":" (telpend == "" ? "null" : telpend) ",\"lotes\":[" (tels == "" ? "" : "\n" tels "\n    ") "],\"custos\":[" (custos == "" ? "" : "\n" custos "\n    ") "]" (telref == "" ? "" : "," telref) ",\"contatos\":[" (conts == "" ? "" : "\n" conts "\n    ") "],\"chave\":[" (chaves == "" ? "" : "\n" chaves "\n    ") "]}") ","
     print "  \"estimativa\":" (estok ? "{\"previstas\":[" (ests == "" ? "" : "\n" ests "\n    ") "],\"calibracao\":[" (cals == "" ? "" : "\n" cals "\n    ") "],\"ilegiveis\":" (estparse+0) "}" : "null") ","
     lst = "\"riscos\":[" (riscos == "" ? "" : "\n" riscos "\n    ") "],\"duvidas_produto\":[" (duvs == "" ? "" : "\n" duvs "\n    ") "],\"handoffs\":[" (hands == "" ? "" : "\n" hands "\n    ") "],\"dividas\":[" (divs == "" ? "" : "\n" divs "\n    ") "],\"aguardando\":[" (agus == "" ? "" : "\n" agus "\n    ") "],\"perguntas_abertas\":[" (abes == "" ? "" : "\n" abes "\n    ") "]"
     print "  \"pendencias\":" (pendok ? "{" lst "}" : "null") ","

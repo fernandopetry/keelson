@@ -419,10 +419,29 @@ Quatro coisas, todas em arquivos de texto pequenos:
 
 Os textos são cortados em tamanho curto, e valores com cara de credencial são trocados
 por `[redigido]` antes de gravar — é uma varredura por padrão, não uma garantia. Quem
-tem acesso de leitura ao repositório remoto consegue buscar essa referência. Se isso não
-serve para o seu projeto, desligue com `telemetry.export: false` na
-[Ficha do projeto](Ficha-do-projeto): a coleta e o envio param, e fica registrado só o
-ato de desligar.
+tem acesso de leitura ao repositório remoto consegue buscar essa referência.
+
+### Posso desligar?
+
+Uma parte, sim. A telemetria tem duas metades:
+
+- **O que sai sempre**: os dados contáveis de cada evento (quando, de que tipo, de quem,
+  de qual demanda, qual gate, qual veredito, qual task), o texto curto dos gates, marcos
+  e avisos do tracker, o custo de contexto e quem pegou cada task e quando. É o que um
+  painel precisa para mostrar o andamento, e não traz o que você escreveu.
+- **O que você pode desligar**: os textos que podem citar a sua fala — o texto de
+  decisões, intervenções, pendências e achados fora de escopo — e os seus contatos com a
+  sessão. Ponha `telemetry.exportTexts: false` na [Ficha do projeto](Ficha-do-projeto):
+  esses eventos continuam saindo, sem o texto, e os contatos deixam de ser coletados.
+
+O que já foi enviado não é apagado nem reescrito: desligar vale dali em diante.
+
+### Eu tinha `telemetry.export: false`. O que muda?
+
+Enquanto essa linha estiver na ficha, nada muda: nada é coletado nem enviado. Na próxima
+vez que você rodar `/keelson:init`, ele troca a linha por `telemetry.exportTexts: false`
+e avisa. A partir daí os dados contáveis passam a ser enviados e os textos continuam
+desligados. Rode o `init` quando estiver de acordo com isso.
 
 Uma sessão que parou há um dia ou mais sem gerar relatório também entra: o keelson
 guarda uma foto dos eventos dela. Se você rodar `/keelson:report` nela depois, o

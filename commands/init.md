@@ -351,6 +351,7 @@ Feche com uma nota informativa de observabilidade (decisão 4.239 — **só info
 
 Cada item só existe sobre projeto já configurado antes; a Regra de merge vale, e o valor do Diretor é preservado.
 
+- **`telemetry.export: false` → `telemetry.exportTexts: false`** (Etapa 4, decisão 4.539): a chave antiga desligava a telemetria inteira; os eventos do ciclo passaram a sair sempre e a chave nova desliga só os textos (`state-contract.md` §6.5). Ficha com `telemetry.export: false` → troque pela chave nova com `false`, remova a antiga e avise no relatório, em uma linha, o que passa a ser enviado; `telemetry.export: true` só sai da ficha.
 - **`screenVerify` booleano → objeto** (Etapa 4): `true`/`false` antigo vira `{enabled: <valor>, method: null, artifactsDir: "thoughts/screen-verify"}` mantendo o valor; ficha sem `artifactsDir` → acrescentar o default.
 - **`keelson.local.json` flat → `realms`** (Etapa 4.5): `baseUrl` + `login` direto sob `screenVerify` → migre para `realms` **preservando os valores** (vira o realm único, nomeado pelo que ele é — ex.: `admin` — com `defaultRealm` apontando para ele). O flat segue aceito em runtime; o `.example` novo já nasce em `realms`.
 - **Mapa Jira sem a estrutura atual** (Etapa 4.6): map file sem algum dos marcos canônicos (`TASK iniciada`, `TASK concluída`, `Trabalho iniciado (Story)`, `Funcionalidade pronta p/ QA`), sem a coluna `Nível`, sem as linhas de fase ou sem a seção "Trilho do board" → estrutura adicionada como **sugestão comentada**, nunca sobrescrevendo a tabela do Diretor.
